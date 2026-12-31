@@ -1,4 +1,5 @@
 import { db, touch, type Drawing, type InProgress } from './db'
+import { askToPersist } from './persist'
 
 // What this run of the app last did with each drawing: its newest state, or null once it has been
 // let go. It goes before what is read from storage, which may be older, or never have been written.
@@ -14,7 +15,10 @@ export const keepUnfinished = (p: InProgress): Promise<boolean> => keep({ ...p, 
 
 function keep(p: InProgress): Promise<boolean> {
   newest.set(p.id, p)
-  return db.setInProgress(p)
+  const stored = db.setInProgress(p)
+  // On the side, so that nothing waits for it.
+  void stored.then((ok) => ok && askToPersist())
+  return stored
 }
 
 export function dropUnfinished(id: string): void {
@@ -40,7 +44,10 @@ export async function saveFinished(finished: InProgress, touchedAt = touch()): P
   const p = { ...finished, touchedAt }
   void keep(p)
   const stored = await deliver(p)
-  if (stored) void retryUnsaved()
+  if (stored) {
+    askToPersist()
+    void retryUnsaved()
+  }
   return stored
 }
 

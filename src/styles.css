@@ -15,6 +15,11 @@
   box-sizing: border-box;
 }
 
+/* On the root: the one place where it stops the page from bouncing or reloading when pulled. */
+html {
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   min-height: 100dvh;
@@ -23,7 +28,6 @@ body {
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
-  overscroll-behavior: none;
 }
 
 input {
@@ -393,7 +397,8 @@ h2 {
 }
 
 .review {
-  padding: 1.5rem;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
 
 .review canvas {
@@ -728,6 +733,8 @@ span.name {
   inset: 0;
   z-index: 1;
   background: var(--paper);
+  /* Nothing is drawn on it, so it can be pinched to look closer, and back. */
+  touch-action: manipulation;
 }
 
 .large-picture .picture {

@@ -1,8 +1,41 @@
 import preact from '@preact/preset-vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
+// The same as --paper in styles.css and theme-color in index.html.
+const PAPER = '#f7f1e3'
+
 export default defineConfig({
-  plugins: [preact()],
+  plugins: [
+    preact(),
+    VitePWA({
+      // Not 'autoUpdate', which reloads the open page and would cut a stroke under way. A new
+      // version waits until the app has been closed, and the old files stay until then.
+      registerType: 'prompt',
+      // A bare registration, with nothing that reloads or asks.
+      injectRegister: 'script-defer',
+      manifest: {
+        name: 'Sketch',
+        short_name: 'Sketch',
+        description: 'Vẽ theo từng nét, thong thả.',
+        lang: 'vi',
+        display: 'standalone',
+        orientation: 'any',
+        background_color: PAPER,
+        theme_color: PAPER,
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      // The icons are matched below, and the plugin adds the manifest itself.
+      includeManifestIcons: false,
+      workbox: {
+        globPatterns: ['**/*.{html,js,css,png,svg}'],
+      },
+    }),
+  ],
   test: {
     environment: 'happy-dom',
     // Globals let Testing Library clean up the DOM after each test.
