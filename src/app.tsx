@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
+import { Draw } from './screens/Draw'
+import { parseDrawRoute } from './screens/draw/route'
 import { Home } from './screens/Home'
 import { Review } from './screens/Review'
 
@@ -27,10 +29,14 @@ export function useRoute(): string {
 }
 
 export function App() {
-  const [path] = useRoute().split('?')
+  const route = useRoute()
+  const [path, query] = route.split('?')
+  const drawing = parseDrawRoute(path, query)
 
   if (path === '/') return <Home />
   if (path === '/review') return <Review />
+  // The key starts afresh when the path leads from one drawing straight to another.
+  if (drawing) return <Draw key={route} {...drawing} />
 
   return (
     <main class="screen">

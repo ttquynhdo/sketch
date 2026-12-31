@@ -1,0 +1,150 @@
+import { useLayoutEffect, useRef } from 'preact/hooks'
+import type { Pt, Step, Stroke } from '../../content/types'
+import {
+  createInk,
+  drawDashed,
+  drawDots,
+  drawGhost,
+  drawThumbnail,
+  drawUserStroke,
+} from '../../drawing/render'
+import { createSurface, type StageRect, type Surface } from '../../drawing/surface'
+import { hintDots } from '../../geometry/path'
+import { currentTarget, isConstruction, type Session } from '../../guide/session'
+import { picture } from './useDrawing'
+
+const GHOST_MS = 900
+const GHOST_FADE_MS = 350
+// Stage units. Dots closer than this run into each other.
+const MIN_DOT_GAP = 0.03
+const CONSTRUCTION_ALPHA = 0.35
+const LATER_STROKES_ALPHA = 0.4
+const COMPARE_ALPHA = 0.3
+
+type Props = {
+  session: Session
+  /** Whether to show what to draw next. */
+  guided: boolean
+  /** Only the picture itself is left. */
+  finished: boolean
+  /** Shows the model of the stroke just drawn. */
+  compare: boolean
+  /** Level 3: the model stroke runs again whenever this changes. */
+  replay: number
+  onStroke(pts: Pt[], width: number): void
+}
+
+const crowded = (dots: Pt[]) =>
+  dots.some((a, i) => dots.slice(i + 1).some((b) => Math.hypot(a.x - b.x, a.y - b.y) < MIN_DOT_GAP))
+
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2)
+
+function faded(ctx: CanvasRenderingContext2D, alpha: number, draw: () => void) {
+  ctx.save()
+  ctx.globalAlpha = alpha
+  draw()
+  ctx.restore()
+}
+
+/** The sheet the person draws on, with the guide for the stroke to draw next. */
+export function Paper(props: Props) {
+  const { session, guided, finished, compare, replay } = props
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const surface = useRef<Surface | null>(null)
+  // Renders happen before the next frame, so what is painted is never behind.
+  const latest = useRef(props)
+  latest.current = props
+
+  const target = guided ? currentTarget(session) : null
+  // When the model stroke started running, counted from the first frame that shows it.
+  const ghost = useRef<{ target: Stroke; since: number | null } | null>(null)
+
+  useLayoutEffect(() => {
+    const ink = createInk()
+
+    const paintGhost = (ctx: CanvasRenderingContext2D, r: StageRect) => {
+      if (!ghost.current) return
+      const now = performance.now()
+      const { target, since } = ghost.current
+      ghost.current.since = since ?? now
+      const run = now - ghost.current.since
+      if (run >= GHOST_MS + GHOST_FADE_MS) {
+        ghost.current = null
+        return
+      }
+      const fade = Math.max(0, run - GHOST_MS) / GHOST_FADE_MS
+      faded(ctx, 1 - fade, () => drawGhost(ctx, r, target, easeInOut(Math.min(1, run / GHOST_MS))))
+      surface.current?.redraw()
+    }
+
+    const paintGuide = (ctx: CanvasRenderingContext2D, r: StageRect, s: Session) => {
+      const target = currentTarget(s)
+      if (!target) return
+      if (s.level === 1) {
+        const later = s.steps[s.stepIndex].strokes.slice(s.strokeIndex + 1)
+        faded(ctx, LATER_STROKES_ALPHA, () => later.forEach((stroke) => drawDashed(ctx, r, stroke)))
+        drawDashed(ctx, r, target)
+      } else if (s.level === 2) {
+        const dots = hintDots(target)
+        if (crowded(dots)) drawDashed(ctx, r, target)
+        else drawDots(ctx, r, dots)
+      } else {
+        paintGhost(ctx, r)
+      }
+    }
+
+    surface.current = createSurface(canvas.current!, {
+      onStroke: (pts, width) => latest.current.onStroke(pts, width),
+      paint(ctx, r, live, liveWidth) {
+        const { session: s, guided, finished, compare } = latest.current
+        const last = s.drawn.at(-1)
+        const model = last && s.steps[last.stepIndex]?.strokes[last.strokeIndex]
+        if (compare && !finished && s.level < 4 && model) {
+          faded(ctx, COMPARE_ALPHA, () => drawDashed(ctx, r, model))
+        }
+        if (guided) paintGuide(ctx, r, s)
+        ink(
+          ctx,
+          r,
+          finished
+            ? picture(s)
+            : s.drawn.map((d) => ({
+                pts: d.pts,
+                width: d.width,
+                alpha: isConstruction(s, d) ? CONSTRUCTION_ALPHA : 1,
+              })),
+        )
+        if (!live) return
+        const light = currentTarget(s)?.construction
+        faded(ctx, light ? CONSTRUCTION_ALPHA : 1, () => drawUserStroke(ctx, r, live, liveWidth))
+      },
+    })
+    return () => surface.current?.destroy()
+  }, [])
+
+  useLayoutEffect(() => {
+    ghost.current = target && session.level === 3 ? { target, since: null } : null
+    surface.current?.redraw()
+  }, [target, session.level, replay])
+
+  useLayoutEffect(() => surface.current?.redraw(), [session, guided, finished, compare])
+
+  return <canvas ref={canvas} class="paper" data-still={session.done || undefined} />
+}
+
+/** Level 4: the finished picture, small. It lies under the sheet, so the pen draws right over it. */
+export function Sample({ steps }: { steps: Step[] }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+
+  useLayoutEffect(() => {
+    const canvas = ref.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    const density = window.devicePixelRatio || 1
+    canvas.width = Math.round(canvas.clientWidth * density)
+    canvas.height = Math.round(canvas.clientHeight * density)
+    drawThumbnail(ctx, steps, { x: 0, y: 0, w: canvas.width, h: canvas.height })
+  }, [steps])
+
+  return <canvas ref={ref} class="sample" />
+}

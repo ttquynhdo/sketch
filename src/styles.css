@@ -109,3 +109,258 @@ input {
 .review .review-why {
   opacity: 0.75;
 }
+
+/* The drawing screen: a sheet of paper between two quiet bars. */
+.draw {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.draw-top,
+.draw-bottom {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.25rem max(0.75rem, env(safe-area-inset-right)) 0.25rem
+    max(0.75rem, env(safe-area-inset-left));
+}
+
+.draw-top {
+  min-height: 3.25rem;
+  padding-top: max(0.25rem, env(safe-area-inset-top));
+}
+
+.draw-top .title {
+  margin-right: auto;
+}
+
+.draw-bottom {
+  justify-content: space-between;
+  padding-top: 0.5rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.draw-paper {
+  position: relative;
+  border-block: 1px solid var(--line);
+  background: var(--card);
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.paper[data-still] {
+  pointer-events: none;
+}
+
+.sample {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 10rem;
+  height: 7.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+.draw-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.draw-step {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.icon {
+  flex: none;
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool,
+.name,
+.levels-list button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.9rem;
+  border: 1.5px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool:active,
+.tool[aria-pressed='true'],
+.tool[aria-expanded='true'],
+.name[data-lit],
+.levels-list button[aria-current] {
+  background: var(--line);
+}
+
+.tool:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tool.quiet,
+.name {
+  border-color: transparent;
+  background: none;
+}
+
+.tool.quiet:active,
+.tool.quiet[aria-pressed='true'] {
+  background: var(--line);
+}
+
+.tool.main {
+  min-width: 6.5rem;
+  border-color: var(--ink);
+}
+
+.back {
+  padding: 0;
+}
+
+.name {
+  min-width: 0;
+  padding: 0.25rem 0.6rem;
+  font-weight: 600;
+}
+
+.name [lang='en'] {
+  font-weight: 400;
+}
+
+span.name {
+  cursor: default;
+}
+
+.name.owner {
+  font-weight: 400;
+}
+
+/* Always room for a row of names and two lines: the paper must not change size along the way. */
+.guidance {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: calc(44px + 3.15rem);
+}
+
+.guidance.alone {
+  justify-content: center;
+}
+
+.guidance-names {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+
+/* Lines the names up with the text below them. */
+.guidance .name:first-child {
+  margin-left: -0.6rem;
+}
+
+.guidance .tool.quiet {
+  border-color: var(--line);
+}
+
+.guidance > p,
+.draw-note {
+  margin: 0.15rem 0 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.draw-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.draw-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.levels {
+  position: relative;
+}
+
+.levels-away {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
+.levels-list {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.4rem;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--card);
+}
+
+.levels-list button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 48px;
+  border-color: transparent;
+  gap: 0.75rem;
+}
+
+@media (orientation: portrait), (max-width: 800px) {
+  .draw-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .guidance {
+    flex: none;
+  }
+
+  .draw-actions {
+    justify-content: flex-end;
+  }
+}

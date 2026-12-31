@@ -28,7 +28,13 @@ export const DEFAULT_SETTINGS: Settings = {
   attemptsSinceDismiss: 3,
 }
 
-export type InProgress = { route: string; session: Session; overrides?: Record<string, string> }
+export type InProgress = {
+  route: string
+  session: Session
+  overrides?: Record<string, string>
+  /** Set once it has been finished: finishing it again replaces that drawing. */
+  drawingId?: string
+}
 
 const MAX_ATTEMPTS = 200
 
