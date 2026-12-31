@@ -148,3 +148,55 @@ test('placeSteps đổi (0,0) và (1,1) thành hai góc của frame, giữ nguy�
   })
   expect(step).toEqual(before)
 })
+
+test.each([
+  [0, 180],
+  [180, 360],
+  [0, 90],
+  [0, 270],
+  [0, -180],
+])('cung mở từ %s đến %s độ lệch cung thật dưới 2% bán kính, cả ở hai đầu', (from, to) => {
+  const r = 0.4
+  for (const p of samplePath(arc(0.5, 0.5, r, r, from, to), 201)) {
+    expect(Math.abs(distance(p, { x: 0.5, y: 0.5 }) - r)).toBeLessThan(0.02 * r)
+  }
+})
+
+test.each<[string, [number, number][]]>([
+  ['mũi nhọn tròn', [[0, 1], [0.45, 0.05], [0.55, 0.05], [1, 1]]],
+  ['dài, ngắn, rồi dài quay lại', [[0, 0], [0.8, 0], [0.85, 0.05], [0.2, 0.1]]],
+  ['hai điểm sát nhau giữa đoạn thẳng dài', [[0, 0], [0.45, 0], [0.5, 0], [1, 0.3]]],
+  ['đoạn đầu rất ngắn', [[0, 0], [0.05, 0.02], [0.6, 0.2], [1, 0.2]]],
+])('nét cong cách điểm không đều (%s) không vọt ra ngoài các điểm đã cho', (_, pts) => {
+  const xs = pts.map(([x]) => x)
+  const ys = pts.map(([, y]) => y)
+  for (const p of samplePath(curve(pts), 401)) {
+    expect(p.x).toBeGreaterThan(Math.min(...xs) - 0.025)
+    expect(p.x).toBeLessThan(Math.max(...xs) + 0.025)
+    expect(p.y).toBeGreaterThan(Math.min(...ys) - 0.025)
+    expect(p.y).toBeLessThan(Math.max(...ys) + 0.025)
+  }
+})
+
+test.each<[string, [number, number][]]>([
+  ['lặp ở đầu', [[0, 0], [0, 0], [0.5, 0.5], [1, 0]]],
+  ['lặp ở giữa', [[0, 0], [0.5, 0.5], [0.5, 0.5], [1, 0]]],
+  ['lặp ở cuối', [[0, 0], [0.5, 0.5], [1, 0], [1, 0]]],
+  ['khép kín, có điểm lặp', [[0, 0], [1, 0], [1, 0], [0.5, 1], [0, 0]]],
+  // Here the quadratic extrapolation lands exactly on the end point itself.
+  ['khoảng cách 1 rồi 2 trên một đường thẳng', [[0, 0], [0.25, 0], [0.75, 0]]],
+])('nét cong có điểm trùng (%s) không sinh NaN, giữ đúng hai đầu', (_, pts) => {
+  const p = samplePath(curve(pts), 21)
+  expect(p.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y))).toBe(true)
+  expect(p[0]).toEqual({ x: pts[0][0], y: pts[0][1] })
+  expect(p[20]).toEqual({ x: pts.at(-1)![0], y: pts.at(-1)![1] })
+})
+
+test('điểm lặp liền nhau không làm đổi hình nét cong', () => {
+  const clean = samplePath(curve([[0, 0], [0.5, 0.5], [1, 0]]), 11)
+  expect(samplePath(curve([[0, 0], [0.5, 0.5], [0.5, 0.5], [1, 0]]), 11)).toEqual(clean)
+})
+
+test('nét cong hai điểm vẫn thẳng', () => {
+  expect(samplePath(curve([[0, 0], [1, 0.5]]), 3)).toEqual([{ x: 0, y: 0 }, { x: 0.5, y: 0.25 }, { x: 1, y: 0.5 }])
+})

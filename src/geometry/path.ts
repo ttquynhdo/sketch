@@ -8,35 +8,58 @@ export type Frame = { x: number; y: number; w: number; h: number }
 // Straight pieces used to approximate the curve between two control points.
 const CURVE_STEPS = 32
 const HINT_DOTS = 5
+// Neighbouring points closer than this are one point.
+const SAME_SPOT = 1e-9
 
 const distance = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y)
 
+/**
+ * One point of a centripetal Catmull-Rom segment from p1 (t = 0) to p2 (t = 1).
+ * p1 and p2 must differ; p0 may equal p1, and p3 may equal p2.
+ */
 function catmullRom(p0: Pt, p1: Pt, p2: Pt, p3: Pt, t: number): Pt {
-  // Written with offsets from p1, so that identical points give exactly that point.
+  // Knots spaced by the square root of each chord keep uneven spacing from overshooting.
+  const k01 = Math.sqrt(distance(p0, p1))
+  const k12 = Math.sqrt(distance(p1, p2))
+  const k23 = Math.sqrt(distance(p2, p3))
+  // An extrapolated end point can land on the end itself: that difference then counts as zero.
+  const per = (difference: number, knots: number) => (knots === 0 ? 0 : difference / knots)
   const at = (v0: number, v1: number, v2: number, v3: number) => {
-    const a = v0 - v1
-    const c = v2 - v1
-    const d = v3 - v1
-    return v1 + 0.5 * t * (c - a + t * (2 * a + 4 * c - d + t * (d - 3 * c - a)))
+    const chord = v2 - v1
+    const m1 = chord + k12 * (per(v1 - v0, k01) - (v2 - v0) / (k01 + k12))
+    const m2 = chord + k12 * (per(v3 - v2, k23) - (v3 - v1) / (k12 + k23))
+    return v1 + t * (m1 + t * (3 * chord - 2 * m1 - m2 + t * (m1 + m2 - 2 * chord)))
   }
   return { x: at(p0.x, p1.x, p2.x, p3.x), y: at(p0.y, p1.y, p2.y, p3.y) }
 }
 
+/** The point before `a` on the parabola through a, b, c. It keeps an open curve bending up to its end. */
+const beyond = (a: Pt, b: Pt, c: Pt): Pt => ({
+  x: 3 * a.x - 3 * b.x + c.x,
+  y: 3 * a.y - 3 * b.y + c.y,
+})
+
 /** A dense polyline that follows the stroke as it is drawn on screen. */
 function outline(s: Stroke): Pt[] {
-  const { pts } = s
-  if (!s.smooth || pts.length < 3) return pts
+  if (!s.smooth) return s.pts
+  // A repeated point adds nothing to the shape and would leave a segment without a direction.
+  const pts = s.pts.filter((p, i) => i === 0 || distance(s.pts[i - 1], p) > SAME_SPOT)
+  if (pts.length < 3) return pts
 
   // A closed stroke repeats its first point; the neighbours wrap around it so the join is smooth.
   const closed = isClosed(s)
-  const n = closed ? pts.length - 1 : pts.length
-  const control = (i: number) => pts[closed ? (i + n) % n : Math.min(Math.max(i, 0), n - 1)]
+  const last = pts.length - 1
+  const before = closed ? pts[last - 1] : beyond(pts[0], pts[1], pts[2])
+  const after = closed ? pts[1] : beyond(pts[last], pts[last - 1], pts[last - 2])
+  const control = [before, ...pts, after]
 
   const out: Pt[] = [pts[0]]
-  for (let i = 0; i < pts.length - 1; i++) {
-    for (let k = 1; k <= CURVE_STEPS; k++) {
-      out.push(catmullRom(control(i - 1), control(i), control(i + 1), control(i + 2), k / CURVE_STEPS))
+  for (let i = 1; i <= last; i++) {
+    for (let k = 1; k < CURVE_STEPS; k++) {
+      out.push(catmullRom(control[i - 1], control[i], control[i + 1], control[i + 2], k / CURVE_STEPS))
     }
+    // The control point itself, free of rounding.
+    out.push(control[i + 1])
   }
   return out
 }
