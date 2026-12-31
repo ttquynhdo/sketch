@@ -1,0 +1,127 @@
+import { useEffect, useMemo, useState } from 'preact/hooks'
+import { allObjects, allScenes, getObject, getScene } from '../content'
+import type { SceneDef, Slot } from '../content/types'
+import { STAGE_ASPECT } from '../geometry/path'
+import type { Level } from '../guide/session'
+import { sceneGuide } from '../scene/compose'
+import { loadSettings, useSettings } from '../storage/settings'
+import { BiText } from './BiText'
+import { Name } from './draw/Name'
+import { drawRoute } from './draw/route'
+import { ModelPicture } from './ModelPicture'
+import { ObjectFace } from './ObjectCard'
+import { TopBar } from './TopBar'
+
+/** Choosing what goes into a scene, and how to draw it. It is ready to be drawn as it is. */
+export function SceneSetup({ id }: { id: string }) {
+  const scene = getScene(id)
+  if (scene) return <Setup scene={scene} />
+  return (
+    <main class="screen">
+      <p>Cảnh này chưa có ở đây. Mình chọn cảnh khác nhé?</p>
+      <a class="button" href="#/">
+        Về trang đầu
+      </a>
+    </main>
+  )
+}
+
+const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
+
+function Setup({ scene }: { scene: SceneDef }) {
+  const { english, level } = useSettings()
+  /** Slot ids to object ids, only for slots that differ from the scene's own. */
+  const [overrides, setOverrides] = useState<Record<string, string>>({})
+  const [openId, setOpenId] = useState<string | null>(null)
+  const steps = useMemo(() => sceneGuide(scene, overrides, getObject), [scene, overrides])
+  const open = scene.slots.find((s) => s.id === openId)
+
+  useEffect(() => void loadSettings(), [])
+
+  function put(slot: Slot, objectId: string) {
+    setOverrides(({ [slot.id]: _, ...others }) =>
+      objectId === slot.objectId ? others : { ...others, [slot.id]: objectId },
+    )
+  }
+
+  const objectIn = (slot: Slot) => getObject(overrides[slot.id] ?? slot.objectId)
+  const start = (at: Level) => `#${drawRoute({ kind: 'scene', id: scene.id, level: at, overrides })}`
+
+  return (
+    <main class="screen setup">
+      <TopBar back={allScenes.length > 1 ? '#/scene' : '#/'}>
+        <Name name={scene.name} english={english} class="title" />
+      </TopBar>
+
+      <div class="setup-scene" role="group" aria-label="Các món trong cảnh">
+        <ModelPicture steps={steps} />
+        {scene.slots.map((slot) => {
+          const object = objectIn(slot)
+          return (
+            <button
+              key={slot.id}
+              type="button"
+              class="slot"
+              aria-pressed={slot.id === openId}
+              style={{
+                left: percent(slot.x + slot.w / 2, STAGE_ASPECT),
+                top: percent(slot.y + slot.h / 2, 1),
+                width: percent(slot.w, STAGE_ASPECT),
+                height: percent(slot.h, 1),
+              }}
+              onClick={() => setOpenId(slot.id === openId ? null : slot.id)}
+            >
+              <span class="slot-name">
+                {object ? <BiText name={object.name} english={english} /> : 'Chọn món'}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div class="setup-side">
+        <p class="setup-length">
+          <span>Khoảng {steps.length} bước</span>, nghỉ giữa chừng cũng được.
+        </p>
+        <div class="setup-start">
+          <a class="button main" href={start(Math.min(level, 3) as Level)}>
+            Vẽ theo
+            <small>từng bước một</small>
+          </a>
+          <a class="button" href={start(4)}>
+            Tự vẽ
+            <small>nhìn hình nhỏ ở góc</small>
+          </a>
+        </div>
+
+        {open ? (
+          <section class="setup-swap">
+            <div class="setup-swap-top">
+              <h2>Đổi thành món nào?</h2>
+              {overrides[open.id] && (
+                <button type="button" class="tool" onClick={() => put(open, open.objectId)}>
+                  Về món ban đầu
+                </button>
+              )}
+            </div>
+            <div class="cards small" role="group" aria-label="Chọn món">
+              {allObjects.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  class="card"
+                  aria-pressed={o === objectIn(open)}
+                  onClick={() => put(open, o.id)}
+                >
+                  <ObjectFace object={o} english={english} />
+                </button>
+              ))}
+            </div>
+          </section>
+        ) : (
+          <p class="setup-hint">Muốn đổi món nào thì chạm vào món đó trong hình.</p>
+        )}
+      </div>
+    </main>
+  )
+}

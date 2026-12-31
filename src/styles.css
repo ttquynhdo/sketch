@@ -76,6 +76,321 @@ input {
   text-decoration: none;
 }
 
+.button,
+.card,
+.row,
+.recent,
+.resume,
+.slot {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active,
+.card:active,
+.row:active,
+.recent:active,
+.resume:active {
+  background: var(--line);
+}
+
+/* The screens that lead to drawing. */
+h1,
+h2 {
+  margin: 0;
+  font-weight: 600;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+.home-top h1 {
+  align-self: flex-end;
+}
+
+h2 {
+  font-size: 1.1rem;
+}
+
+.screen section > h2 {
+  margin-bottom: 0.75rem;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: -0.75rem;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+
+.home-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  height: 7rem;
+}
+
+.home-settings {
+  align-self: flex-start;
+  margin: 0 -0.75rem 0 auto;
+  padding: 0;
+}
+
+.resume {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+  height: 100%;
+  padding: 0.5rem 1.25rem 0.5rem 0.5rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.resume .picture {
+  flex: none;
+  width: auto;
+  height: 100%;
+}
+
+.resume-words {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.resume strong {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.search-box {
+  position: relative;
+}
+
+.search-box .search {
+  padding-right: 4rem;
+}
+
+/* Quieter than the browser's own ring. */
+.search:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+.search::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search::placeholder {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.search-clear {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0;
+}
+
+.row,
+.recent-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.row {
+  min-height: 56px;
+  padding: 0 1.25rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 -0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  border-radius: 1rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent-pictures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.recent .picture {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+
+.cards.large {
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+}
+
+.cards.small {
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.5rem 0.75rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+
+.card[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--paper);
+}
+
+.cards.small .card {
+  padding: 0.25rem 0.25rem 0.5rem;
+  font-size: 0.85rem;
+}
+
+.missing p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.missing-note {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 0.75rem;
+}
+
+/* Choosing what goes into a scene. */
+.setup {
+  max-width: 64rem;
+}
+
+.setup-scene {
+  position: relative;
+  align-self: start;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+.slot {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed #a8987a;
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.slot:active,
+.slot[aria-pressed='true'] {
+  border: 2.5px solid var(--ink);
+}
+
+/* Hangs from the lower edge, clear of the picture. */
+.slot-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: max-content;
+  padding: 0.1rem 0.6rem;
+  transform: translate(-50%, -8%);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--paper);
+  font-size: 0.8rem;
+}
+
+.setup-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.setup-side p {
+  margin: 0;
+}
+
+.setup-start {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.setup-start .button {
+  flex-direction: column;
+  padding: 0.5rem;
+}
+
+.setup-start small {
+  font-size: 0.85rem;
+}
+
+.button.main {
+  border-color: var(--ink);
+}
+
+.setup-swap-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-bottom: 0.5rem;
+}
+
+@media (orientation: landscape) and (min-width: 801px) {
+  .setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .setup .top-bar {
+    grid-column: 1 / -1;
+  }
+}
+
 .review {
   padding: 1.5rem;
 }
