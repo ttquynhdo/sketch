@@ -2,7 +2,7 @@ import type { JSX } from 'preact'
 import { useMemo, useRef, useState } from 'preact/hooks'
 import { getObject, getScene } from '../content'
 import type { Bi } from '../content/types'
-import { finish, restartStep, skipStep, submitStroke, undo } from '../guide/session'
+import { finish, restartStep, skipStep, submitStroke, undo, type Level } from '../guide/session'
 import { objectGuide, sceneGuide, type GuideStep } from '../scene/compose'
 import { useSettings } from '../storage/settings'
 import { Guidance } from './draw/Guidance'
@@ -11,6 +11,13 @@ import { Name } from './draw/Name'
 import { Paper, Sample } from './draw/Paper'
 import type { DrawTarget } from './draw/route'
 import { picture, useDrawing } from './draw/useDrawing'
+
+/** By the level suggested. */
+const SUGGESTIONS: Partial<Record<Level, string>> = {
+  2: 'Lần tới thử bớt nét đứt nhé?',
+  3: 'Lần tới thử xem rồi vẽ nhé?',
+  4: 'Lần tới thử tự vẽ nhé?',
+}
 
 function find({ kind, id, overrides = {} }: DrawTarget): { name: Bi; steps: GuideStep[] } | null {
   if (kind === 'object') {
@@ -37,18 +44,17 @@ export function Draw(props: DrawTarget): JSX.Element {
 
 /**
  * The resting hand may lie on a button while the pen draws, and lifting it then counts as a tap.
- * Such a tap began before the latest stroke did, and is ignored.
+ * Such a tap, with a stroke begun since the button was touched, is ignored.
  */
 function usePalmGuard() {
-  const strokeAt = useRef(0)
-  const touchAt = useRef(0)
+  const drewSince = useRef(false)
   return {
-    paper: { onPointerDownCapture: () => void (strokeAt.current = performance.now()) },
+    onBegin: () => void (drewSince.current = true),
     bar: {
-      onPointerDownCapture: () => void (touchAt.current = performance.now()),
+      onPointerDownCapture: () => void (drewSince.current = false),
       onClickCapture: (e: MouseEvent) => {
         // A click without a pointer, as from a keyboard, has no detail.
-        if (e.detail === 0 || touchAt.current >= strokeAt.current) return
+        if (e.detail === 0 || !drewSince.current) return
         e.preventDefault()
         e.stopPropagation()
       },
@@ -97,7 +103,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
         )}
       </header>
 
-      <div class="draw-paper" {...palm.paper}>
+      <div class="draw-paper">
         {alone && !finished && <Sample steps={session.steps} />}
         <Paper
           session={session}
@@ -105,6 +111,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           finished={finished}
           compare={compareOverlay}
           replay={replay}
+          onBegin={palm.onBegin}
           onStroke={(pts, width) => act((s) => submitStroke(s, pts, width), true)}
         />
         {empty && <p class="draw-empty">Trang vẫn còn trắng. Khi nào thích thì mình vẽ nhé.</p>}
@@ -132,7 +139,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
               ) : (
                 drawing.suggestion && (
                   <div class="draw-note">
-                    <span>Lần tới thử bớt nét đứt nhé?</span>
+                    <span>{SUGGESTIONS[drawing.suggestion]}</span>
                     <button type="button" class="tool" onClick={() => drawing.answerSuggestion(true)}>
                       Ừ, thử xem
                     </button>

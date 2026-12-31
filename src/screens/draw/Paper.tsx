@@ -31,6 +31,7 @@ type Props = {
   compare: boolean
   /** Level 3: the model stroke runs again whenever this changes. */
   replay: number
+  onBegin(): void
   onStroke(pts: Pt[], width: number): void
 }
 
@@ -94,6 +95,7 @@ export function Paper(props: Props) {
     }
 
     surface.current = createSurface(canvas.current!, {
+      onBegin: () => latest.current.onBegin(),
       onStroke: (pts, width) => latest.current.onStroke(pts, width),
       paint(ctx, r, live, liveWidth) {
         const { session: s, guided, finished, compare } = latest.current

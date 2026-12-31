@@ -56,12 +56,14 @@ function rememberPen(): void {
  * device pixels. `live` is the stroke being drawn, or null; do not keep it, it goes on growing.
  * `liveWidth` is the width that stroke would get if it ended now, so nothing jumps when it does.
  *
+ * `onBegin` tells that a stroke has begun, and is not called for touches that do not draw.
  * `onStroke` receives points in stage units and one width for the whole stroke (see render.ts).
  * Its stroke must be part of what `paint` draws by the next frame.
  */
 export function createSurface(
   canvas: HTMLCanvasElement,
   o: {
+    onBegin?(): void
     onStroke(pts: Pt[], width: number): void
     paint(ctx: CanvasRenderingContext2D, r: StageRect, live: Pt[] | null, liveWidth: number): void
     tool?: () => { width: number; eraser: boolean }
@@ -155,6 +157,7 @@ export function createSurface(
     }
     add(e)
     redraw()
+    o.onBegin?.()
   }
 
   const onMove = (e: PointerEvent) => {
