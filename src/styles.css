@@ -75,3 +75,34 @@ input {
   font-size: 1.25rem;
   text-decoration: none;
 }
+
+.review {
+  padding: 1.5rem;
+}
+
+.review canvas {
+  display: block;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--card);
+}
+
+.review-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.review figure {
+  margin: 0;
+}
+
+.review figcaption p {
+  margin: 0.25rem 0 0;
+  font-size: 0.85rem;
+}
+
+.review .review-why {
+  opacity: 0.75;
+}

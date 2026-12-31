@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Home } from './screens/Home'
+import { Review } from './screens/Review'
 
 function currentPath(): string {
   return window.location.hash.slice(1) || '/'
@@ -26,9 +27,10 @@ export function useRoute(): string {
 }
 
 export function App() {
-  const path = useRoute()
+  const [path] = useRoute().split('?')
 
   if (path === '/') return <Home />
+  if (path === '/review') return <Review />
 
   return (
     <main class="screen">
