@@ -4,20 +4,17 @@ import type { ObjectDef } from '../types'
 export const personStanding: ObjectDef = {
   id: 'person-standing',
   name: { vi: 'người đứng', en: 'person' },
-  aliases: ['người', 'con người', 'bạn nhỏ', 'người vẫy tay', 'human', 'standing person'],
+  aliases: ['người', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person'],
   category: 'living',
   aspect: 0.6,
   steps: [
     {
-      hint: 'Vẽ nhẹ một đường dọc, rồi một vòng tròn ở trên',
-      why: 'Đường dọc giữ cho người đứng thẳng, vòng tròn cho biết đầu to chừng nào.',
-      strokes: [
-        line([0.45, 0.06], [0.45, 0.98], { construction: true }),
-        ellipse(0.45, 0.175, 0.192, 0.12, { construction: true }),
-      ],
+      hint: 'Vẽ nhẹ một đường dọc',
+      why: 'Đường dọc giữ cho người đứng thẳng.',
+      strokes: [line([0.45, 0.06], [0.45, 0.98], { construction: true })],
     },
     {
-      hint: 'Vẽ lại vòng tròn cho rõ',
+      hint: 'Đặt một vòng tròn ở phía trên đường dọc',
       part: { vi: 'đầu', en: 'head' },
       strokes: [ellipse(0.45, 0.175, 0.192, 0.12)],
     },
@@ -33,7 +30,7 @@ export const personStanding: ObjectDef = {
     {
       hint: 'Vẽ chiếc áo rộng dần xuống dưới',
       part: { vi: 'thân', en: 'body' },
-      why: 'Thân áo dài chừng một đầu rưỡi thì dáng cân đối.',
+      why: 'Áo dài chừng một đầu rưỡi thì ra dáng một bạn nhỏ.',
       strokes: [
         curve([[0.383, 0.287], [0.308, 0.33], [0.292, 0.45], [0.258, 0.61]]),
         curve([[0.517, 0.287], [0.592, 0.33], [0.608, 0.45], [0.642, 0.61]]),
@@ -58,18 +55,18 @@ export const personStanding: ObjectDef = {
     },
     {
       hint: 'Vẽ đôi giày tròn, mũi hướng ra ngoài',
-      part: { vi: 'bàn chân', en: 'foot' },
+      part: { vi: 'giày', en: 'shoe' },
       strokes: [
         curve([[0.308, 0.91], [0.2, 0.955], [0.233, 0.99], [0.4, 0.99], [0.417, 0.91]]),
         curve([[0.592, 0.91], [0.7, 0.955], [0.667, 0.99], [0.5, 0.99], [0.483, 0.91]]),
       ],
     },
     {
-      hint: 'Hai mắt nhỏ và một nụ cười',
+      hint: 'Vẽ hai mắt cong cong và một nụ cười',
       part: { vi: 'nụ cười', en: 'smile' },
       strokes: [
-        line([0.375, 0.175], [0.375, 0.2]),
-        line([0.525, 0.175], [0.525, 0.2]),
+        curve([[0.34, 0.2], [0.375, 0.18], [0.41, 0.2]]),
+        curve([[0.49, 0.2], [0.525, 0.18], [0.56, 0.2]]),
         arc(0.45, 0.215, 0.067, 0.03, 160, 20),
       ],
     },

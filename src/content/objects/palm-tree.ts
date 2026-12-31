@@ -22,7 +22,7 @@ export const palmTree: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ hai tàu lá rủ xuống hai bên',
+      hint: 'Vẽ hai tàu lá rủ, mỗi tàu đi ra rồi vòng về ngọn',
       part: { vi: 'lá', en: 'leaf' },
       why: 'Lá nào cũng tỏa ra từ cùng một ngọn cây.',
       strokes: [
@@ -31,7 +31,7 @@ export const palmTree: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ thêm ba tàu lá vươn lên',
+      hint: 'Thêm ba tàu lá vươn lên, cũng vòng về ngọn',
       part: { vi: 'lá', en: 'leaf' },
       strokes: [
         curve([[0.557, 0.3], [0.329, 0.11], [0.057, 0.17], [0.3, 0.18], [0.557, 0.3]]),
@@ -45,10 +45,9 @@ export const palmTree: ObjectDef = {
       strokes: [ellipse(0.416, 0.36, 0.069, 0.048), ellipse(0.626, 0.37, 0.069, 0.048)],
     },
     {
-      hint: 'Thêm vài nét cong ngang thân',
-      why: 'Mấy nét cong này cho thấy thân cây tròn.',
+      hint: 'Thêm hai nét cong ngang thân',
+      why: 'Hai nét cong này cho thấy thân cây tròn.',
       strokes: [
-        curve([[0.391, 0.53], [0.439, 0.553], [0.49, 0.54]]),
         curve([[0.329, 0.65], [0.393, 0.675], [0.457, 0.66]]),
         curve([[0.277, 0.79], [0.357, 0.82], [0.437, 0.8]]),
       ],

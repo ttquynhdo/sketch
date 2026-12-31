@@ -11,7 +11,7 @@ export const bridge: ObjectDef = {
     {
       hint: 'Vẽ nhẹ một đường cong dài, vồng lên ở giữa',
       why: 'Có đường này trước, mọi phần khác của cầu cứ thế bám theo.',
-      strokes: [curve([[0.096, 0.44], [0.5, 0.28], [0.904, 0.44]], { construction: true })],
+      strokes: [curve([[0.096, 0.49], [0.5, 0.33], [0.904, 0.49]], { construction: true })],
     },
     {
       hint: 'Dựng hai cột cao ở hai đầu cầu',
@@ -21,7 +21,7 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ hai đường cong chạy song song',
+      hint: 'Vẽ hai đường cong ôm hai bên nét mờ',
       part: { vi: 'mặt cầu', en: 'deck' },
       strokes: [
         curve([[0.096, 0.44], [0.5, 0.28], [0.904, 0.44]]),
@@ -29,7 +29,7 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ ba nhịp cong, nhịp giữa rộng nhất',
+      hint: 'Vẽ ba vòm cong, vòm giữa rộng nhất',
       part: { vi: 'vòm', en: 'arch' },
       strokes: [
         arc(0.204, 0.76, 0.108, 0.18, 180, 360),

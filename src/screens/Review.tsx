@@ -34,7 +34,7 @@ function Picture(props: { steps: Step[]; width: number; showConstruction?: boole
     drawThumbnail(ctx, steps, { x: 0, y: 0, w: canvas.width, h: canvas.height }, { showConstruction })
   }, [steps, width, height, showConstruction, slots])
 
-  return <canvas ref={ref} style={{ width: `${width}px`, height: `${height}px` }} />
+  return <canvas ref={ref} style={{ width: `${width}px` }} />
 }
 
 function ObjectRow({ object }: { object: ObjectDef }) {

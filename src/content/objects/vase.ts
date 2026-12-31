@@ -1,10 +1,10 @@
-import { curve, ellipse, line } from '../shapes'
+import { curve, ellipse } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const vase: ObjectDef = {
   id: 'vase',
   name: { vi: 'lọ hoa', en: 'vase' },
-  aliases: ['bình hoa', 'lọ cắm hoa', 'bình cắm hoa', 'cái lọ', 'flower vase'],
+  aliases: ['bình hoa', 'lọ cắm hoa', 'bình cắm hoa', 'bình bông', 'cái lọ', 'flower vase'],
   category: 'home',
   aspect: 0.6,
   steps: [
@@ -16,11 +16,11 @@ export const vase: ObjectDef = {
     {
       hint: 'Lượn hai bên hông theo hình trứng, rồi khép đáy',
       part: { vi: 'thân lọ', en: 'body' },
-      why: 'Đáy phẳng thì lọ mới đứng vững.',
+      why: 'Nhìn hơi từ trên xuống, đáy tròn cũng cong nhẹ như miệng lọ.',
       strokes: [
         curve([[0.417, 0.57], [0.225, 0.71], [0.242, 0.86], [0.367, 0.98]]),
         curve([[0.583, 0.57], [0.775, 0.71], [0.758, 0.86], [0.633, 0.98]]),
-        line([0.367, 0.98], [0.633, 0.98]),
+        curve([[0.367, 0.98], [0.5, 0.998], [0.633, 0.98]]),
       ],
     },
     {
@@ -47,7 +47,7 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ một vòng tròn nhỏ ở đầu cành',
+      hint: 'Bắt đầu bông hoa bằng một vòng tròn nhỏ ở đầu cành',
       part: { vi: 'bông hoa', en: 'flower' },
       strokes: [ellipse(0.608, 0.17, 0.077, 0.046)],
     },

@@ -1,4 +1,4 @@
-import { arc, ellipse, line } from '../shapes'
+import { arc, curve, ellipse, line } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const sun: ObjectDef = {
@@ -38,8 +38,8 @@ export const sun: ObjectDef = {
       hint: 'Hai mắt lim dim và một nụ cười',
       part: { vi: 'nụ cười', en: 'smile' },
       strokes: [
-        arc(0.41, 0.46, 0.04, 0.035, 180, 0),
-        arc(0.59, 0.46, 0.04, 0.035, 180, 0),
+        curve([[0.35, 0.45], [0.405, 0.488], [0.46, 0.45]]),
+        curve([[0.54, 0.45], [0.595, 0.488], [0.65, 0.45]]),
         arc(0.5, 0.54, 0.09, 0.07, 160, 20),
       ],
     },

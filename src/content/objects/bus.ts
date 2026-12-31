@@ -38,10 +38,6 @@ export const bus: ObjectDef = {
       strokes: [ellipse(0.23, 0.84, 0.08, 0.16), ellipse(0.67, 0.84, 0.08, 0.16)],
     },
     {
-      hint: 'Thêm một vòng nhỏ giữa mỗi bánh',
-      strokes: [ellipse(0.23, 0.84, 0.03, 0.06), ellipse(0.67, 0.84, 0.03, 0.06)],
-    },
-    {
       hint: 'Vẽ ba ô cửa sổ thẳng hàng',
       part: { vi: 'cửa sổ', en: 'window' },
       strokes: [
@@ -60,7 +56,7 @@ export const bus: ObjectDef = {
     },
     {
       hint: 'Thêm một ngọn đèn nhỏ ở đầu xe',
-      part: { vi: 'đèn', en: 'headlight' },
+      part: { vi: 'đèn pha', en: 'headlight' },
       strokes: [ellipse(0.94, 0.66, 0.02, 0.05)],
     },
     {
