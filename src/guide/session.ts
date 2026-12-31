@@ -18,6 +18,8 @@ export type DrawnStroke = {
   stepIndex: number
   strokeIndex: number
   grade: Grade | null
+  /** The level it was drawn at. */
+  level: Level
 }
 
 /** Where the session stands. */
@@ -76,7 +78,7 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
 
   if (s.level === 4) {
     // No length limit here: a dot may well be an eye.
-    const free: DrawnStroke = { pts, width, stepIndex: -1, strokeIndex: -1, grade: null }
+    const free: DrawnStroke = { pts, width, stepIndex: -1, strokeIndex: -1, grade: null, level: 4 }
     return { ...s, drawn: [...s.drawn, free], history: record(s, 'stroke') }
   }
 
@@ -90,6 +92,7 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
     stepIndex: s.stepIndex,
     strokeIndex: s.strokeIndex,
     grade: grade(strokeDeviation(pts, target)),
+    level: s.level,
   }
   const next = { ...s, drawn: [...s.drawn, drawn], history: record(s, 'stroke') }
   return s.strokeIndex + 1 < s.steps[s.stepIndex].strokes.length
@@ -150,6 +153,23 @@ export function restartStep(s: Session): Session {
 
 export function finish(s: Session): Session {
   return s.done ? s : { ...s, done: true, history: record(s, 'finish') }
+}
+
+/**
+ * Takes up `saved` where it was left, with the strokes of `early` on top: they were drawn before
+ * `saved` was at hand. They do not count as progress in it, and are the first to be undone.
+ */
+export function takeUp(saved: Session, early: Session): Session {
+  return {
+    ...saved,
+    drawn: [...saved.drawn, ...early.drawn],
+    history: [...saved.history, ...early.drawn.map((): Action => ({ kind: 'stroke', ...place(saved) }))],
+  }
+}
+
+/** Whether every graded stroke was drawn at the level the session is at now. */
+export function sameLevelThroughout(s: Session): boolean {
+  return s.drawn.every((d) => d.grade === null || d.level === s.level)
 }
 
 /** Counts the graded strokes, and those of them that came out close to their target. */

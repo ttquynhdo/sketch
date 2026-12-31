@@ -7,10 +7,12 @@ import {
   finish,
   isConstruction,
   restartStep,
+  sameLevelThroughout,
   setLevel,
   skipStep,
   submitStroke,
   summary,
+  takeUp,
   undo,
   type Session,
 } from '../../src/guide/session'
@@ -88,8 +90,8 @@ test('mỗi nét được chấm so với nét đích và ghi đúng chỗ, bề
   s = submitStroke(s, shifted(bottom, 0.035), 3)
 
   expect(s.drawn).toEqual([
-    { pts: trace(top), width: 1, stepIndex: 0, strokeIndex: 0, grade: 'match' },
-    { pts: shifted(bottom, 0.035), width: 3, stepIndex: 0, strokeIndex: 1, grade: 'near' },
+    { pts: trace(top), width: 1, stepIndex: 0, strokeIndex: 0, grade: 'match', level: 1 },
+    { pts: shifted(bottom, 0.035), width: 3, stepIndex: 0, strokeIndex: 1, grade: 'near', level: 1 },
   ])
 })
 
@@ -126,7 +128,7 @@ test('mức 4 ghi nét không chấm, không dời con trỏ, không tự kết 
   for (let i = 0; i < 6; i++) s = submitStroke(s, trace(top), 2)
 
   expect(s.drawn).toHaveLength(6)
-  expect(s.drawn[0]).toEqual({ pts: trace(top), width: 2, stepIndex: -1, strokeIndex: -1, grade: null })
+  expect(s.drawn[0]).toEqual({ pts: trace(top), width: 2, stepIndex: -1, strokeIndex: -1, grade: null, level: 4 })
   expect(cursor(s)).toEqual([0, 0, false])
 })
 
@@ -451,4 +453,21 @@ test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác t
     }
     expect(state(s)).toBe(state(createSession(steps, 1)))
   }
+})
+
+test('takeUp giữ chỗ cũ, đặt nét sớm lên trên, và hoàn tác chúng trước', () => {
+  const saved = submitStroke(createSession(steps, 1), trace(top))
+  const early = skipStep(submitStroke(createSession(steps, 2), trace(top)))
+  const whole = takeUp(saved, early)
+  expect(whole.drawn).toEqual([...saved.drawn, ...early.drawn])
+  expect(cursor(whole)).toEqual(cursor(saved))
+  expect(undo(whole)).toEqual(saved)
+})
+
+test('sameLevelThroughout chỉ xét nét được đo', () => {
+  const one = submitStroke(createSession(steps, 1), trace(top))
+  expect(sameLevelThroughout(one)).toBe(true)
+  expect(sameLevelThroughout(setLevel(one, 2))).toBe(false)
+  const free = submitStroke(setLevel(one, 4), trace(top))
+  expect(sameLevelThroughout(setLevel(free, 1))).toBe(true)
 })

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
 import type { Pt, Stroke } from '../../src/content/types'
-import type { Session } from '../../src/guide/session'
+import type { Level, Session } from '../../src/guide/session'
 import type { DrawTarget } from '../../src/screens/draw/route'
 
 /** What the latest frame put on the page. */
@@ -25,6 +25,7 @@ let db: Db['db']
 let content: Content
 let guide: SessionModule
 let compose: typeof import('../../src/scene/compose')
+let unfinished: typeof import('../../src/storage/unfinished')
 let Draw: typeof import('../../src/screens/Draw').Draw
 
 const SCALE = 600
@@ -50,21 +51,34 @@ beforeEach(async () => {
   content = await import('../../src/content')
   guide = await import('../../src/guide/session')
   compose = await import('../../src/scene/compose')
+  unfinished = await import('../../src/storage/unfinished')
   ;({ Draw } = await import('../../src/screens/Draw'))
+  // Storage runs on setImmediate, which stays real.
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
+  })
 })
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+/** Long enough for storage to finish everything it has been asked. */
+async function settle() {
+  for (let i = 0; i < 100; i++) await new Promise((resolve) => setImmediate(resolve))
+}
 
 /** `act` renders only when it ends, so the frame that shows the outcome comes after it. */
 async function pause(ms: number) {
-  await act(() => wait(ms))
-  await wait(20)
+  await act(async () => {
+    await settle()
+    await vi.advanceTimersByTimeAsync(ms)
+    await settle()
+  })
+  await vi.advanceTimersByTimeAsync(20)
 }
 
 /** Opens the screen and waits for what is stored to have been applied. */
@@ -177,21 +191,79 @@ describe('buổi vẽ dở', () => {
   }
 
   test('mở lại giữa chừng thì tiếp tục đúng bước', async () => {
-    await db.setInProgress({ route: '/draw/object/vase', session: begun() })
+    await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: begun() })
     await open()
     expect(screen.getByText('Bước 2/9')).toBeTruthy()
     expect(button('Chấm gợi ý')).toBeTruthy()
     expect(frame.ink).toHaveLength(1)
   })
 
-  test('của đường dẫn khác thì để yên cho đến nét đầu tiên', async () => {
-    await db.setInProgress({ route: '/draw/object/vase?l=2', session: begun() })
+  test('của đường dẫn khác thì để yên', async () => {
+    await db.setInProgress({ id: 'old', route: '/draw/object/vase?l=2', session: begun() })
     await open()
     expect(screen.getByText('Bước 1/9')).toBeTruthy()
     await press('Tiếp')
     expect((await db.getInProgress())?.route).toBe('/draw/object/vase?l=2')
     await draw(line)
     expect((await db.getInProgress())?.route).toBe('/draw/object/vase')
+    // The other one is still there to go on with.
+    expect(await db.listInProgress('/draw/object/vase?l=2')).toMatchObject([{ session: begun() }])
+  })
+
+  describe('đọc ra chậm', () => {
+    /** Opens the vase while the stored drawing is still being read; `arrive` lets it come. */
+    async function openSlowly() {
+      await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: begun() })
+      const real = db.listInProgress
+      let arrive!: () => void
+      const gate = new Promise<void>((resolve) => (arrive = resolve))
+      vi.spyOn(db, 'listInProgress').mockImplementationOnce((route) => gate.then(() => real(route)))
+      await open()
+      return async () => {
+        arrive()
+        await pause(0)
+      }
+    }
+
+    test('nét vẽ trong lúc đó nằm chung với bức cũ, vẽ tiếp từ chỗ cũ', async () => {
+      const arrive = await openSlowly()
+      await draw(line)
+      await pause(400)
+      // Stored on its own meanwhile; the older one is untouched.
+      const [early, old, ...rest] = await db.listInProgress('/draw/object/vase')
+      expect(early.session.drawn).toHaveLength(1)
+      expect(old).toMatchObject({ id: 'old', session: begun() })
+      expect(rest).toEqual([])
+
+      await arrive()
+      expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts, expect.anything()])
+      expect(screen.getByText('Bước 2/9')).toBeTruthy()
+      // One drawing now, and the older one.
+      const stored = await db.listInProgress('/draw/object/vase')
+      expect(stored.map((p) => [p.id, p.session.drawn.length])).toEqual([['old', 2]])
+
+      await press('Hoàn tác')
+      expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
+      expect(screen.getByText('Bước 2/9')).toBeTruthy()
+    })
+
+    test('Tiếp bấm trong lúc đó không làm mất bức cũ', async () => {
+      const arrive = await openSlowly()
+      await press('Tiếp')
+      await press('Tiếp')
+      await arrive()
+      expect(screen.getByText('Bước 2/9')).toBeTruthy()
+      expect(frame.ink).toHaveLength(1)
+    })
+
+    test('chưa lưu được bức gộp thì hai bức đã lưu vẫn còn', async () => {
+      const arrive = await openSlowly()
+      await draw(line)
+      vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+      await arrive()
+      const stored = await db.listInProgress('/draw/object/vase')
+      expect(stored.map((p) => p.session.drawn.length)).toEqual([1, 1])
+    })
   })
 
   test('hoàn tác hết thì không còn buổi vẽ dở', async () => {
@@ -270,13 +342,37 @@ test('nhấc bàn tay đang tì lên nút trong lúc vẽ không tính là bấm
     button('Tiếp').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 }))
 
   touch()
-  await wait(5)
   await draw([{ x: 0.5, y: 0.5 }])
   await lift()
   expect(screen.getByText('Bước 1/9')).toBeTruthy()
   touch()
   await lift()
   expect(screen.getByText('Bước 2/9')).toBeTruthy()
+})
+
+test('chạm bị bỏ qua của bàn tay không làm mất lượt bấm nút', async () => {
+  await open()
+  await draw(line) // A pen: from now on touches do not draw.
+  await pause(400)
+  const next = button('Tiếp')
+  next.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7 }))
+  paper().dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, pointerId: 8, pointerType: 'touch', clientX: 50, clientY: 50 }),
+  )
+  await act(async () => void next.dispatchEvent(
+    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+  ))
+  expect(screen.getByText('Bước 3/9')).toBeTruthy()
+})
+
+test('đọc cài đặt hỏng thì giữ những gì đã biết', async () => {
+  await db.setSettings({ level: 2, english: false })
+  await open()
+  cleanup()
+  vi.spyOn(db, 'readSettings').mockResolvedValue(null)
+  const { container } = await open({ id: 'sun' })
+  expect(button('Chấm gợi ý')).toBeTruthy()
+  expect(container.textContent).not.toContain('sun')
 })
 
 describe('bốn mức', () => {
@@ -323,8 +419,8 @@ describe('bốn mức', () => {
   })
 
   test('mức chọn trong lúc cài đặt chưa đọc xong được giữ, kể cả khi không lưu được', async () => {
-    let answer!: (s: Awaited<ReturnType<typeof db.getSettings>>) => void
-    vi.spyOn(db, 'getSettings').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    let answer!: (s: Awaited<ReturnType<typeof db.readSettings>>) => void
+    const read = vi.spyOn(db, 'readSettings').mockReturnValue(new Promise((resolve) => (answer = resolve)))
     vi.spyOn(db, 'setSettings').mockResolvedValue()
     await open()
     await press('Tô theo')
@@ -335,6 +431,7 @@ describe('bốn mức', () => {
     expect(button('Chấm gợi ý')).toBeTruthy()
 
     cleanup()
+    read.mockResolvedValue(null)
     await open({ id: 'sun' })
     expect(button('Chấm gợi ý')).toBeTruthy()
   })
@@ -348,7 +445,7 @@ describe('bốn mức', () => {
     cleanup()
 
     await db.setSettings({ compareOverlay: true })
-    await db.setInProgress(null)
+    await db.dropInProgress((await db.getInProgress())!.id)
     await open()
     await press('Tiếp')
     await draw(first.pts)
@@ -374,6 +471,7 @@ describe('vẽ xong', () => {
     expect(await db.listAttempts()).toMatchObject([{ level: 1, total: main + 1 }])
     expect((await db.getSettings()).attemptsSinceDismiss).toBe(4)
     expect(await db.getInProgress()).toBeNull()
+    expect(await db.listUnsaved()).toEqual([])
   })
 
   test('hoàn tác rồi vẽ xong lần nữa, kể cả sau khi tải lại, vẫn chỉ là một bức', async () => {
@@ -412,13 +510,13 @@ describe('vẽ xong', () => {
     await pause(450)
     expect(screen.getByText(/Chưa cất được tranh/)).toBeTruthy()
     expect(frame.ink).toHaveLength(1)
-    expect(await db.getInProgress()).not.toBeNull()
+    expect(await db.listUnsaved()).toHaveLength(1)
 
     save.mockRestore()
     await press('Thử cất lại')
     expect(screen.queryByText(/Chưa cất được tranh/)).toBeNull()
     expect(await db.listDrawings()).toHaveLength(1)
-    expect(await db.getInProgress()).toBeNull()
+    expect(await db.listUnsaved()).toEqual([])
   })
 
   test('cất tranh chậm không xóa mất những gì vẽ thêm trong lúc chờ', async () => {
@@ -432,6 +530,75 @@ describe('vẽ xong', () => {
     await draw(line)
     await act(async () => answer(true))
     expect((await db.getInProgress())?.session.drawn).toHaveLength(2)
+  })
+
+  describe('tranh chưa cất được không bao giờ mất', () => {
+    /** Finishes a one-stroke drawing whose picture `answer` decides about; storage works after that. */
+    async function finishFirst(answer: Promise<boolean>) {
+      await open({ level: 4 })
+      await draw(line)
+      vi.spyOn(db, 'saveDrawing').mockReturnValueOnce(answer)
+      await press('Xong')
+      await pause(450)
+    }
+    const other: Pt[] = [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.7 }, { x: 0.6, y: 0.1 }]
+    const lengths = async () => (await db.listDrawings()).map((d) => d.strokes[0].pts.length).sort()
+    const never = new Promise<boolean>(() => {})
+
+    describe.each([
+      ['hỏng', () => Promise.resolve(false)],
+      ['còn chờ', () => never],
+    ])('lần cất đầu %s', (_, answer) => {
+      test('rồi Vẽ lại món này: bức đầu vẫn vào bộ sưu tập', async () => {
+        await finishFirst(answer())
+        await press('Vẽ lại món này')
+        await draw(other)
+        expect(await db.listUnsaved()).toHaveLength(1)
+        // The unsaved one is not offered to go on with.
+        expect((await db.getInProgress())!.session.drawn[0].pts).toHaveLength(3)
+        await press('Xong')
+        await pause(450)
+        expect(await lengths()).toEqual([2, 3])
+        expect(await db.listUnsaved()).toEqual([])
+      })
+
+      test('rồi đi vẽ món khác: bức đầu vẫn vào bộ sưu tập', async () => {
+        await finishFirst(answer())
+        cleanup()
+        await open({ id: 'sun', level: 4 })
+        await draw(other)
+        expect(await db.listUnsaved()).toHaveLength(1)
+        await press('Xong')
+        await pause(450)
+        expect(await lengths()).toEqual([2, 3])
+      })
+
+      test('rồi đóng ứng dụng: mở lại thì bức đầu được cất', async () => {
+        await finishFirst(answer())
+        cleanup()
+        vi.resetModules()
+        const reopened = await import('../../src/storage/unfinished')
+        await reopened.retryUnsaved()
+        expect(await lengths()).toEqual([2])
+        expect(await db.listUnsaved()).toEqual([])
+      })
+    })
+
+    test('bức đã được vẽ tiếp thì bản cũ không ghi đè lên bản mới', async () => {
+      await finishFirst(Promise.resolve(false))
+      const list = vi.spyOn(db, 'listUnsaved')
+      const old = await db.listUnsaved()
+      await press('Hoàn tác')
+      await draw(line)
+      list.mockResolvedValue(old) // Read just before it was taken up again.
+      await unfinished.retryUnsaved()
+      expect(await db.listDrawings()).toEqual([])
+
+      await press('Xong')
+      await pause(450)
+      await unfinished.retryUnsaved()
+      expect((await db.listDrawings()).map((d) => d.strokes.length)).toEqual([2])
+    })
   })
 
   test('Vẽ lại món này bắt đầu bức mới', async () => {
@@ -468,6 +635,38 @@ describe('vẽ xong', () => {
       await press('Để sau')
       expect(screen.queryByText(suggestion)).toBeNull()
       expect(await db.getSettings()).toMatchObject({ level: 1, attemptsSinceDismiss: 0 })
+    })
+
+    test.each([
+      [2, 'Lần tới thử xem rồi vẽ nhé?'],
+      [3, 'Lần tới thử tự vẽ nhé?'],
+    ] as [Level, string][])('ở mức %i nói đúng mức kế', async (level, words) => {
+      for (const at of [1, 2]) await db.addAttempt({ level, total: 5, ok: 5, at })
+      await open({ id: 'sun', level })
+      await traceAll()
+      expect(screen.getByText(words)).toBeTruthy()
+    })
+
+    test('Ừ, thử xem không hạ mức đã lưu', async () => {
+      await good()
+      await db.setSettings({ level: 4 })
+      await open({ id: 'sun', level: 1 })
+      await traceAll()
+      await press('Ừ, thử xem')
+      expect((await db.getSettings()).level).toBe(4)
+    })
+
+    test('bức vẽ ở nhiều mức thì không tính', async () => {
+      await good()
+      await open({ id: 'sun', level: 2 })
+      await draw(steps('sun')[0].strokes[0].pts)
+      await press('Chấm gợi ý')
+      await press('Tô theo')
+      for (const step of steps('sun').slice(1)) for (const s of step.strokes) await draw(s.pts)
+      await pause(450)
+      expect(await db.listDrawings()).toHaveLength(1)
+      expect(await db.listAttempts()).toHaveLength(2)
+      expect(screen.queryByText(suggestion)).toBeNull()
     })
 
     test('chưa đủ vài bức thì không gợi ý', async () => {

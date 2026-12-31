@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { createSession, submitStroke } from '../../src/guide/session'
+import { createSession, finish, submitStroke } from '../../src/guide/session'
 import type { Attempt } from '../../src/scoring/score'
-import type { Drawing } from '../../src/storage/db'
+import type { Drawing, InProgress } from '../../src/storage/db'
 
 type Module = typeof import('../../src/storage/db')
 
@@ -134,7 +134,7 @@ describe('settings', () => {
 
 describe('wishlist', () => {
   test('keeps one trimmed entry for a text added twice', async () => {
-    await db.addWish('  khủng long ')
+    await expect(db.addWish('  khủng long ')).resolves.toBe(true)
     await db.addWish('  khủng long ')
     expect(await db.getWishlist()).toEqual(['khủng long'])
   })
@@ -164,27 +164,54 @@ describe('wishlist', () => {
   })
 })
 
-describe('work in progress', () => {
-  const session = submitStroke(createSession([], 4), [{ x: 0.5, y: 0.5 }])
-  const inProgress = { route: '#/draw/cup', session, overrides: { window: 'window-round' } }
+describe('unfinished drawings', () => {
+  const stroke = [{ x: 0.5, y: 0.5 }]
+  const session = submitStroke(createSession([], 4), stroke)
+  const entry = (id: string, more: Partial<InProgress> = {}): InProgress => ({
+    id, route: '/draw/object/cup', session, ...more,
+  })
+  const ids = (list: InProgress[]) => list.map((p) => p.id)
 
-  test('is null when nothing is stored', async () => {
+  test('there is none at first', async () => {
     expect(await db.getInProgress()).toBeNull()
+    expect(await db.listInProgress('/draw/object/cup')).toEqual([])
+    expect(await db.listUnsaved()).toEqual([])
   })
 
-  test('comes back as it was saved', async () => {
-    await db.setInProgress(inProgress)
-    expect(await db.getInProgress()).toEqual(inProgress)
+  test('one comes back as it was stored, after a reload', async () => {
+    const one = entry('a', { overrides: { window: 'window-round' }, finishedBefore: true })
+    await expect(db.setInProgress(one)).resolves.toBe(true)
+    ;({ db } = await load())
+    expect(await db.getInProgress()).toMatchObject(one)
   })
 
-  test('is cleared with null', async () => {
-    await db.setInProgress(inProgress)
-    await db.setInProgress(null)
-    expect(await db.getInProgress()).toBeNull()
+  test('each has its own entry; the one touched last comes first', async () => {
+    await Promise.all([db.setInProgress(entry('a')), db.setInProgress(entry('b'))])
+    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b', 'a'])
+    await db.setInProgress(entry('a'))
+    expect((await db.getInProgress())?.id).toBe('a')
+    await db.dropInProgress('a')
+    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b'])
   })
 
-  test('the last of several calls made together wins', async () => {
-    await Promise.all([db.setInProgress(inProgress), db.setInProgress(null)])
+  test('are listed by route', async () => {
+    await db.setInProgress(entry('a'))
+    await db.setInProgress(entry('b', { route: '/draw/object/cup?l=2' }))
+    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['a'])
+  })
+
+  test('one that is finished or has no strokes is not the one to go on with', async () => {
+    await db.setInProgress(entry('a'))
+    await db.setInProgress(entry('b', { session: finish(session), picture: sample }))
+    await db.setInProgress(entry('c', { session: createSession([], 4) }))
+    expect((await db.getInProgress())?.id).toBe('a')
+    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['c', 'a'])
+    expect(ids(await db.listUnsaved())).toEqual(['b'])
+  })
+
+  test('the single value of an earlier version does no harm', async () => {
+    const { createStore, set } = await import('idb-keyval')
+    await set('inProgress', { route: '/draw/object/cup', session }, createStore('sketch', 'kv'))
     expect(await db.getInProgress()).toBeNull()
   })
 })
@@ -195,14 +222,16 @@ async function expectHarmless() {
   expect(await db.listAttempts()).toEqual([])
   expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
   expect(await db.getWishlist()).toEqual([])
+  expect(await db.readSettings()).toBeNull()
   expect(await db.getInProgress()).toBeNull()
   await expect(db.saveDrawing(sample)).resolves.toBe(false)
   await expect(db.deleteDrawing('a')).resolves.toBeUndefined()
   await expect(db.addAttempt(attempt(1))).resolves.toBeUndefined()
   await expect(db.setSettings({ level: 2 })).resolves.toBeUndefined()
-  await expect(db.addWish('mèo')).resolves.toBeUndefined()
+  await expect(db.addWish('mèo')).resolves.toBe(false)
   await expect(db.removeWish('mèo')).resolves.toBeUndefined()
-  await expect(db.setInProgress(null)).resolves.toBeUndefined()
+  await expect(db.setInProgress({ id: 'a', route: '/', session: createSession([], 4) })).resolves.toBe(false)
+  await expect(db.dropInProgress('a')).resolves.toBeUndefined()
 }
 
 /** An IndexedDB whose open request fails later, as Safari's sometimes does. */
@@ -389,7 +418,7 @@ describe('what is stored is what was passed at the time of the call', () => {
   test('for an attempt, settings and work in progress', async () => {
     const a = attempt(1)
     const settings = { level: 2 as const, english: false }
-    const progress = { route: '#/draw/cup', session: createSession([], 4) }
+    const progress = { id: 'a', route: '#/draw/cup', session: submitStroke(createSession([], 4), [{ x: 0, y: 0 }]) }
     const saved = Promise.all([db.addAttempt(a), db.setSettings(settings), db.setInProgress(progress)])
     a.ok = 0
     settings.english = true
@@ -404,7 +433,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     const bad = (() => {}) as never
     await expect(db.addAttempt({ ...attempt(1), at: bad })).resolves.toBeUndefined()
     await expect(db.setSettings({ level: bad })).resolves.toBeUndefined()
-    await expect(db.setInProgress({ route: bad, session: createSession([], 4) })).resolves.toBeUndefined()
+    await expect(db.setInProgress({ id: 'a', route: bad, session: createSession([], 4) })).resolves.toBe(false)
     expect(await db.listAttempts()).toEqual([])
     expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
     expect(await db.getInProgress()).toBeNull()
@@ -546,7 +575,7 @@ describe('a database that does not answer', () => {
 
   test('a stuck write does not hold up drawings', async () => {
     hang((c) => c.name === 'sketch')
-    void db.setInProgress({ route: '#/draw/cup', session: createSession([], 4) })
+    void db.setInProgress({ id: 'a', route: '#/draw/cup', session: submitStroke(createSession([], 4), [{ x: 0, y: 0 }]) })
     expect(await after(0, db.saveDrawing(sample))).toBe(true)
   })
 

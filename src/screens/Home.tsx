@@ -15,11 +15,8 @@ const RECENT = 4
 type Past = { recent: Drawing[]; unfinished: Unfinished | null }
 
 async function loadPast(): Promise<Past> {
-  // In this order: a drawing just finished is first stored, and only then no longer unfinished.
-  const drawings = await db.listDrawings()
-  const [progress] = await Promise.all([db.getInProgress(), loadSettings()])
-  const kept = progress?.session.done && drawings.some((d) => d.id === progress.drawingId)
-  return { recent: drawings.slice(0, RECENT), unfinished: kept ? null : findUnfinished(progress) }
+  const [drawings, progress] = await Promise.all([db.listDrawings(), db.getInProgress(), loadSettings()])
+  return { recent: drawings.slice(0, RECENT), unfinished: findUnfinished(progress) }
 }
 
 /** The first page: everything that leads to drawing. */

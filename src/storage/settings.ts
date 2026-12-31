@@ -16,10 +16,13 @@ function publish(next: Settings): Settings {
 /** What is known right now: the defaults until something has been loaded. */
 export const currentSettings = (): Settings => current
 
-/** The stored settings, under whatever has been changed since the app opened. Never rejects. */
+/**
+ * The stored settings, under whatever has been changed since the app opened. When they cannot be
+ * read, what is known stays. Never rejects.
+ */
 export async function loadSettings(): Promise<Settings> {
-  const stored = await db.getSettings()
-  return publish({ ...stored, ...changed })
+  const stored = await db.readSettings()
+  return stored ? publish({ ...stored, ...changed }) : current
 }
 
 export function changeSettings(p: Partial<Settings>): void {

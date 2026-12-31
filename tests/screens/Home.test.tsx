@@ -49,7 +49,9 @@ async function leaveUnfinished(target: DrawTarget, done = false) {
       : compose.sceneGuide(content.getScene(target.id)!, target.overrides ?? {}, content.getObject)
   let session = guide.submitStroke(guide.createSession(steps, 1), pts, 3)
   if (done) session = guide.finish(session)
-  await db.setInProgress({ route: route.drawRoute(target), session, drawingId: done ? 'd' : undefined })
+  await db.setInProgress({
+    id: 'd', route: route.drawRoute(target), session, picture: done ? drawing('d') : undefined,
+  })
 }
 const drawing = (id: string, createdAt = 1) => ({
   id, kind: 'free' as const, strokes: [{ pts, width: 3 }], createdAt,
@@ -78,6 +80,7 @@ test('gõ thứ không có hiện lời mời ghi lại và bấm thì lưu vào
   await type(' khủng long ')
   expect(text()).toContain("Chưa có 'khủng long' trong thư viện.")
   await act(async () => void fireEvent.click(wishButton()!))
+  await pause()
   expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
   expect(wishButton()).toBeNull()
   expect(await db.getWishlist()).toEqual(['khủng long'])
@@ -85,10 +88,24 @@ test('gõ thứ không có hiện lời mời ghi lại và bấm thì lưu vào
   expect(document.querySelectorAll('a[href^="#/draw/object/"]').length).toBeGreaterThan(1)
 })
 
+test('chưa ghi lại được thì không nói là đã ghi, và nút vẫn bấm được', async () => {
+  const add = vi.spyOn(db, 'addWish').mockResolvedValue(false)
+  await open()
+  await type('khủng long')
+  await act(async () => void fireEvent.click(wishButton()!))
+  expect(screen.queryByText('Đã ghi lại.')).toBeNull()
+  add.mockRestore()
+  await act(async () => void fireEvent.click(wishButton()!))
+  await pause()
+  expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
+})
+
 test('gõ thứ khác thì nút ghi lại trở về như cũ', async () => {
   await open()
   await type('khủng long')
   await act(async () => void fireEvent.click(wishButton()!))
+  await pause()
+  expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
   await type('khủng long con')
   expect(wishButton()).toBeTruthy()
   expect(screen.queryByText('Đã ghi lại.')).toBeNull()
@@ -136,9 +153,8 @@ test('thẻ Vẽ tiếp của một cảnh nói rõ là cảnh và mở đúng c
   expect(card.getAttribute('href')).toBe(`#${route.drawRoute(target)}`)
 })
 
-test('không có buổi vẽ dở, hoặc bức đã xong và đã cất, thì không có thẻ Vẽ tiếp', async () => {
+test('bức đã xong mà chưa cất được không phải là bức để Vẽ tiếp', async () => {
   await leaveUnfinished({ kind: 'object', id: 'vase' }, true)
-  await db.saveDrawing(drawing('d'))
   await open()
   expect(link(/Vẽ tiếp/)).toBeNull()
 })

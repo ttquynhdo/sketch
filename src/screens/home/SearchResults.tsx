@@ -19,9 +19,8 @@ export function SearchResults(props: { text: string; found: ObjectDef[]; english
 
   if (found.length > 0) return <ObjectCards objects={found} english={english} />
 
-  const note = () => {
-    void db.addWish(text)
-    setNoted(text)
+  const note = async () => {
+    if (await db.addWish(text)) setNoted(text)
   }
   return (
     <>

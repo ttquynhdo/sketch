@@ -3,17 +3,19 @@ import type { Bi } from '../../content/types'
 import {
   createSession,
   isConstruction,
+  sameLevelThroughout,
   setLevel,
   summary,
+  takeUp,
   type DrawnStroke,
   type Level,
   type Session,
 } from '../../guide/session'
 import type { GuideStep } from '../../scene/compose'
 import { shouldSuggestLevelUp } from '../../scoring/score'
-import { db } from '../../storage/db'
+import { db, type InProgress } from '../../storage/db'
 import { changeSettings, currentSettings, loadSettings } from '../../storage/settings'
-import { dropProgress, keepProgress } from './progress'
+import { dropUnfinished, keepUnfinished, saveFinished } from '../../storage/unfinished'
 import { drawRoute, type DrawTarget } from './route'
 
 /** How long the page rests after a step before showing what comes next. */
@@ -45,28 +47,37 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
   const { session, resting } = state
   const live = useRef(session)
   live.current = session
+  const route = drawRoute(target)
+  const id = useRef('')
+  id.current ||= newId()
+  // Whether an entry for this drawing is stored among the unfinished ones.
+  const kept = useRef(false)
+  const finishedBefore = useRef(false)
   // The level picked by hand, which nothing loaded later may change.
   const picked = useRef<Level | null>(null)
-  const resumed = useRef(false)
-  // Set once this drawing has been finished; it stays the same drawing if it is taken up again.
-  const drawingId = useRef<string | undefined>(undefined)
-  // The session last stored as unfinished, if it is one of this screen's.
-  const kept = useRef<Session | null>(null)
+  // Nothing loaded later may replace what is on the page now.
+  const settled = useRef(false)
+  // The entry of strokes that have moved into an older drawing. It goes once that one is stored.
+  const absorbed = useRef<string | null>(null)
   const nextLevel = useRef<Level | null>(null)
 
   useEffect(() => {
     let open = true
     void loadSettings().then(({ level }) => {
-      if (!open || target.level !== undefined || picked.current || resumed.current) return
+      if (!open || target.level !== undefined || picked.current || settled.current) return
       setState((s) => ({ ...s, session: setLevel(s.session, level) }))
     })
-    void db.getInProgress().then((saved) => {
-      // Whoever has already begun anew stays with that.
-      if (!open || saved?.route !== drawRoute(target) || live.current.history.length > 0) return
-      resumed.current = true
-      drawingId.current = saved.drawingId
-      kept.current = saved.session
-      setState(start(picked.current ? setLevel(saved.session, picked.current) : saved.session))
+    void db.listInProgress(route).then((list) => {
+      const saved = list.find((p) => p.id !== id.current)
+      const early = live.current
+      if (!open || !saved || settled.current || early.done) return
+      settled.current = true
+      if (kept.current) absorbed.current = id.current
+      id.current = saved.id
+      kept.current = true
+      finishedBefore.current = saved.finishedBefore === true
+      const whole = takeUp(saved.session, early)
+      setState(start(picked.current ? setLevel(whole, picked.current) : whole))
     })
     return () => {
       open = false
@@ -81,55 +92,61 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
 
   // Before the next frame, so that leaving right after a stroke does not lose it.
   useLayoutEffect(() => {
-    const finished = session.done && picture(session).length > 0
-    const firstFinish = finished && drawingId.current === undefined
-    if (firstFinish) drawingId.current = newId()
-
-    const nothingLeft = session.done ? !finished : session.history.length === 0
-    if (nothingLeft) {
-      if (kept.current) dropProgress(kept.current)
-      kept.current = null
+    if (session.done) {
+      // Without a picture there is nothing to save, and the stored entry stays as it was.
+      if (picture(session).length === 0) return
+      const firstTime = !finishedBefore.current
+      finishedBefore.current = true
+      kept.current = true
+      void save()
+      if (firstTime) void recordAttempt(session)
+    } else if (session.history.length === 0) {
+      if (kept.current) dropUnfinished(id.current)
+      kept.current = false
     } else if (session.drawn.length > 0 || kept.current) {
-      kept.current = session
-      keepProgress({
-        route: drawRoute(target),
-        session,
-        overrides: target.overrides,
-        drawingId: drawingId.current,
-      })
+      kept.current = true
+      const stored = keepUnfinished(entry())
+      const old = absorbed.current
+      absorbed.current = null
+      if (old) void stored.then((ok) => ok && dropUnfinished(old))
     }
-
-    if (finished) void save(session)
-    if (firstFinish) void recordAttempt(session)
   }, [session])
 
-  async function save(finished: Session, retrying = false) {
-    const id = drawingId.current
-    if (!id) return
-    if (retrying) setUnsaved({ session: finished, retrying })
-    const stored = await db.saveDrawing({
-      id,
-      kind: target.kind,
-      refId: target.id,
-      name,
-      strokes: picture(finished).map(({ pts, width }) => ({ pts, width })),
-      level: finished.level,
-      createdAt: Date.now(),
+  const entry = (): InProgress => ({
+    id: id.current,
+    route,
+    session,
+    overrides: target.overrides,
+    finishedBefore: finishedBefore.current,
+  })
+
+  async function save() {
+    const stored = await saveFinished({
+      ...entry(),
+      picture: {
+        id: id.current,
+        kind: target.kind,
+        refId: target.id,
+        name,
+        strokes: picture(session).map(({ pts, width }) => ({ pts, width })),
+        level: session.level,
+        createdAt: Date.now(),
+      },
     })
-    if (stored) dropProgress(finished)
-    if (live.current === finished) setUnsaved(stored ? null : { session: finished, retrying: false })
+    if (live.current === session) setUnsaved(stored ? null : { session, retrying: false })
   }
 
   async function recordAttempt(finished: Session) {
     const { total, ok } = summary(finished)
-    if (total === 0) return
+    // With levels mixed, it says nothing about any of them.
+    if (total === 0 || !sameLevelThroughout(finished)) return
     const { level } = finished
-    const id = drawingId.current
+    const drawn = id.current
     await db.addAttempt({ level, total, ok, at: Date.now() })
     const attemptsSinceDismiss = (await loadSettings()).attemptsSinceDismiss + 1
     changeSettings({ attemptsSinceDismiss })
     const attempts = await db.listAttempts()
-    if (drawingId.current !== id || !shouldSuggestLevelUp(attempts, level, attemptsSinceDismiss)) return
+    if (id.current !== drawn || !shouldSuggestLevelUp(attempts, level, attemptsSinceDismiss)) return
     setSuggestion((level + 1) as Level)
   }
 
@@ -160,23 +177,30 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       changeSettings({ level })
       act((s) => setLevel(s, level))
     },
-    retrySave: () => void save(session, true),
+    retrySave() {
+      setUnsaved({ session, retrying: true })
+      void save()
+    },
     /** `raise` takes the suggestion; either way it is not shown again for a while. */
     answerSuggestion(raise: boolean) {
       if (raise && suggestion) {
         nextLevel.current = suggestion
-        changeSettings({ level: suggestion })
+        // The stored level may already be higher, when the path asked for this one.
+        changeSettings({ level: Math.max(currentSettings().level, suggestion) as Level })
       } else {
         changeSettings({ attemptsSinceDismiss: 0 })
       }
       setSuggestion(null)
     },
-    /** A new drawing of the same thing. The one just finished stays as it is. */
+    /** A new drawing of the same thing. The one just finished stays as it is, saved or not. */
     startAgain() {
-      // The last chance for a picture that could not be stored.
-      if (unsaved) void save(session)
-      drawingId.current = undefined
-      kept.current = null
+      settled.current = true
+      // A page left blank is simply begun anew.
+      if (finishedBefore.current) {
+        id.current = newId()
+        kept.current = false
+        finishedBefore.current = false
+      }
       setSuggestion(null)
       setUnsaved(null)
       setState(start(createSession(steps, nextLevel.current ?? session.level)))

@@ -28,21 +28,41 @@ export const DEFAULT_SETTINGS: Settings = {
   attemptsSinceDismiss: 3,
 }
 
+/** A drawing that is not yet among the finished ones. */
 export type InProgress = {
+  /** Its picture will be saved under the same id. */
+  id: string
   route: string
   session: Session
   overrides?: Record<string, string>
-  /** Set once it has been finished: finishing it again replaces that drawing. */
-  drawingId?: string
+  /** It has been finished before, and then taken up again. */
+  finishedBefore?: boolean
+  /** Only when finished: what remains to be saved. */
+  picture?: Drawing
+  /** Later for whatever was stored later. Set when storing. */
+  touchedAt?: number
 }
 
 const MAX_ATTEMPTS = 200
 
-// idb-keyval allows one store per database. Drawings have their own, one entry per drawing, so
-// that saving one never rewrites the others. A write that fails is otherwise silent: there is
+// idb-keyval allows one store per database. Drawings, finished or not, have their own, one entry per
+// drawing, so that saving one never touches the others. A write that fails is otherwise silent: there is
 // nothing the user could do about it.
 const drawings = database('sketch-drawings', 'drawings')
+const unfinished = database('sketch-unfinished', 'drawings')
 const kv = database('sketch', 'kv')
+
+let lastTouch = 0
+/** The time, but never the same twice. */
+const touch = () => (lastTouch = Math.max(Date.now(), lastTouch + 1))
+
+/** Newest first. */
+const listUnfinished = () =>
+  unfinished.read(
+    async (store) =>
+      (await values<InProgress>(store)).sort((a, b) => (b.touchedAt ?? 0) - (a.touchedAt ?? 0)),
+    [],
+  )
 
 /**
  * The value as it is now, so that what the caller changes later is not stored. A value that cannot
@@ -113,14 +133,19 @@ export const db = {
   listAttempts: () =>
     kv.read(async (store) => (await get<Attempt[]>('attempts', store)) ?? [], []),
 
-  getSettings: (): Promise<Settings> =>
-    kv.read(
+  /** The defaults when nothing is stored, and null when that could not be found out. */
+  readSettings: () =>
+    kv.read<Settings | null>(
       async (store) => ({
         ...DEFAULT_SETTINGS,
         ...(await get<Partial<Settings>>('settings', store)),
       }),
-      { ...DEFAULT_SETTINGS },
+      null,
     ),
+
+  async getSettings(): Promise<Settings> {
+    return (await db.readSettings()) ?? { ...DEFAULT_SETTINGS }
+  },
 
   // Only what has been set is stored, so that the rest follows the defaults.
   setSettings(p: Partial<Settings>): Promise<void> {
@@ -136,18 +161,17 @@ export const db = {
   /** In the order they were added. */
   getWishlist: () => kv.read(async (store) => (await get<string[]>('wishlist', store)) ?? [], []),
 
-  addWish(text: string): Promise<void> {
+  /** True only when the wish is on the stored list. */
+  addWish(text: string): Promise<boolean> {
     const key = wishKey(text)
-    if (!key) return Promise.resolve()
-    return kv
-      .write((store) =>
-        update<string[]>(
-          'wishlist',
-          (old = []) => (old.some((w) => wishKey(w) === key) ? old : [...old, tidyWish(text)]),
-          store,
-        ),
-      )
-      .then(done)
+    if (!key) return Promise.resolve(false)
+    return kv.write((store) =>
+      update<string[]>(
+        'wishlist',
+        (old = []) => (old.some((w) => wishKey(w) === key) ? old : [...old, tidyWish(text)]),
+        store,
+      ),
+    )
   },
 
   removeWish: (text: string) =>
@@ -161,19 +185,27 @@ export const db = {
       )
       .then(done),
 
-  getInProgress: () =>
-    kv.read<InProgress | null>(
-      async (store) => (await get<InProgress>('inProgress', store)) ?? null,
-      null,
-    ),
+  /** The drawing to go on with: the one touched last that has strokes and is not finished. */
+  getInProgress: async (): Promise<InProgress | null> =>
+    (await listUnfinished()).find((p) => !p.session.done && p.session.drawn.length > 0) ?? null,
 
-  setInProgress(p: InProgress | null): Promise<void> {
+  /** The ones of this route that are not finished, newest first. */
+  listInProgress: async (route: string): Promise<InProgress[]> =>
+    (await listUnfinished()).filter((p) => !p.session.done && p.route === route),
+
+  /** Finished, but the picture could not be saved yet, or not that we know of. */
+  listUnsaved: async (): Promise<InProgress[]> =>
+    (await listUnfinished()).filter((p) => p.picture !== undefined),
+
+  /** Replaces the entry with the same id, and no other. True only when it is stored. */
+  setInProgress(p: InProgress): Promise<boolean> {
     const copy = snapshot(p)
-    return kv
-      .write(async (store) => {
-        const progress = copy()
-        await (progress ? set('inProgress', progress, store) : del('inProgress', store))
-      })
-      .then(done)
+    const touchedAt = touch()
+    return unfinished.write(async (store) => {
+      const progress = copy()
+      await set(progress.id, { ...progress, touchedAt }, store)
+    })
   },
+
+  dropInProgress: (id: string) => unfinished.write((store) => del(id, store)).then(done),
 }
