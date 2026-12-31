@@ -72,6 +72,26 @@ export function strokeDeviation(user: Pt[], target: Stroke): number {
   return Math.min(asDrawn, loopDeviation(user, target), loop ? loopDeviation(loop, target) : Infinity)
 }
 
+/**
+ * As `strokeDeviation`, for a target drawn in several pieces, in any order and direction. The pieces
+ * should lie on the target, and the target should be covered by them: the worse of the two counts.
+ */
+export function piecesDeviation(pieces: Pt[][], target: Stroke): number {
+  if (pieces.length === 1) return strokeDeviation(pieces[0], target)
+
+  const n = SAMPLES * PHASES
+  const t = samplePath(target, n)
+  const total = pieces.reduce((sum, p) => sum + pathLength(p), 0)
+  // By length, so that a stray mark weighs little.
+  const u = pieces.flatMap((p) =>
+    samplePath(straight(p), Math.max(2, Math.round((n * pathLength(p)) / (total || 1)))),
+  )
+  if (u.length === 0) return Infinity
+  const nearest = (from: Pt[], to: Pt[]) =>
+    from.reduce((sum, p) => sum + Math.min(...to.map((q) => distance(p, q))), 0) / from.length
+  return Math.max(nearest(u, t), nearest(t, u))
+}
+
 export function grade(deviation: number): Grade {
   if (deviation <= MATCH_MAX) return 'match'
   return deviation <= NEAR_MAX ? 'near' : 'off'

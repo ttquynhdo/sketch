@@ -1,7 +1,7 @@
 import { ellipse, line, poly } from '../../src/content/shapes'
 import type { Pt } from '../../src/content/types'
 import { samplePath } from '../../src/geometry/path'
-import { grade, shouldSuggestLevelUp, strokeDeviation, type Attempt } from '../../src/scoring/score'
+import { grade, piecesDeviation, shouldSuggestLevelUp, strokeDeviation, type Attempt } from '../../src/scoring/score'
 
 const straight = line([0.2, 0.3], [0.9, 0.6])
 const circle = ellipse(0.65, 0.5, 0.25, 0.25)
@@ -77,6 +77,21 @@ test('nét chỉ có một điểm hoặc không có điểm nào không cho NaN
     expect(grade(one)).toBe('off')
     expect(strokeDeviation([], target)).toBe(Infinity)
   }
+})
+
+test('nhiều mẩu: một mẩu thì đo như một nét', () => {
+  const half = drawn(0, 180)
+  expect(piecesDeviation([half], circle)).toBe(strokeDeviation(half, circle))
+})
+
+test('nhiều mẩu: đủ mẩu tốt là match, lệch chỗ hay thiếu nhiều thì không', () => {
+  const a = drawn(0, 120)
+  const b = drawn(120, 120)
+  const c = drawn(240, 120)
+  expect(grade(piecesDeviation([c, [...a].reverse(), b], circle))).toBe('match')
+  expect(grade(piecesDeviation([a, b, c.map((p) => ({ x: p.x + 0.4, y: p.y }))], circle))).toBe('off')
+  // The same third over and over: close to the line, but most of the circle is missing.
+  expect(grade(piecesDeviation([a, a, a], circle))).toBe('off')
 })
 
 test('grade theo ngưỡng', () => {

@@ -94,6 +94,9 @@ export function pathLength(pts: Pt[]): number {
   return pts.slice(1).reduce((sum, p, i) => sum + distance(pts[i], p), 0)
 }
 
+/** The length of the stroke as it is drawn on screen, curves included. */
+export const strokeLength = (s: Stroke): number => pathLength(outline(s))
+
 export function isClosed(s: Stroke): boolean {
   return s.pts.length > 1 && distance(s.pts[0], s.pts[s.pts.length - 1]) < 1e-6
 }

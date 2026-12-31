@@ -1,7 +1,9 @@
-import { line } from '../../src/content/shapes'
+import { ellipse, line, poly } from '../../src/content/shapes'
 import type { Pt, Stroke } from '../../src/content/types'
+import { samplePath } from '../../src/geometry/path'
 import {
   MIN_STROKE,
+  TARGET_SHARE,
   createSession,
   currentTarget,
   finish,
@@ -32,12 +34,21 @@ const steps: GuideStep[] = [
 const trace = (s: Stroke): Pt[] => s.pts.map((p) => ({ ...p }))
 const shifted = (s: Stroke, dy: number): Pt[] => s.pts.map((p) => ({ x: p.x, y: p.y + dy }))
 const scribble: Pt[] = [
-  { x: 1, y: 0.9 },
+  { x: 0.85, y: 0.9 },
   { x: 1.3, y: 0.95 },
 ]
 const draw = (s: Session, ...strokes: Stroke[]) =>
   strokes.reduce((acc, k) => submitStroke(acc, trace(k)), s)
 const complete = () => draw(createSession(steps, 1), top, bottom, middle, slant)
+/** The part of a stroke between two shares of its length. */
+const part = (s: Stroke, from: number, to: number): Pt[] => {
+  const all = samplePath(s, 201)
+  return all.slice(Math.round(from * 200), Math.round(to * 200) + 1)
+}
+const mark: Pt[] = [
+  { x: 1, y: 0.9 },
+  { x: 1.02, y: 0.9 },
+]
 const places = (s: Session) => s.drawn.map((d) => [d.stepIndex, d.strokeIndex])
 const cursor = (s: Session) => [s.stepIndex, s.strokeIndex, s.done]
 
@@ -404,12 +415,19 @@ function checkInvariants(s: Session) {
   expect(s.strokeIndex).toBeLessThan(steps[s.stepIndex].strokes.length)
 
   const guided = s.drawn.filter((d) => d.stepIndex >= 0)
-  expect(new Set(guided.map((d) => `${d.stepIndex}.${d.strokeIndex}`)).size).toBe(guided.length)
   expect(guided.every((d) => d.stepIndex <= s.stepIndex)).toBe(true)
-  // Unless the last step has been passed, the current step holds exactly the strokes before the cursor.
+  // A target is graded once, by its last piece.
+  guided.forEach((d, i) => {
+    const later = guided.slice(i + 1)
+    const more = later.some((o) => o.stepIndex === d.stepIndex && o.strokeIndex === d.strokeIndex)
+    if (more) expect(d.grade).toBeNull()
+  })
+  // Unless the last step has been passed, what is done in the current step lies before the cursor.
   if (!s.done || s.history.at(-1)?.kind === 'finish') {
-    const here = guided.filter((d) => d.stepIndex === s.stepIndex).map((d) => d.strokeIndex)
-    expect(here).toEqual([...Array(s.strokeIndex).keys()])
+    const here = guided.filter((d) => d.stepIndex === s.stepIndex)
+    const done = here.filter((d) => d.grade !== null).map((d) => d.strokeIndex)
+    expect(done).toEqual([...Array(s.strokeIndex).keys()])
+    expect(here.filter((d) => d.grade === null).every((d) => d.strokeIndex <= s.strokeIndex)).toBe(true)
   }
 }
 
@@ -418,6 +436,8 @@ test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác t
     (s) => submitStroke(s, trace(currentTarget(s) ?? top)),
     (s) => submitStroke(s, trace(currentTarget(s) ?? top)),
     (s) => submitStroke(s, scribble),
+    (s) => submitStroke(s, mark),
+    (s) => submitStroke(s, part(currentTarget(s) ?? top, 0, 0.4)),
     (s) => submitStroke(s, [{ x: 0.5, y: 0.5 }]),
     skipStep,
     finish,
@@ -470,4 +490,143 @@ test('sameLevelThroughout chỉ xét nét được đo', () => {
   expect(sameLevelThroughout(setLevel(one, 2))).toBe(false)
   const free = submitStroke(setLevel(one, 4), trace(top))
   expect(sameLevelThroughout(setLevel(free, 1))).toBe(true)
+})
+
+describe('một nét đích vẽ bằng nhiều nét', () => {
+  // As the bus box: twice as wide as high.
+  const box = poly([[0.1, 0.2], [1.1, 0.2], [1.1, 0.6], [0.1, 0.6], [0.1, 0.2]], { construction: true })
+  const circle = ellipse(0.6, 0.5, 0.2, 0.2)
+  const two: GuideStep[] = [
+    { hint: 'một', strokes: [box] },
+    { hint: 'hai', strokes: [circle, slant] },
+  ]
+  const side = (i: number): Pt[] => [box.pts[i], box.pts[i + 1]]
+  const start = (level: 1 | 2 | 3 = 1) => createSession(two, level)
+  const atCircle = () => skipStep(start())
+  const submit = (s: Session, ...pieces: Pt[][]) => pieces.reduce((acc, p) => submitStroke(acc, p), s)
+  const grades = (s: Session) => s.drawn.map((d) => d.grade)
+
+  test('hộp kẻ từng cạnh: các cạnh đều thuộc cái hộp, đủ dài mới sang bước', () => {
+    for (const level of [1, 2, 3] as const) {
+      const one = submit(start(level), side(0))
+      expect(cursor(one)).toEqual([0, 0, false])
+      expect(currentTarget(one)).toBe(box)
+      const half = submit(one, side(1))
+      expect(cursor(half)).toEqual([0, 0, false])
+      const enough = submit(half, side(2))
+      expect(cursor(enough)).toEqual([1, 0, false])
+      expect(places(enough)).toEqual([[0, 0], [0, 0], [0, 0]])
+      expect(enough.drawn.every((d) => isConstruction(enough, d))).toBe(true)
+    }
+  })
+
+  test('vòng tròn hai cung là một nét', () => {
+    const half = submit(atCircle(), part(circle, 0, 0.5))
+    expect(cursor(half)).toEqual([1, 0, false])
+    const s = submit(half, part(circle, 0.5, 1))
+    expect(cursor(s)).toEqual([1, 1, false])
+    expect(places(s)).toEqual([[1, 0], [1, 0]])
+  })
+
+  test('đủ TARGET_SHARE chiều dài, đo theo đường cong, thì xong, thiếu một chút thì chưa', () => {
+    for (const [k, target] of [top, circle].entries()) {
+      const s = createSession([{ hint: 'x', strokes: [target, slant] }], 1)
+      expect(submit(s, part(target, 0, TARGET_SHARE - 0.01)).strokeIndex, `${k}`).toBe(0)
+      expect(submit(s, part(target, 0, TARGET_SHARE + 0.01)).strokeIndex, `${k}`).toBe(1)
+    }
+  })
+
+  test('một nét liền vẫn xong ngay', () => {
+    expect(cursor(submit(start(), trace(box)))).toEqual([1, 0, false])
+  })
+
+  test('một vệt lỡ tay rồi nét thật: vệt không tiêu mất nét đích', () => {
+    const strayed = submit(atCircle(), mark)
+    expect(cursor(strayed)).toEqual([1, 0, false])
+    const s = submit(strayed, trace(circle))
+    expect(cursor(s)).toEqual([1, 1, false])
+    expect(summary(s)).toEqual({ total: 1, ok: 1 })
+  })
+
+  test('mẩu ngắn có chủ ý của nét đích dài được giữ', () => {
+    expect(submit(start(), [{ x: 0.1, y: 0.2 }, { x: 0.1 + MIN_STROKE * 1.01, y: 0.2 }]).drawn).toHaveLength(1)
+  })
+
+  test('mỗi mẩu là một lần Hoàn tác, qua cả đổi mức, Tiếp và Vẽ lại', () => {
+    const one = submit(start(), side(0))
+    const free = submitStroke(setLevel(one, 4), scribble)
+    const back = submit(setLevel(free, 2), side(1))
+    const skipped = skipStep(back)
+    const restarted = restartStep(skipped)
+    expect(places(restarted)).toEqual([[-1, -1]])
+    expect(cursor(restarted)).toEqual([0, 0, false])
+
+    expect(undo(restarted)).toEqual(skipped)
+    expect(undo(skipped)).toEqual(back)
+    expect(undo(back)).toEqual(setLevel(free, 2))
+    expect(undo(undo(back))).toEqual(setLevel(one, 2))
+    expect(undo(one)).toEqual(start())
+  })
+
+  test('Hoàn tác mẩu vừa làm xong nét đích thì trở lại nét đích đó, còn các mẩu trước', () => {
+    const half = submit(start(), side(0), side(1))
+    expect(undo(submit(half, side(2)))).toEqual(half)
+  })
+
+  test('nét tự vẽ không cộng vào nét đích', () => {
+    const s = submitStroke(setLevel(submit(start(), side(0)), 4), trace(box))
+    expect(cursor(submit(setLevel(s, 1), side(1)))).toEqual([0, 0, false])
+  })
+
+  test('Tiếp khi nét đích dở: đi tiếp, giữ mẩu đã vẽ, đo như nét bỏ qua', () => {
+    const s = skipStep(submit(start(), side(0)))
+    expect(cursor(s)).toEqual([1, 0, false])
+    expect(places(s)).toEqual([[0, 0]])
+    expect(summary(s)).toEqual({ total: 0, ok: 0 })
+  })
+
+  test('mở lại giữa chừng một nét đích thì các mẩu cộng tiếp', () => {
+    const back: Session = JSON.parse(JSON.stringify(submit(start(), side(0), side(1))))
+    expect(cursor(submit(back, side(2)))).toEqual([1, 0, false])
+  })
+
+  test('buổi vẽ lưu trước đây, mỗi nét một đích dù ngắn, vẫn đi tiếp và hoàn tác được', () => {
+    const old: Session = {
+      ...start(),
+      stepIndex: 1,
+      drawn: [{ pts: side(0), width: 1, stepIndex: 0, strokeIndex: 0, grade: 'off', level: 1 }],
+      history: [{ kind: 'stroke', stepIndex: 0, strokeIndex: 0, done: false }],
+    }
+    const s = submit(old, part(circle, 0, 0.5), part(circle, 0.5, 1))
+    expect(cursor(s)).toEqual([1, 1, false])
+    expect(summary(s)).toEqual({ total: 2, ok: 1 })
+    expect(undo(undo(s))).toEqual(old)
+    expect(undo(old)).toEqual(start())
+  })
+
+  test('các mẩu được đo chung, không kể thứ tự và chiều', () => {
+    const quarter = (i: number) => part(circle, i / 4, (i + 1) / 4)
+    const s = submit(atCircle(), quarter(2).reverse(), quarter(0), quarter(1).reverse())
+    expect(grades(s)).toEqual([null, null, 'match'])
+    expect(summary(s)).toEqual({ total: 1, ok: 1 })
+    const far = quarter(1).map((p) => ({ x: p.x + 0.5, y: p.y + 0.3 }))
+    expect(summary(submit(atCircle(), quarter(0), far, far)).ok).toBe(0)
+  })
+
+  test('các mẩu của một nét đích vẽ ở hai mức thì không tính là cùng mức', () => {
+    const half = submit(start(2), side(0), side(1))
+    expect(sameLevelThroughout(submit(setLevel(half, 1), side(2)))).toBe(false)
+    // Left partial, it is as good as skipped.
+    expect(sameLevelThroughout(submit(skipStep(setLevel(half, 1)), trace(circle)))).toBe(true)
+  })
+
+  test('takeUp: nét sớm cho đúng nét đích đang dở thì cộng vào đó', () => {
+    const saved = submit(start(2), side(0))
+    const early = submit(start(), side(1), side(2))
+    const whole = takeUp(saved, early)
+    expect(cursor(whole)).toEqual([1, 0, false])
+    expect(whole.level).toBe(2)
+    expect(whole.drawn.map((d) => d.pts)).toEqual([side(0), side(1), side(2)])
+    expect(undo(undo(whole))).toEqual(saved)
+  })
 })

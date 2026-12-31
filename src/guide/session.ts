@@ -1,7 +1,7 @@
 import type { Pt, Stroke } from '../content/types'
-import { pathLength } from '../geometry/path'
+import { pathLength, strokeLength } from '../geometry/path'
 import type { GuideStep } from '../scene/compose'
-import { grade, strokeDeviation, type Grade } from '../scoring/score'
+import { grade, piecesDeviation, type Grade } from '../scoring/score'
 
 /** 1 to 3 guide each stroke; 4 is drawing on one's own. */
 export type Level = 1 | 2 | 3 | 4
@@ -10,13 +10,25 @@ export type Level = 1 | 2 | 3 | 4
  * target itself is short, the limit is half its length instead.
  */
 export const MIN_STROKE = 0.01
+/**
+ * A target may be drawn in several pieces. It is done once they add up to this share of its length,
+ * wherever they lie. To be tuned on the iPad.
+ */
+export const TARGET_SHARE = 0.6
 
-/** A stroke drawn on one's own has `stepIndex` and `strokeIndex` -1 and no grade. */
+/**
+ * One stroke of the pen. `stepIndex` and `strokeIndex` name the target it was drawn for, which several
+ * strokes may share; both are -1 for a stroke drawn on one's own.
+ */
 export type DrawnStroke = {
   pts: Pt[]
   width: number
   stepIndex: number
   strokeIndex: number
+  /**
+   * How well all the pieces of the target match it together. Only on the piece that completed the
+   * target: the others, and the pieces of a target left partial, have none.
+   */
   grade: Grade | null
   /** The level it was drawn at. */
   level: Level
@@ -73,6 +85,10 @@ function nextStep(s: Session): Session {
   return { ...s, stepIndex: last ? s.stepIndex : s.stepIndex + 1, strokeIndex: 0, done: last }
 }
 
+/** The strokes drawn so far for one target. */
+const piecesOf = (s: Session, { stepIndex, strokeIndex }: { stepIndex: number; strokeIndex: number }) =>
+  s.drawn.filter((d) => d.stepIndex === stepIndex && d.strokeIndex === strokeIndex)
+
 export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   if (s.done || pts.length === 0) return s
 
@@ -86,15 +102,20 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   if (!target) return s
   if (pathLength(pts) < Math.min(MIN_STROKE, pathLength(target.pts) / 2)) return s
 
+  const pieces = [...piecesOf(s, s).map((d) => d.pts), pts]
+  const length = pieces.reduce((sum, p) => sum + pathLength(p), 0)
+  const complete = length >= TARGET_SHARE * strokeLength(target)
+
   const drawn: DrawnStroke = {
     pts,
     width,
     stepIndex: s.stepIndex,
     strokeIndex: s.strokeIndex,
-    grade: grade(strokeDeviation(pts, target)),
+    grade: complete ? grade(piecesDeviation(pieces, target)) : null,
     level: s.level,
   }
   const next = { ...s, drawn: [...s.drawn, drawn], history: record(s, 'stroke') }
+  if (!complete) return next
   return s.strokeIndex + 1 < s.steps[s.stepIndex].strokes.length
     ? { ...next, strokeIndex: s.strokeIndex + 1 }
     : nextStep(next)
@@ -157,22 +178,26 @@ export function finish(s: Session): Session {
 
 /**
  * Takes up `saved` where it was left, with the strokes of `early` on top: they were drawn before
- * `saved` was at hand. They do not count as progress in it, and are the first to be undone.
+ * `saved` was at hand, and are the first to be undone. Only those drawn for the very target `saved` is
+ * at count as progress in it, as more pieces of that target.
  */
 export function takeUp(saved: Session, early: Session): Session {
-  return {
-    ...saved,
-    drawn: [...saved.drawn, ...early.drawn],
-    history: [...saved.history, ...early.drawn.map((): Action => ({ kind: 'stroke', ...place(saved) }))],
-  }
+  const whole = early.drawn.reduce((s, d) => {
+    const here = !s.done && d.stepIndex === s.stepIndex && d.strokeIndex === s.strokeIndex
+    if (here) return submitStroke(setLevel(s, d.level), d.pts, d.width)
+    return { ...s, drawn: [...s.drawn, d], history: record(s, 'stroke') }
+  }, saved)
+  return setLevel(whole, saved.level)
 }
 
-/** Whether every graded stroke was drawn at the level the session is at now. */
+/** Whether everything that is graded was drawn at the level the session is at now, piece by piece. */
 export function sameLevelThroughout(s: Session): boolean {
-  return s.drawn.every((d) => d.grade === null || d.level === s.level)
+  return s.drawn.every(
+    (d) => d.grade === null || piecesOf(s, d).every((piece) => piece.level === s.level),
+  )
 }
 
-/** Counts the graded strokes, and those of them that came out close to their target. */
+/** Counts the targets that were completed, and those of them that came out close. */
 export function summary(s: Session): { total: number; ok: number } {
   const grades = s.drawn.flatMap((d) => (d.grade === null ? [] : [d.grade]))
   return { total: grades.length, ok: grades.filter((g) => g !== 'off').length }

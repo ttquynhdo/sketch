@@ -391,7 +391,7 @@ test('chạm bị bỏ qua của bàn tay không làm mất lượt bấm nút',
   await act(async () => void next.dispatchEvent(
     new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
   ))
-  expect(screen.getByText('Bước 3/9')).toBeTruthy()
+  expect(screen.getByText('Bước 2/9')).toBeTruthy()
 })
 
 test('đọc cài đặt hỏng thì giữ những gì đã biết', async () => {

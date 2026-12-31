@@ -27,7 +27,7 @@ type Props = {
   guided: boolean
   /** Only the picture itself is left. */
   finished: boolean
-  /** Shows the model of the stroke just drawn. */
+  /** Shows the model of the stroke just completed. */
   compare: boolean
   /** Level 3: the model stroke runs again whenever this changes. */
   replay: number
@@ -99,7 +99,8 @@ export function Paper(props: Props) {
       onStroke: (pts, width) => latest.current.onStroke(pts, width),
       paint(ctx, r, live, liveWidth) {
         const { session: s, guided, finished, compare } = latest.current
-        const last = s.drawn.at(-1)
+        // The pieces of a target not yet done are passed over: its model would give it away.
+        const last = s.drawn.findLast((d) => d.grade !== null || d.stepIndex < 0)
         const model = last && s.steps[last.stepIndex]?.strokes[last.strokeIndex]
         if (compare && !finished && s.level < 4 && model) {
           faded(ctx, COMPARE_ALPHA, () => drawDashed(ctx, r, model))
