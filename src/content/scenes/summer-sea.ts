@@ -7,7 +7,7 @@ export const summerSea: SceneDef = {
   name: { vi: 'Mùa hè bên biển', en: 'summer by the sea' },
   background: [
     {
-      hint: 'Kẻ đường chân trời thật dài',
+      hint: 'Kẻ một đường chân trời dài',
       part: { vi: 'đường chân trời', en: 'horizon' },
       why: 'Đường chân trời ngang tầm mắt, có nó rồi thì biết đâu là trời, đâu là biển.',
       strokes: [line([0, 0.42], [4 / 3, 0.42])],

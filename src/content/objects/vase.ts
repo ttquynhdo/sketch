@@ -9,7 +9,7 @@ export const vase: ObjectDef = {
   aspect: 0.6,
   steps: [
     {
-      hint: 'Vẽ thật nhẹ một hình trứng',
+      hint: 'Vẽ nhẹ một hình trứng',
       why: 'Vẽ nhẹ một hình trứng trước để biết lọ to chừng nào.',
       strokes: [ellipse(0.5, 0.77, 0.283, 0.2, { construction: true })],
     },
