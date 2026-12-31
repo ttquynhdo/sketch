@@ -173,7 +173,7 @@ describe('unfinished drawings', () => {
   const ids = (list: InProgress[]) => list.map((p) => p.id)
 
   test('there is none at first', async () => {
-    expect(await db.getInProgress()).toBeNull()
+    expect(await db.listInProgress()).toEqual([])
     expect(await db.listInProgress('/draw/object/cup')).toEqual([])
     expect(await db.listUnsaved()).toEqual([])
   })
@@ -182,14 +182,14 @@ describe('unfinished drawings', () => {
     const one = entry('a', { overrides: { window: 'window-round' }, finishedBefore: true })
     await expect(db.setInProgress(one)).resolves.toBe(true)
     ;({ db } = await load())
-    expect(await db.getInProgress()).toMatchObject(one)
+    expect(await db.listInProgress()).toMatchObject([one])
   })
 
   test('each has its own entry; the one touched last comes first', async () => {
     await Promise.all([db.setInProgress(entry('a')), db.setInProgress(entry('b'))])
     expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b', 'a'])
     await db.setInProgress(entry('a'))
-    expect((await db.getInProgress())?.id).toBe('a')
+    expect((await db.listInProgress())[0]?.id).toBe('a')
     await db.dropInProgress('a')
     expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b'])
   })
@@ -200,19 +200,17 @@ describe('unfinished drawings', () => {
     expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['a'])
   })
 
-  test('one that is finished or has no strokes is not the one to go on with', async () => {
+  test('one that is finished is not listed as unfinished', async () => {
     await db.setInProgress(entry('a'))
     await db.setInProgress(entry('b', { session: finish(session), picture: sample }))
-    await db.setInProgress(entry('c', { session: createSession([], 4) }))
-    expect((await db.getInProgress())?.id).toBe('a')
-    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['c', 'a'])
+    expect(ids(await db.listInProgress())).toEqual(['a'])
     expect(ids(await db.listUnsaved())).toEqual(['b'])
   })
 
   test('the single value of an earlier version does no harm', async () => {
     const { createStore, set } = await import('idb-keyval')
     await set('inProgress', { route: '/draw/object/cup', session }, createStore('sketch', 'kv'))
-    expect(await db.getInProgress()).toBeNull()
+    expect(await db.listInProgress()).toEqual([])
   })
 })
 
@@ -223,7 +221,7 @@ async function expectHarmless() {
   expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
   expect(await db.getWishlist()).toEqual([])
   expect(await db.readSettings()).toBeNull()
-  expect(await db.getInProgress()).toBeNull()
+  expect(await db.listInProgress()).toEqual([])
   await expect(db.saveDrawing(sample)).resolves.toBe(false)
   await expect(db.deleteDrawing('a')).resolves.toBe(false)
   await expect(db.addAttempt(attempt(1))).resolves.toBeUndefined()
@@ -426,7 +424,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     await saved
     expect(await db.listAttempts()).toEqual([attempt(1)])
     expect((await db.getSettings()).english).toBe(false)
-    expect((await db.getInProgress())?.route).toBe('#/draw/cup')
+    expect((await db.listInProgress())[0]?.route).toBe('#/draw/cup')
   })
 
   test('and data that cannot be copied does not throw', async () => {
@@ -436,7 +434,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     await expect(db.setInProgress({ id: 'a', route: bad, session: createSession([], 4) })).resolves.toBe(false)
     expect(await db.listAttempts()).toEqual([])
     expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
-    expect(await db.getInProgress()).toBeNull()
+    expect(await db.listInProgress()).toEqual([])
   })
 })
 
@@ -549,9 +547,9 @@ describe('a database that does not answer', () => {
       db.listAttempts(),
       db.getSettings(),
       db.getWishlist(),
-      db.getInProgress(),
+      db.listInProgress(),
     ])
-    expect(await after(8000, reads)).toEqual([[], [], DEFAULT_SETTINGS, [], null])
+    expect(await after(8000, reads)).toEqual([[], [], DEFAULT_SETTINGS, [], []])
   })
 
   test('a read is not held up by a long line of stuck writes', async () => {

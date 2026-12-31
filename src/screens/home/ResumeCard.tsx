@@ -20,8 +20,8 @@ export type Unfinished = {
 }
 
 /** Null when there is nothing to go on with, or it is of something no longer in the library. */
-export function findUnfinished(progress: InProgress | null): Unfinished | null {
-  if (!progress) return null
+export function findUnfinished(progress: InProgress | undefined): Unfinished | null {
+  if (!progress || progress.session.drawn.length === 0) return null
   const { route, session } = progress
   const [path, query] = route.split('?')
   if (parseFreeRoute(path, query)) return { route, kind: 'free', strokes: session.drawn }

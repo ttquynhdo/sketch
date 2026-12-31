@@ -1,7 +1,7 @@
 import type { Ink } from '../../drawing/render'
 import { createSession } from '../../guide/session'
-import { db, type InProgress } from '../../storage/db'
-import { latest, saveFinished } from '../../storage/unfinished'
+import type { InProgress } from '../../storage/db'
+import { listResumable, saveFinished } from '../../storage/unfinished'
 
 const PATH = '/free'
 
@@ -44,7 +44,7 @@ export function finishedFree(id: string, strokes: Ink[], createdAt: number): InP
 
 /** The strokes left unfinished under this id, or null. */
 export async function findFree(id: string): Promise<Ink[] | null> {
-  const [found] = await db.listInProgress(freeRoute(id))
+  const [found] = await listResumable(freeRoute(id))
   return found ? found.session.drawn.map(({ pts, width }) => ({ pts, width })) : null
 }
 
@@ -53,11 +53,10 @@ export async function findFree(id: string): Promise<Ink[] | null> {
  * their page had been left. `except` are the ones that belong to the page now open.
  */
 export async function putAwayFree(except: string[] = []): Promise<void> {
-  for (const stored of await db.listInProgress()) {
-    if (except.includes(stored.id) || !parseFreeRoute(...splitRoute(stored.route))) continue
-    const p = latest(stored)
-    if (!p || p.session.done || p.session.drawn.length === 0) continue
-    await saveFinished(finishedFree(p.id, p.session.drawn, stored.touchedAt ?? Date.now()))
+  for (const p of await listResumable()) {
+    if (except.includes(p.id) || !parseFreeRoute(...splitRoute(p.route))) continue
+    if (p.session.drawn.length === 0) continue
+    await saveFinished(finishedFree(p.id, p.session.drawn, p.touchedAt ?? Date.now()))
   }
 }
 

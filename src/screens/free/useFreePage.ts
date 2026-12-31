@@ -60,20 +60,30 @@ export function useFreePage(wanted?: string) {
     if (page.strokes.length === 0) {
       if (kept.current) dropUnfinished(id.current)
       kept.current = false
+      // Its strokes have been undone too.
+      void releaseAbsorbed(Promise.resolve(true))
       return
     }
     kept.current = true
     const stored = keepUnfinished(unfinishedFree(id.current, page.strokes))
-    const old = absorbed.current
-    absorbed.current = null
-    if (old) void stored.then((ok) => ok && dropUnfinished(old))
+    void releaseAbsorbed(stored)
     const address = `#${freeRoute(id.current)}`
     if (window.location.hash !== address) window.history.replaceState(null, '', address)
   }, [page])
 
+  /** Lets go of the moved strokes' own entry, once what they are now part of is stored. */
+  async function releaseAbsorbed(stored: Promise<boolean>) {
+    const old = absorbed.current
+    if (!old || !(await stored)) return
+    dropUnfinished(old)
+    if (absorbed.current === old) absorbed.current = null
+  }
+
   function finish(): Promise<boolean> {
     finished.current = live.current
-    return saveFinished(finishedFree(id.current, live.current.strokes, Date.now()))
+    const stored = saveFinished(finishedFree(id.current, live.current.strokes, Date.now()))
+    void releaseAbsorbed(stored)
+    return stored
   }
 
   return {

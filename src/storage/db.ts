@@ -12,6 +12,8 @@ export type Drawing = {
   strokes: { pts: Pt[]; width: number }[]
   level?: Level
   createdAt: number
+  /** When it was last touched before being saved: tells a newer version from an older one. */
+  updatedAt?: number
 }
 
 export type Settings = {
@@ -39,7 +41,7 @@ export type InProgress = {
   finishedBefore?: boolean
   /** Only when finished: what remains to be saved. */
   picture?: Drawing
-  /** Later for whatever was stored later. Set when storing. */
+  /** Later for whatever was touched later. Set when storing, if it is not set yet. */
   touchedAt?: number
 }
 
@@ -54,7 +56,7 @@ const kv = database('sketch', 'kv')
 
 let lastTouch = 0
 /** The time, but never the same twice. */
-const touch = () => (lastTouch = Math.max(Date.now(), lastTouch + 1))
+export const touch = () => (lastTouch = Math.max(Date.now(), lastTouch + 1))
 
 /** Newest first. */
 const listUnfinished = () =>
@@ -91,14 +93,23 @@ const tidyWish = (text: string) => text.normalize('NFC').trim()
 const wishKey = (text: string) => tidyWish(text).toLowerCase()
 
 export const db = {
-  /** True only when the drawing is stored. */
+  /** True only when the drawing is stored, or a newer version of it already was. */
   saveDrawing(d: Drawing): Promise<boolean> {
     const copy = snapshot(d)
     return drawings.write(async (store) => {
       const drawing = copy()
-      await set(drawing.id, drawing, store)
+      const { updatedAt = 0 } = drawing
+      await update<Drawing>(
+        drawing.id,
+        (old) => (old && (old.updatedAt ?? 0) > updatedAt ? old : drawing),
+        store,
+      )
     })
   },
+
+  /** The `updatedAt` of a finished drawing. 0 when there is none, or it could not be found out. */
+  drawingVersion: (id: string) =>
+    drawings.read(async (store) => (await get<Drawing>(id, store))?.updatedAt ?? 0, 0),
 
   /** Newest first. */
   listDrawings: () =>
@@ -186,10 +197,6 @@ export const db = {
       )
       .then(done),
 
-  /** The drawing to go on with: the one touched last that has strokes and is not finished. */
-  getInProgress: async (): Promise<InProgress | null> =>
-    (await listUnfinished()).find((p) => !p.session.done && p.session.drawn.length > 0) ?? null,
-
   /** The ones that are not finished, of this route when given, newest first. */
   listInProgress: async (route?: string): Promise<InProgress[]> =>
     (await listUnfinished()).filter(
@@ -203,7 +210,7 @@ export const db = {
   /** Replaces the entry with the same id, and no other. True only when it is stored. */
   setInProgress(p: InProgress): Promise<boolean> {
     const copy = snapshot(p)
-    const touchedAt = touch()
+    const touchedAt = p.touchedAt ?? touch()
     return unfinished.write(async (store) => {
       const progress = copy()
       await set(progress.id, { ...progress, touchedAt }, store)

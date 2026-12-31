@@ -23,6 +23,7 @@ type Content = typeof import('../../src/content')
 type SessionModule = typeof import('../../src/guide/session')
 let db: Db['db']
 let content: Content
+let Home: typeof import('../../src/screens/Home').Home
 let guide: SessionModule
 let compose: typeof import('../../src/scene/compose')
 let unfinished: typeof import('../../src/storage/unfinished')
@@ -53,6 +54,7 @@ beforeEach(async () => {
   compose = await import('../../src/scene/compose')
   unfinished = await import('../../src/storage/unfinished')
   ;({ Draw } = await import('../../src/screens/Draw'))
+  ;({ Home } = await import('../../src/screens/Home'))
   // Storage runs on setImmediate, which stays real.
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'],
@@ -105,6 +107,10 @@ async function draw(pts: Pt[]) {
   })
   await pause(40)
 }
+
+/** What storage holds of the drawing touched last, or null. */
+const stored = async () =>
+  (await db.listInProgress()).find((p) => p.session.drawn.length > 0) ?? null
 
 const steps = (id = 'vase') => compose.objectGuide(content.getObject(id)!)
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -203,9 +209,9 @@ describe('buổi vẽ dở', () => {
     await open()
     expect(screen.getByText('Bước 1/9')).toBeTruthy()
     await press('Tiếp')
-    expect((await db.getInProgress())?.route).toBe('/draw/object/vase?l=2')
+    expect((await stored())?.route).toBe('/draw/object/vase?l=2')
     await draw(line)
-    expect((await db.getInProgress())?.route).toBe('/draw/object/vase')
+    expect((await stored())?.route).toBe('/draw/object/vase')
     // The other one is still there to go on with.
     expect(await db.listInProgress('/draw/object/vase?l=2')).toMatchObject([{ session: begun() }])
   })
@@ -263,15 +269,38 @@ describe('buổi vẽ dở', () => {
       await arrive()
       const stored = await db.listInProgress('/draw/object/vase')
       expect(stored.map((p) => p.session.drawn.length)).toEqual([1, 1])
+
+      // The entry of the early stroke goes once the joined drawing has been stored after all.
+      vi.mocked(db.setInProgress).mockRestore()
+      await draw(steps()[1].strokes[0].pts)
+      const after = await db.listInProgress('/draw/object/vase')
+      expect(after.map((p) => [p.id, p.session.drawn.length])).toEqual([['old', 3]])
     })
+  })
+
+  test('đường dẫn có hai bức thì trang đầu và trang vẽ chọn cùng một bức, bức có nét', async () => {
+    const route = '/draw/object/vase'
+    const blank = guide.restartStep(begun())
+    expect(blank.drawn).toEqual([])
+    await db.setInProgress({ id: 'older', route, session: guide.submitStroke(begun(), steps()[1].strokes[0].pts) })
+    await db.setInProgress({ id: 'newer', route, session: begun() })
+    await db.setInProgress({ id: 'blank', route, session: blank })
+    const [first] = await unfinished.listResumable()
+    expect(first.id).toBe('newer')
+    render(<Home />)
+    await pause(0)
+    expect(screen.getByRole('link', { name: /Vẽ tiếp/ }).getAttribute('href')).toBe(`#${route}`)
+    cleanup()
+    await open()
+    expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
   })
 
   test('hoàn tác hết thì không còn buổi vẽ dở', async () => {
     await open()
     await draw(steps()[0].strokes[0].pts)
-    expect(await db.getInProgress()).not.toBeNull()
+    expect(await stored()).not.toBeNull()
     await press('Hoàn tác')
-    expect(await db.getInProgress()).toBeNull()
+    expect(await stored()).toBeNull()
   })
 })
 
@@ -291,7 +320,7 @@ describe('đi từng bước', () => {
     await open()
     await draw(steps()[0].strokes[0].pts)
     await draw(steps()[1].strokes[0].pts)
-    const saved = (await db.getInProgress())!.session
+    const saved = (await stored())!.session
     expect(saved.drawn.map((d) => [d.stepIndex, d.strokeIndex])).toEqual([[0, 0], [1, 0]])
   })
 
@@ -375,6 +404,15 @@ test('đọc cài đặt hỏng thì giữ những gì đã biết', async () =>
   expect(container.textContent).not.toContain('sun')
 })
 
+test('nút quay lại: cảnh về chỗ chọn món với các món đã đổi, món về trang đầu', async () => {
+  const back = () => screen.getByRole('link', { name: 'Quay lại' }).getAttribute('href')
+  await open({ kind: 'scene', id: 'summer-sea', level: 2, overrides: { bus: 'vase' } })
+  expect(back()).toBe('#/scene/summer-sea?o=bus:vase')
+  cleanup()
+  await open()
+  expect(back()).toBe('#/')
+})
+
 describe('bốn mức', () => {
   test('mức 2 hiện chấm của nét đang vẽ', async () => {
     await open({ level: 2 })
@@ -445,7 +483,7 @@ describe('bốn mức', () => {
     cleanup()
 
     await db.setSettings({ compareOverlay: true })
-    await db.dropInProgress((await db.getInProgress())!.id)
+    unfinished.dropUnfinished((await stored())!.id)
     await open()
     await press('Tiếp')
     await draw(first.pts)
@@ -470,7 +508,7 @@ describe('vẽ xong', () => {
     expect(saved.strokes).toHaveLength(main)
     expect(await db.listAttempts()).toMatchObject([{ level: 1, total: main + 1 }])
     expect((await db.getSettings()).attemptsSinceDismiss).toBe(4)
-    expect(await db.getInProgress()).toBeNull()
+    expect(await stored()).toBeNull()
     expect(await db.listUnsaved()).toEqual([])
   })
 
@@ -529,7 +567,7 @@ describe('vẽ xong', () => {
     await press('Hoàn tác')
     await draw(line)
     await act(async () => answer(true))
-    expect((await db.getInProgress())?.session.drawn).toHaveLength(2)
+    expect((await stored())?.session.drawn).toHaveLength(2)
   })
 
   describe('tranh chưa cất được không bao giờ mất', () => {
@@ -555,7 +593,7 @@ describe('vẽ xong', () => {
         await draw(other)
         expect(await db.listUnsaved()).toHaveLength(1)
         // The unsaved one is not offered to go on with.
-        expect((await db.getInProgress())!.session.drawn[0].pts).toHaveLength(3)
+        expect((await stored())!.session.drawn[0].pts).toHaveLength(3)
         await press('Xong')
         await pause(450)
         expect(await lengths()).toEqual([2, 3])
@@ -582,6 +620,43 @@ describe('vẽ xong', () => {
         expect(await lengths()).toEqual([2])
         expect(await db.listUnsaved()).toEqual([])
       })
+    })
+
+    test('bản cũ còn trong kho không được mời vẽ tiếp, và không thay bức đã xong', async () => {
+      await open({ level: 4 })
+      await draw(line)
+      const broken = [
+        vi.spyOn(db, 'setInProgress').mockResolvedValue(false),
+        vi.spyOn(db, 'saveDrawing').mockResolvedValue(false),
+      ]
+      await draw(line)
+      await draw(line)
+      await press('Xong')
+      await pause(450)
+      cleanup()
+      broken.forEach((b) => b.mockRestore())
+      expect((await stored())!.session.drawn).toHaveLength(1)
+
+      render(<Home />)
+      await pause(0)
+      expect(screen.queryByRole('link', { name: /Vẽ tiếp/ })).toBeNull()
+      cleanup()
+
+      await open({ level: 4 })
+      expect(frame.ink).toEqual([])
+      await draw(other)
+      await act(() => unfinished.retryUnsaved())
+      expect((await db.listDrawings()).map((d) => d.strokes.length)).toEqual([3])
+    })
+
+    test('trong kho chưa có gì mới, vẫn vẽ tiếp từ những nét mới nhất', async () => {
+      await open({ level: 4 })
+      await draw(line)
+      vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+      await draw(line)
+      cleanup()
+      await open({ level: 4 })
+      expect(frame.ink).toHaveLength(2)
     })
 
     test('bức đã được vẽ tiếp thì bản cũ không ghi đè lên bản mới', async () => {

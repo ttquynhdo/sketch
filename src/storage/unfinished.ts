@@ -1,4 +1,4 @@
-import { db, type Drawing, type InProgress } from './db'
+import { db, touch, type Drawing, type InProgress } from './db'
 
 // What this run of the app last did with each drawing: its newest state, or null once it has been
 // let go. It goes before what is read from storage, which may be older, or never have been written.
@@ -6,11 +6,13 @@ const newest = new Map<string, InProgress | null>()
 let retrying = false
 
 /** The newest state of a stored entry, or null when it has been let go. */
-export const latest = (stored: InProgress): InProgress | null =>
+const latest = (stored: InProgress): InProgress | null =>
   newest.has(stored.id) ? newest.get(stored.id)! : stored
 
 /** Stores a drawing as it now stands. True only when that worked. */
-export function keepUnfinished(p: InProgress): Promise<boolean> {
+export const keepUnfinished = (p: InProgress): Promise<boolean> => keep({ ...p, touchedAt: touch() })
+
+function keep(p: InProgress): Promise<boolean> {
   newest.set(p.id, p)
   return db.setInProgress(p)
 }
@@ -22,21 +24,48 @@ export function dropUnfinished(id: string): void {
 
 /** Puts the picture among the finished drawings, and only then lets go of the stored session. */
 async function deliver(p: InProgress): Promise<boolean> {
-  if (!p.picture || !(await db.saveDrawing(p.picture))) return false
+  if (!p.picture) return false
+  if (!(await db.saveDrawing({ ...p.picture, updatedAt: p.touchedAt }))) return false
   // It may have been taken up again while it was being saved.
   if (newest.get(p.id) === p || !newest.has(p.id)) dropUnfinished(p.id)
   return true
 }
 
 /**
- * Saves a finished drawing, which `p.picture` holds. True only when it is stored. Until it is, it
+ * Saves a finished drawing, which `finished.picture` holds. True only when it is stored. Until it is, it
  * stays among the unsaved ones, whatever the person does next.
  */
-export async function saveFinished(p: InProgress): Promise<boolean> {
-  void keepUnfinished(p)
+export async function saveFinished(finished: InProgress): Promise<boolean> {
+  const p = { ...finished, touchedAt: touch() }
+  void keep(p)
   const stored = await deliver(p)
   if (stored) void retryUnsaved()
   return stored
+}
+
+/** Whether a stored entry is older than the finished drawing of the same id. */
+async function outdated(p: InProgress): Promise<boolean> {
+  const finished = await db.drawingVersion(p.id)
+  return finished > 0 && finished >= (p.touchedAt ?? 0)
+}
+
+/**
+ * The drawings to go on with, of this route when given. The ones with strokes come first, then the
+ * ones touched last. Whoever opens or offers a drawing asks here, so that all pick the same one.
+ */
+export async function listResumable(route?: string): Promise<InProgress[]> {
+  const list: InProgress[] = []
+  for (const stored of await db.listInProgress(route)) {
+    if (newest.has(stored.id)) continue
+    // Left behind when it could not be dropped. Going on from it would replace the newer picture.
+    if (!(await outdated(stored))) list.push(stored)
+    else if (!newest.has(stored.id)) dropUnfinished(stored.id)
+  }
+  for (const p of newest.values()) {
+    if (p && !p.session.done && (route === undefined || p.route === route)) list.push(p)
+  }
+  const blank = (p: InProgress) => Number(p.session.drawn.length === 0)
+  return list.sort((a, b) => blank(a) - blank(b) || (b.touchedAt ?? 0) - (a.touchedAt ?? 0))
 }
 
 /** The finished pictures that are not known to be saved, by id. */
@@ -53,7 +82,9 @@ async function listWaiting(): Promise<Map<string, InProgress>> {
 export async function listPictures(): Promise<Drawing[]> {
   const [stored, waiting] = await Promise.all([db.listDrawings(), listWaiting()])
   const all = new Map(stored.map((d) => [d.id, d]))
-  for (const [id, p] of waiting) all.set(id, p.picture!)
+  for (const [id, p] of waiting) {
+    if ((all.get(id)?.updatedAt ?? 0) <= (p.touchedAt ?? 0)) all.set(id, p.picture!)
+  }
   return [...all.values()].sort((a, b) => b.createdAt - a.createdAt)
 }
 

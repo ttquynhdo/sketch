@@ -12,6 +12,7 @@ import { Paper, Sample } from './draw/Paper'
 import type { DrawTarget } from './draw/route'
 import { picture, useDrawing } from './draw/useDrawing'
 import { usePalmGuard } from './draw/usePalmGuard'
+import { sceneRoute } from './sceneRoute'
 
 /** By the level suggested. */
 const SUGGESTIONS: Partial<Record<Level, string>> = {
@@ -57,6 +58,8 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
       Hoàn tác
     </button>
   )
+  // A scene is entered through its setup, where its swaps are chosen.
+  const back = target.kind === 'scene' ? `#${sceneRoute({ id: target.id, overrides: target.overrides })}` : '#/'
   const home = (
     <a class="tool" href="#/">
       Về trang đầu
@@ -66,7 +69,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
   return (
     <main class="draw">
       <header class="draw-top" {...palm.bar}>
-        <a class="tool quiet back" href="#/" aria-label="Quay lại">
+        <a class="tool quiet back" href={back} aria-label="Quay lại">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>

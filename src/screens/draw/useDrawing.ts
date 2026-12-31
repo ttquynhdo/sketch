@@ -16,7 +16,7 @@ import { shouldSuggestLevelUp } from '../../scoring/score'
 import { db, type InProgress } from '../../storage/db'
 import { newId } from '../../storage/newId'
 import { changeSettings, currentSettings, loadSettings } from '../../storage/settings'
-import { dropUnfinished, keepUnfinished, saveFinished } from '../../storage/unfinished'
+import { dropUnfinished, keepUnfinished, listResumable, saveFinished } from '../../storage/unfinished'
 import { drawRoute, type DrawTarget } from './route'
 
 /** How long the page rests after a step before showing what comes next. */
@@ -67,7 +67,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       if (!open || target.level !== undefined || picked.current || settled.current) return
       setState((s) => ({ ...s, session: setLevel(s.session, level) }))
     })
-    void db.listInProgress(route).then((list) => {
+    void listResumable(route).then((list) => {
       const saved = list.find((p) => p.id !== id.current)
       const early = live.current
       if (!open || !saved || settled.current || early.done) return
@@ -103,14 +103,21 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     } else if (session.history.length === 0) {
       if (kept.current) dropUnfinished(id.current)
       kept.current = false
+      // Its strokes have been undone too.
+      void releaseAbsorbed(Promise.resolve(true))
     } else if (session.drawn.length > 0 || kept.current) {
       kept.current = true
-      const stored = keepUnfinished(entry())
-      const old = absorbed.current
-      absorbed.current = null
-      if (old) void stored.then((ok) => ok && dropUnfinished(old))
+      void releaseAbsorbed(keepUnfinished(entry()))
     }
   }, [session])
+
+  /** Lets go of the moved strokes' own entry, once what they are now part of is stored. */
+  async function releaseAbsorbed(stored: Promise<boolean>) {
+    const old = absorbed.current
+    if (!old || !(await stored)) return
+    dropUnfinished(old)
+    if (absorbed.current === old) absorbed.current = null
+  }
 
   const entry = (): InProgress => ({
     id: id.current,
@@ -121,7 +128,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
   })
 
   async function save() {
-    const stored = await saveFinished({
+    const saving = saveFinished({
       ...entry(),
       picture: {
         id: id.current,
@@ -133,6 +140,8 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
         createdAt: Date.now(),
       },
     })
+    void releaseAbsorbed(saving)
+    const stored = await saving
     if (live.current === session) setUnsaved(stored ? null : { session, retrying: false })
   }
 
@@ -198,6 +207,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       // A page left blank is simply begun anew.
       if (finishedBefore.current) {
         id.current = newId()
+        absorbed.current = null
         kept.current = false
         finishedBefore.current = false
       }

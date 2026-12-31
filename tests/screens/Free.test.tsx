@@ -300,6 +300,25 @@ test('vẽ trước khi bức dở kịp mở ra thì nét mới nằm trên b�
   expect(heights(frame.ink)).toEqual([0.3])
 })
 
+test('chưa lưu được bức gộp thì nét sớm vẫn còn bản riêng, cho đến khi bức gộp được lưu', async () => {
+  const { unfinishedFree } = await import('../../src/screens/free/entry')
+  const old = unfinishedFree('old', [{ pts: line(0.3), width: 3 }])
+  await db.setInProgress(old)
+  let answer: (p: [typeof old]) => void = () => {}
+  vi.spyOn(db, 'listInProgress').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  await open('old')
+  await draw(line(0.7))
+  const keep = vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+  answer([old])
+  await pause()
+  expect(await db.listInProgress()).toHaveLength(2)
+  keep.mockRestore()
+  await draw(line(0.8))
+  const left = await db.listInProgress()
+  expect(left.map((p) => p.id)).toEqual(['old'])
+  expect(heights(left[0].session.drawn)).toEqual([0.3, 0.7, 0.8])
+})
+
 async function startAppWithCanvas() {
   vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
     left: 0, top: 0, width: 800, height: SCALE,
