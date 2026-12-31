@@ -240,3 +240,134 @@ test('a write of data that cannot be stored does not throw', async () => {
   await expect(db.saveDrawing(bad)).resolves.toBeUndefined()
   expect(await db.listDrawings()).toEqual([])
 })
+
+/**
+ * Lets the test cut every connection used so far, as iPad Safari does to a backgrounded app:
+ * the connection object is still there, but no transaction can be started on it.
+ */
+function connections() {
+  const used = new Set<IDBDatabase>()
+  const lost = new Set<IDBDatabase>()
+  const real = IDBDatabase.prototype.transaction
+  const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+    this: IDBDatabase,
+    ...args: Parameters<IDBDatabase['transaction']>
+  ) {
+    used.add(this)
+    if (lost.has(this)) throw new DOMException('Connection lost', 'UnknownError')
+    return real.apply(this, args)
+  })
+  return { spy, lose: () => used.forEach((c) => lost.add(c)) }
+}
+
+/** Makes the next write transaction do its work and then abort, so that nothing is stored. */
+function abortNextWrite() {
+  const real = IDBObjectStore.prototype.put
+  vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+    this: IDBObjectStore,
+    ...args: Parameters<IDBObjectStore['put']>
+  ) {
+    const request = real.apply(this, args)
+    this.transaction.abort()
+    return request
+  })
+}
+
+/** Makes the next transaction commit, but tell its caller that it was aborted. */
+function misreportNextCommit() {
+  const real = IDBDatabase.prototype.transaction
+  vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (
+    this: IDBDatabase,
+    ...args: Parameters<IDBDatabase['transaction']>
+  ) {
+    const transaction = real.apply(this, args)
+    Object.defineProperties(transaction, {
+      oncomplete: { set: () => {} },
+      onabort: { set: (done: () => void) => transaction.addEventListener('complete', done) },
+    })
+    return transaction
+  })
+}
+
+describe('when a connection that has worked is lost', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  test('a read reopens and gives what is stored', async () => {
+    const { lose } = connections()
+    await db.saveDrawing(sample)
+    await db.setSettings({ level: 3 })
+    expect(await db.listDrawings()).toEqual([sample])
+    lose()
+    expect(await db.listDrawings()).toEqual([sample])
+    expect((await db.getSettings()).level).toBe(3)
+  })
+
+  test('a write reopens and is stored', async () => {
+    const { lose } = connections()
+    await db.saveDrawing(sample)
+    await db.addAttempt(attempt(1))
+    lose()
+    await db.saveDrawing({ ...sample, id: 'b' })
+    await db.addAttempt(attempt(2))
+    expect((await db.listDrawings()).map((d) => d.id).sort()).toEqual(['a', 'b'])
+    expect(await db.listAttempts()).toEqual([attempt(1), attempt(2)])
+  })
+
+  test('writes made together are all stored', async () => {
+    const { lose } = connections()
+    await db.addWish('mèo')
+    lose()
+    await Promise.all([db.addWish('chó'), db.addWish('gà'), db.addAttempt(attempt(1))])
+    expect(await db.getWishlist()).toEqual(['mèo', 'chó', 'gà'])
+    expect(await db.listAttempts()).toEqual([attempt(1)])
+  })
+
+  test('an operation is tried only twice when reopening does not help', async () => {
+    const spy = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(() => {
+      throw new DOMException('Connection lost', 'UnknownError')
+    })
+    await expectHarmless()
+    spy.mockClear()
+    await db.listAttempts()
+    expect(spy).toHaveBeenCalledTimes(2)
+    spy.mockClear()
+    await db.addAttempt(attempt(1))
+    expect(spy).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a retried write', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  test('is applied once when the first transaction aborted', async () => {
+    await db.addAttempt(attempt(1))
+    abortNextWrite()
+    await db.addAttempt(attempt(2))
+    expect(await db.listAttempts()).toEqual([attempt(1), attempt(2)])
+  })
+
+  test('is applied once when the first transaction had in fact committed', async () => {
+    await db.addAttempt(attempt(1))
+    misreportNextCommit()
+    await db.addAttempt(attempt(2))
+    expect(await db.listAttempts()).toEqual([attempt(1), attempt(2)])
+  })
+
+  test('does not overtake a write made after it', async () => {
+    await db.setSettings({ level: 2 })
+    abortNextWrite()
+    await Promise.all([db.setSettings({ level: 3 }), db.setSettings({ level: 4 })])
+    expect((await db.getSettings()).level).toBe(4)
+  })
+
+  test('is seen by a read made after it without waiting', async () => {
+    abortNextWrite()
+    const saved = db.addWish('mèo')
+    expect(await db.getWishlist()).toEqual(['mèo'])
+    await saved
+  })
+})
