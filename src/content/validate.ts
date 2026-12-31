@@ -1,7 +1,6 @@
+import { STAGE_ASPECT } from '../geometry/path'
 import type { Bi, ObjectDef, SceneDef, Slot } from './types'
 
-// The stage has height 1 and this width.
-const STAGE_WIDTH = 4 / 3
 // Slack for floating point sums such as 0.1 + 0.2.
 const EPS = 1e-9
 
@@ -35,7 +34,7 @@ export function validateObject(o: ObjectDef): string[] {
 }
 
 const onStage = (s: Slot) =>
-  s.x >= 0 && s.y >= 0 && s.x + s.w <= STAGE_WIDTH + EPS && s.y + s.h <= 1 + EPS
+  s.x >= 0 && s.y >= 0 && s.x + s.w <= STAGE_ASPECT + EPS && s.y + s.h <= 1 + EPS
 
 const overlap = (a: Slot, b: Slot) =>
   a.x + a.w > b.x + EPS && b.x + b.w > a.x + EPS && a.y + a.h > b.y + EPS && b.y + b.h > a.y + EPS
