@@ -45,6 +45,8 @@ export function validateScene(s: SceneDef, hasObject: (id: string) => boolean): 
 
   s.slots.forEach((slot, i) => {
     if (!hasObject(slot.objectId)) report(`ô ${slot.id}: món ${slot.objectId} không tồn tại`)
+    // Written so that NaN counts as not positive.
+    if (!(slot.w > 0 && slot.h > 0)) report(`ô ${slot.id}: kích thước phải lớn hơn 0`)
     if (!onStage(slot)) report(`ô ${slot.id}: ngoài sân khấu`)
     for (const other of s.slots.slice(i + 1)) {
       if (overlap(slot, other)) report(`ô ${slot.id} và ô ${other.id} chồng nhau`)

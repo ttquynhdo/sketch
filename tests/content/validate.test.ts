@@ -113,3 +113,14 @@ test.each([
 ])('báo lỗi khi ô ra ngoài sân khấu ($x, $y)', (bad) => {
   expect(validateScene(scene(bad), has)).toContainEqual(errorWith('ngoài sân khấu'))
 })
+
+test.each([
+  [0, 0.2],
+  [0.2, 0],
+  [-0.1, 0.2],
+  [0.2, -0.1],
+  [Number.NaN, 0.2],
+  [0.2, Number.NaN],
+])('báo lỗi khi ô không có kích thước dương (w = %s, h = %s)', (w, h) => {
+  expect(validateScene(scene(slot('a', 0.5, 0.5, w, h)), has)).toContainEqual(errorWith('kích thước'))
+})

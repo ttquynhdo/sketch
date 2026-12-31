@@ -21,6 +21,12 @@ test('ellipse khép kín và có 13 điểm', () => {
   expect(s.smooth).toBe(true)
 })
 
+test('ellipse khép kín đúng tuyệt đối cả khi phép tính lượng giác bị làm tròn', () => {
+  // With this centre cos/sin of 360 degrees do not land exactly on the point at 0 degrees.
+  const s = ellipse(0.5, 0.15, 0.2, 0.1)
+  expect(s.pts[12]).toEqual(s.pts[0])
+})
+
 test('điểm của ellipse nằm trên ellipse, đi đủ một vòng', () => {
   const s = ellipse(0.5, 0.4, 0.2, 0.1)
   for (const p of s.pts) {
