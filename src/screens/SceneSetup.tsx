@@ -10,12 +10,18 @@ import { Name } from './draw/Name'
 import { drawRoute } from './draw/route'
 import { ModelPicture } from './ModelPicture'
 import { ObjectFace } from './ObjectCard'
+import { sceneRoute } from './sceneRoute'
 import { TopBar } from './TopBar'
 
-/** Choosing what goes into a scene, and how to draw it. It is ready to be drawn as it is. */
-export function SceneSetup({ id }: { id: string }) {
+type Swaps = Record<string, string>
+
+/**
+ * Choosing what goes into a scene, and how to draw it. It is ready to be drawn as it is.
+ * `overrides` are the swaps to begin with, from slot ids to object ids.
+ */
+export function SceneSetup({ id, overrides }: { id: string; overrides?: Swaps }) {
   const scene = getScene(id)
-  if (scene) return <Setup scene={scene} />
+  if (scene) return <Setup scene={scene} initial={overrides} />
   return (
     <main class="screen">
       <p>Cảnh này chưa có ở đây. Mình chọn cảnh khác nhé?</p>
@@ -28,10 +34,18 @@ export function SceneSetup({ id }: { id: string }) {
 
 const percent = (part: number, whole: number) => `${(part / whole) * 100}%`
 
-function Setup({ scene }: { scene: SceneDef }) {
+/** Leaves out what does not exist in this scene or in the library, and what is no swap at all. */
+const realSwaps = (scene: SceneDef, swaps: Swaps): Swaps =>
+  Object.fromEntries(
+    scene.slots
+      .map((slot) => [slot.id, swaps[slot.id] ?? slot.objectId, slot.objectId])
+      .filter(([, objectId, own]) => objectId !== own && getObject(objectId)),
+  )
+
+function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
   const { english, level } = useSettings()
   /** Slot ids to object ids, only for slots that differ from the scene's own. */
-  const [overrides, setOverrides] = useState<Record<string, string>>({})
+  const [overrides, setOverrides] = useState(() => realSwaps(scene, initial))
   const [openId, setOpenId] = useState<string | null>(null)
   const steps = useMemo(() => sceneGuide(scene, overrides, getObject), [scene, overrides])
   const open = scene.slots.find((s) => s.id === openId)
@@ -39,9 +53,10 @@ function Setup({ scene }: { scene: SceneDef }) {
   useEffect(() => void loadSettings(), [])
 
   function put(slot: Slot, objectId: string) {
-    setOverrides(({ [slot.id]: _, ...others }) =>
-      objectId === slot.objectId ? others : { ...others, [slot.id]: objectId },
-    )
+    const next = realSwaps(scene, { ...overrides, [slot.id]: objectId })
+    setOverrides(next)
+    // Kept in the address, so that they are still there when the person comes back to this screen.
+    history.replaceState(history.state, '', `#${sceneRoute({ id: scene.id, overrides: next })}`)
   }
 
   const objectIn = (slot: Slot) => getObject(overrides[slot.id] ?? slot.objectId)

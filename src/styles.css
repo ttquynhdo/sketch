@@ -303,7 +303,8 @@ h2 {
 
 .setup-scene {
   position: relative;
-  align-self: start;
+  /* Never sized by the canvas in it, whose own size follows from this. */
+  width: 100%;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
   background: var(--card);

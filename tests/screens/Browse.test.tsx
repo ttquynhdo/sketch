@@ -1,10 +1,13 @@
 import 'fake-indexeddb/auto'
-import { render, screen } from '@testing-library/preact'
+import { act, fireEvent, render, screen } from '@testing-library/preact'
 import { App } from '../../src/app'
-import { allObjects, allScenes } from '../../src/content'
+import { allObjects, allScenes, getScene } from '../../src/content'
 import { CATEGORY_NAMES } from '../../src/content/types'
 
+const everything = [...allObjects]
+
 afterEach(() => {
+  allObjects.splice(0, allObjects.length, ...everything)
   window.location.hash = ''
 })
 
@@ -41,4 +44,42 @@ test('danh sách cảnh và màn chọn cảnh có đường dẫn riêng', () =
 test('đường dẫn của một cảnh mở màn chọn cảnh', () => {
   at('#/scene/summer-sea')
   expect(screen.getByRole('link', { name: /^Vẽ theo/ })).toBeTruthy()
+})
+
+test('món đã đổi còn nguyên khi bắt đầu vẽ rồi quay lại, và không thêm bước lùi nào', async () => {
+  const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)))
+  at('#/scene/summer-sea')
+  const before = history.length
+  const slots = () => screen.getByRole('group', { name: 'Các món trong cảnh' }).textContent
+  fireEvent.click(screen.getByRole('button', { name: 'xe buýt · bus' }))
+  await settle()
+  fireEvent.click(screen.getByRole('button', { name: 'lọ hoa · vase' }))
+  await settle()
+  const swapped = '#/scene/summer-sea?o=bus:vase'
+  expect(window.location.hash).toBe(swapped)
+  expect(history.length).toBe(before)
+
+  window.location.hash = '#/draw/scene/summer-sea?o=bus:vase&l=1'
+  await settle()
+  expect(document.querySelector('.setup-scene')).toBeNull()
+  window.location.hash = swapped
+  await settle()
+  expect(slots()).toContain('lọ hoa')
+  expect(slots()).not.toContain('xe buýt')
+
+  fireEvent.click(screen.getByRole('button', { name: 'lọ hoa · vase' }))
+  await settle()
+  fireEvent.click(screen.getByRole('button', { name: 'Về món ban đầu' }))
+  await settle()
+  expect(window.location.hash).toBe('#/scene/summer-sea')
+})
+
+test('món hoặc ô không có trong đường dẫn thì bỏ qua', () => {
+  at('#/scene/summer-sea?o=bus:nope,nope:vase,sun:sun,bridge:vase')
+  for (const { objectId, id } of getScene('summer-sea')!.slots) {
+    const name = everything.find((o) => o.id === (id === 'bridge' ? 'vase' : objectId))!.name
+    expect(screen.getByRole('button', { name: `${name.vi} · ${name.en}` })).toBeTruthy()
+  }
+  const start = screen.getByRole('link', { name: /^Vẽ theo/ })
+  expect(start.getAttribute('href')).toBe('#/draw/scene/summer-sea?o=bridge:vase&l=1')
 })

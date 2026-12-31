@@ -5,9 +5,10 @@ import { sceneGuide } from '../scene/compose'
 import { loadSettings, useSettings } from '../storage/settings'
 import { BiText } from './BiText'
 import { ModelPicture } from './ModelPicture'
+import { sceneRoute } from './sceneRoute'
 import { TopBar } from './TopBar'
 
-const setup = (scene: SceneDef) => `#/scene/${scene.id}`
+const setup = ({ id }: SceneDef) => `#${sceneRoute({ id })}`
 
 /** Where "Vẽ một cảnh" leads: with a single scene there is nothing to choose. */
 export const scenesLink = () => (allScenes.length === 1 ? setup(allScenes[0]) : '#/scene')

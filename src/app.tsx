@@ -6,6 +6,7 @@ import { Home } from './screens/Home'
 import { Review } from './screens/Review'
 import { Scenes } from './screens/Scenes'
 import { SceneSetup } from './screens/SceneSetup'
+import { parseSceneRoute } from './screens/sceneRoute'
 
 function currentPath(): string {
   return window.location.hash.slice(1) || '/'
@@ -35,12 +36,12 @@ export function App() {
   const route = useRoute()
   const [path, query] = route.split('?')
   const drawing = parseDrawRoute(path, query)
-  const sceneId = /^\/scene\/([^/]+)$/.exec(path)?.[1]
+  const scene = parseSceneRoute(path, query)
 
   if (path === '/') return <Home />
   if (path === '/browse') return <Browse />
   if (path === '/scene') return <Scenes />
-  if (sceneId) return <SceneSetup key={sceneId} id={sceneId} />
+  if (scene) return <SceneSetup key={scene.id} {...scene} />
   if (path === '/review') return <Review />
   // The key starts afresh when the path leads from one drawing straight to another.
   if (drawing) return <Draw key={route} {...drawing} />
