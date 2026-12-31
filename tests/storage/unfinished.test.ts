@@ -168,3 +168,87 @@ describe('xóa tranh', () => {
     expect(await shown()).toEqual([])
   })
 })
+
+describe('đồng hồ của máy bị chỉnh lùi giữa hai lần mở app', () => {
+  const add = (p: InProgress): InProgress => ({ ...p, session: submitStroke(p.session, pts) })
+  const clock = (at: number) => vi.spyOn(Date, 'now').mockReturnValue(at)
+
+  /** Finished with one stroke, taken up again, and then the clock went back. */
+  beforeEach(async () => {
+    clock(1000)
+    await unfinished.saveFinished(waiting(1, 0))
+    for (let i = 0; i < 3; i++) await unfinished.keepUnfinished(add(begun(0)))
+    await reopen()
+    clock(500)
+  })
+
+  test('buổi vẽ tiếp không bị coi là bản cũ', async () => {
+    const [p] = await unfinished.listResumable(route)
+    await unfinished.keepUnfinished(add(p))
+    await reopen()
+    const [again] = await unfinished.listResumable(route)
+    expect(again?.session.drawn).toHaveLength(3)
+    expect(again.touchedAt).toBeGreaterThan(p.touchedAt!)
+  })
+
+  test('làm xong thì bộ sưu tập có bản mới', async () => {
+    const [p] = await unfinished.listResumable(route)
+    await unfinished.saveFinished({ ...p, session: finish(p.session), picture: picture(3) })
+    expect(await gallery()).toEqual([3])
+    expect(await unfinished.listResumable(route)).toEqual([])
+  })
+})
+
+test('dấu mới luôn sau dấu của bức đã cất, dù chỉ mới đọc phiên bản của nó', async () => {
+  const later = Date.now() + 1e6
+  await db.saveDrawing(picture(1, later))
+  await db.drawingVersion('x')
+  await unfinished.saveFinished(waiting(3, 0))
+  expect(await gallery()).toEqual([3])
+})
+
+describe('trong lúc đang hỏi bộ sưu tập', () => {
+  let answer: (version: number) => void
+  let asked: string[]
+  beforeEach(async () => {
+    asked = []
+    for (const id of ['x', 'y']) await db.setInProgress({ ...begun(10), id })
+    const answers: ((version: number) => void)[] = []
+    answer = (version) => answers.forEach((a) => a(version))
+    vi.spyOn(db, 'drawingVersion').mockImplementation((id) => {
+      asked.push(id)
+      return new Promise((resolve) => answers.push(resolve))
+    })
+  })
+  const start = async () => {
+    const list = unfinished.listResumable()
+    await vi.waitFor(() => expect(asked.length).toBeGreaterThan(0))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    return { list }
+  }
+
+  test('hỏi mọi bức cùng lúc', async () => {
+    const { list } = await start()
+    expect(asked.sort()).toEqual(['x', 'y'])
+    answer(0)
+    expect(await list).toHaveLength(2)
+  })
+
+  test('bức vừa vẽ thêm chỉ có mặt một lần, ở trạng thái mới; bức vừa bỏ thì không có', async () => {
+    const { list } = await start()
+    const more = submitStroke(session, pts)
+    void unfinished.keepUnfinished({ ...begun(0), session: more })
+    unfinished.dropUnfinished('y')
+    answer(0)
+    expect((await list).map((p) => [p.id, p.session.drawn.length])).toEqual([['x', 2]])
+  })
+})
+
+test('chưa đọc được bộ sưu tập thì chưa xóa bức nào có bản dở đi kèm', async () => {
+  await db.saveDrawing(picture(3, 20))
+  await db.setInProgress(begun(10))
+  vi.spyOn(db, 'drawingVersion').mockResolvedValue(null)
+  expect(await unfinished.deletePicture('x')).toBe(false)
+  expect(await gallery()).toEqual([3])
+  expect(await db.listInProgress()).toHaveLength(1)
+})

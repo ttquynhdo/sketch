@@ -65,6 +65,12 @@ describe('drawings', () => {
     expect((await db.listDrawings()).map((d) => d.id).sort()).toEqual(['a', 'b'])
   })
 
+  test('have a version, 0 when there is none', async () => {
+    expect(await db.drawingVersion('a')).toBe(0)
+    await db.saveDrawing({ ...sample, updatedAt: 7 })
+    expect(await db.drawingVersion('a')).toBe(7)
+  })
+
   test('can be deleted one at a time', async () => {
     await db.saveDrawing(sample)
     await db.saveDrawing({ ...sample, id: 'b' })
@@ -224,6 +230,9 @@ async function expectHarmless() {
   expect(await db.listInProgress()).toEqual([])
   await expect(db.saveDrawing(sample)).resolves.toBe(false)
   await expect(db.deleteDrawing('a')).resolves.toBe(false)
+  // Not 0, which says that there is none.
+  expect(await db.drawingVersion('a')).toBeNull()
+  expect(await db.readUnfinished('a')).toBeUndefined()
   await expect(db.addAttempt(attempt(1))).resolves.toBeUndefined()
   await expect(db.setSettings({ level: 2 })).resolves.toBeUndefined()
   await expect(db.addWish('mèo')).resolves.toBe(false)

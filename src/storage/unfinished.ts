@@ -44,23 +44,28 @@ export async function saveFinished(finished: InProgress, touchedAt = touch()): P
   return stored
 }
 
-/** Whether a stored entry is older than the finished drawing of the same id. */
-async function outdated(p: InProgress): Promise<boolean> {
+/** Whether a stored entry is older than the finished drawing of the same id. Null when not known. */
+async function outdated(p: InProgress): Promise<boolean | null> {
   const finished = await db.drawingVersion(p.id)
-  return finished > 0 && finished >= (p.touchedAt ?? 0)
+  return finished === null ? null : finished > 0 && finished >= (p.touchedAt ?? 0)
 }
 
 /**
  * The drawings to go on with, of this route when given. The ones with strokes come first, then the
  * ones touched last. Whoever opens or offers a drawing asks here, so that all pick the same one.
+ * A stored one that cannot be compared with its finished picture is left out, and left as it is.
  */
 export async function listResumable(route?: string): Promise<InProgress[]> {
+  const stored = await Promise.all(
+    (await db.listInProgress(route)).map(async (p) => ({ p, old: await outdated(p) })),
+  )
+  // From here on without waiting, so that the list is how things are now.
   const list: InProgress[] = []
-  for (const stored of await db.listInProgress(route)) {
-    if (newest.has(stored.id)) continue
+  for (const { p, old } of stored) {
+    if (newest.has(p.id)) continue
+    if (old === false) list.push(p)
     // Left behind when it could not be dropped. Going on from it would replace the newer picture.
-    if (!(await outdated(stored))) list.push(stored)
-    else if (!newest.has(stored.id)) dropUnfinished(stored.id)
+    else if (old) dropUnfinished(p.id)
   }
   for (const p of newest.values()) {
     if (p && !p.session.done && (route === undefined || p.route === route)) list.push(p)
@@ -97,6 +102,7 @@ export async function deletePicture(id: string): Promise<boolean> {
   const stored = newest.has(id) ? null : await db.readUnfinished(id)
   if (stored === undefined) return false
   const old = stored !== null && !stored.picture && (await outdated(stored))
+  if (old === null) return false
   // Asked again: it may have been saved or let go meanwhile.
   const before = newest.has(id) ? newest.get(id)! : old ? null : stored
 

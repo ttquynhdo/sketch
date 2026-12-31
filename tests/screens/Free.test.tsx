@@ -380,12 +380,30 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
     expect(await saved()).toEqual([[0.3, 0.6]])
   })
 
-  test('kể cả khi lúc đó chưa biết được bức nào mới hơn', async () => {
+  test('kể cả khi bức mới hơn chỉ vừa được cất, như từ một cửa sổ khác', async () => {
     await startApp()
     vi.spyOn(db, 'drawingVersion').mockResolvedValue(0)
     render(<Gallery />)
     await pause()
     expect(await saved()).toEqual([[0.3, 0.6]])
+  })
+
+  test.each(['bộ sưu tập', 'trang mới', 'địa chỉ cũ'])('chưa đọc được bộ sưu tập, vào %s: không ghi, không bỏ gì', async (where) => {
+    await startApp()
+    const version = vi.spyOn(db, 'drawingVersion').mockResolvedValue(null)
+    const save = vi.spyOn(db, 'saveDrawing')
+    const drop = vi.spyOn(db, 'dropInProgress')
+    const view = render(
+      where === 'bộ sưu tập' ? <Gallery /> : <Free id={where === 'địa chỉ cũ' ? id : undefined} />,
+    )
+    await pause()
+    view.unmount()
+    await pause()
+    expect(save).not.toHaveBeenCalled()
+    expect(drop).not.toHaveBeenCalled()
+    version.mockRestore()
+    expect(await saved()).toEqual([[0.3, 0.6]])
+    expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
   })
 })
 
@@ -400,4 +418,28 @@ test('cất xong khi người vẽ đã rời trang thì không kéo họ sang b
   answer(true)
   await pause()
   expect(window.location.hash).toBe('#/')
+})
+
+test('kho chậm, bức dở thứ hai được vẽ tiếp và làm xong trong lúc dọn bức thứ nhất: bản mới còn nguyên', async () => {
+  const { finishedFree, unfinishedFree } = await import('../../src/screens/free/entry')
+  const strokes = (n: number) => Array.from({ length: n }, () => ({ pts: line(0.3), width: 3 }))
+  await db.setInProgress({ ...unfinishedFree('later', strokes(1)), touchedAt: 10 })
+  await db.setInProgress({ ...unfinishedFree('first', strokes(2)), touchedAt: 20 })
+  await startApp()
+  const entry = await import('../../src/screens/free/entry')
+  const real = db.saveDrawing
+  let go: () => void = () => {}
+  const slow = new Promise<void>((resolve) => (go = resolve))
+  vi.spyOn(db, 'saveDrawing').mockImplementation(async (d) => {
+    if (d.id === 'first') await slow
+    return real(d)
+  })
+  const putAway = entry.putAwayFree()
+  await wait(30)
+  await unfinished.saveFinished(finishedFree('later', strokes(5), 1))
+  go()
+  await putAway
+  await wait(60)
+  const sizes = Object.fromEntries((await db.listDrawings()).map((d) => [d.id, d.strokes.length]))
+  expect(sizes).toEqual({ first: 2, later: 5 })
 })

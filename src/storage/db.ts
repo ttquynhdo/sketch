@@ -55,16 +55,25 @@ const unfinished = database('sketch-unfinished', 'drawings')
 const kv = database('sketch', 'kv')
 
 let lastTouch = 0
-/** The time, but never the same twice. */
+/**
+ * A stamp for what has just been touched: the time, but always later than every stamp given or read
+ * before. The clock may have been set back since those were stored.
+ */
 export const touch = () => (lastTouch = Math.max(Date.now(), lastTouch + 1))
+
+/** Takes note of a stamp read from storage, and gives it back. 0 for what was never stamped. */
+function known(stamp = 0): number {
+  lastTouch = Math.max(lastTouch, stamp)
+  return stamp
+}
 
 /** Newest first. */
 const listUnfinished = () =>
-  unfinished.read(
-    async (store) =>
-      (await values<InProgress>(store)).sort((a, b) => (b.touchedAt ?? 0) - (a.touchedAt ?? 0)),
-    [],
-  )
+  unfinished.read(async (store) => {
+    const all = await values<InProgress>(store)
+    for (const p of all) known(p.touchedAt)
+    return all.sort((a, b) => (b.touchedAt ?? 0) - (a.touchedAt ?? 0))
+  }, [])
 
 /**
  * The value as it is now, so that what the caller changes later is not stored. A value that cannot
@@ -107,9 +116,12 @@ export const db = {
     })
   },
 
-  /** The `updatedAt` of a finished drawing. 0 when there is none, or it could not be found out. */
+  /** The `updatedAt` of a finished drawing. 0 when there is none, null when that is not known. */
   drawingVersion: (id: string) =>
-    drawings.read(async (store) => (await get<Drawing>(id, store))?.updatedAt ?? 0, 0),
+    drawings.read<number | null>(
+      async (store) => known((await get<Drawing>(id, store))?.updatedAt),
+      null,
+    ),
 
   /** Newest first. */
   listDrawings: () =>

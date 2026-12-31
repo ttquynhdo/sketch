@@ -64,6 +64,7 @@ export async function putAwayFree(except: string[] = []): Promise<Drawing[]> {
       p.session.drawn.length > 0 &&
       parseFreeRoute(...splitRoute(p.route)) !== null,
   )
+  // All at once, while the list is still how things are, and each with its own stamp.
   return cutShort.map((p) => {
     const finished = finishedFree(p.id, p.session.drawn, p.touchedAt ?? Date.now())
     void saveFinished(finished, p.touchedAt)
