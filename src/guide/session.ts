@@ -17,6 +17,17 @@ export type DrawnStroke = {
   grade: Grade | null
 }
 
+/** Where the session stands. */
+type Place = { stepIndex: number; strokeIndex: number; done: boolean }
+
+/** One thing the user did, with the place they were in before it, so that it can be undone. */
+export type Action = Place &
+  (
+    | { kind: 'stroke' | 'skip' | 'finish' }
+    // The strokes a restart cleared, with their positions in `drawn`, in rising order.
+    | { kind: 'restart'; removed: { index: number; stroke: DrawnStroke }[] }
+  )
+
 /** Plain data, so that it can be saved and restored. */
 export type Session = {
   steps: GuideStep[]
@@ -25,10 +36,12 @@ export type Session = {
   strokeIndex: number
   drawn: DrawnStroke[]
   done: boolean
+  /** Oldest first. */
+  history: Action[]
 }
 
 export function createSession(steps: GuideStep[], level: Level): Session {
-  return { steps, level, stepIndex: 0, strokeIndex: 0, drawn: [], done: false }
+  return { steps, level, stepIndex: 0, strokeIndex: 0, drawn: [], done: false, history: [] }
 }
 
 /** Changes the level only: what has been drawn and the place reached are kept. */
@@ -41,6 +54,14 @@ export function currentTarget(s: Session): Stroke | null {
   return s.steps[s.stepIndex]?.strokes[s.strokeIndex] ?? null
 }
 
+const place = ({ stepIndex, strokeIndex, done }: Session): Place => ({ stepIndex, strokeIndex, done })
+
+/** Adds to the history an action about to be applied to `s`. */
+const record = (s: Session, kind: 'stroke' | 'skip' | 'finish'): Action[] => [
+  ...s.history,
+  { kind, ...place(s) },
+]
+
 /** The start of the next step. After the last step the session is done and stays on that step. */
 function nextStep(s: Session): Session {
   const last = s.stepIndex >= s.steps.length - 1
@@ -48,12 +69,12 @@ function nextStep(s: Session): Session {
 }
 
 export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
-  if (pts.length === 0) return s
+  if (s.done || pts.length === 0) return s
 
   if (s.level === 4) {
     // No length limit here: a dot may well be an eye.
     const free: DrawnStroke = { pts, width, stepIndex: -1, strokeIndex: -1, grade: null }
-    return { ...s, drawn: [...s.drawn, free] }
+    return { ...s, drawn: [...s.drawn, free], history: record(s, 'stroke') }
   }
 
   const target = currentTarget(s)
@@ -66,7 +87,7 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
     strokeIndex: s.strokeIndex,
     grade: grade(strokeDeviation(pts, target)),
   }
-  const next = { ...s, drawn: [...s.drawn, drawn] }
+  const next = { ...s, drawn: [...s.drawn, drawn], history: record(s, 'stroke') }
   return s.strokeIndex + 1 < s.steps[s.stepIndex].strokes.length
     ? { ...next, strokeIndex: s.strokeIndex + 1 }
     : nextStep(next)
@@ -78,35 +99,53 @@ export function isConstruction(s: Session, d: DrawnStroke): boolean {
 }
 
 export function skipStep(s: Session): Session {
-  return s.done ? s : nextStep(s)
+  return s.done ? s : nextStep({ ...s, history: record(s, 'skip') })
 }
 
+/** Reverts the latest action, whatever it was. */
 export function undo(s: Session): Session {
-  const last = s.drawn.at(-1)
+  const last = s.history.at(-1)
   if (!last) return s
 
-  const next = { ...s, drawn: s.drawn.slice(0, -1), done: false }
-  return last.stepIndex < 0
-    ? next
-    : { ...next, stepIndex: last.stepIndex, strokeIndex: last.strokeIndex }
+  let drawn = s.drawn
+  if (last.kind === 'stroke') drawn = drawn.slice(0, -1)
+  if (last.kind === 'restart') {
+    drawn = [...drawn]
+    for (const { index, stroke } of last.removed) drawn.splice(index, 0, stroke)
+  }
+  const { stepIndex, strokeIndex, done } = last
+  return { ...s, stepIndex, strokeIndex, done, drawn, history: s.history.slice(0, -1) }
 }
 
 /**
- * Clears the current step. When nothing has been drawn in it (finishing a step moves straight to
- * the next), clears the step of the latest guided stroke instead. Strokes drawn on one's own stay.
+ * Clears the current step and goes to its first stroke. When nothing has been drawn in it, goes
+ * back to the step passed most recently instead, and clears that one. Strokes drawn on one's own
+ * stay, and at level 4 there is nothing to restart.
  */
 export function restartStep(s: Session): Session {
-  const step = s.drawn.some((d) => d.stepIndex === s.stepIndex)
-    ? s.stepIndex
-    : s.drawn.findLast((d) => d.stepIndex >= 0)?.stepIndex
-  if (step === undefined) return s
+  if (s.level === 4) return s
 
-  const drawn = s.drawn.filter((d) => d.stepIndex !== step)
-  return { ...s, drawn, stepIndex: step, strokeIndex: 0, done: false }
+  // Steps are passed in order, so that is the one before; or this one, if it was the last.
+  const lastPassed = s.done && s.history.at(-1)?.kind !== 'finish'
+  const hasStrokes = s.drawn.some((d) => d.stepIndex === s.stepIndex)
+  const step = hasStrokes || lastPassed ? s.stepIndex : s.stepIndex - 1
+  if (step < 0) return s
+
+  const removed = s.drawn.flatMap((stroke, index) =>
+    stroke.stepIndex === step ? [{ index, stroke }] : [],
+  )
+  return {
+    ...s,
+    drawn: s.drawn.filter((d) => d.stepIndex !== step),
+    stepIndex: step,
+    strokeIndex: 0,
+    done: false,
+    history: [...s.history, { kind: 'restart', ...place(s), removed }],
+  }
 }
 
 export function finish(s: Session): Session {
-  return s.done ? s : { ...s, done: true }
+  return s.done ? s : { ...s, done: true, history: record(s, 'finish') }
 }
 
 /** Counts the graded strokes, and those of them that came out close to their target. */

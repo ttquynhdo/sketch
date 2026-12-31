@@ -42,7 +42,7 @@ const cursor = (s: Session) => [s.stepIndex, s.strokeIndex, s.done]
 test('buổi mới bắt đầu ở nét đầu, chưa có gì', () => {
   const s = createSession(steps, 2)
 
-  expect(s).toEqual({ steps, level: 2, stepIndex: 0, strokeIndex: 0, drawn: [], done: false })
+  expect(s).toEqual({ steps, level: 2, stepIndex: 0, strokeIndex: 0, drawn: [], done: false, history: [] })
   expect(currentTarget(s)).toBe(top)
 })
 
@@ -100,11 +100,14 @@ test('nét lệch hẳn vẫn đi tiếp', () => {
   expect(currentTarget(s)).toBe(bottom)
 })
 
-test('đã xong thì nét vẽ thêm ở mức 1-3 và nút Tiếp không đổi gì', () => {
-  const s = complete()
+test('đã xong thì vẽ thêm ở mức nào, Tiếp hay Xong cũng không đổi gì', () => {
+  for (const level of [1, 2, 3, 4] as const) {
+    const s = setLevel(complete(), level)
 
-  expect(submitStroke(s, trace(top))).toBe(s)
-  expect(skipStep(s)).toBe(s)
+    expect(submitStroke(s, trace(top))).toBe(s)
+    expect(skipStep(s)).toBe(s)
+    expect(finish(s)).toBe(s)
+  }
 })
 
 test('mức 4 ghi nét không chấm, không dời con trỏ, không tự kết thúc', () => {
@@ -157,10 +160,25 @@ test('Hoàn tác bỏ nét cuối và đưa con trỏ về chỗ của nét đó
   expect(cursor(s)).toEqual([0, 1, false])
 })
 
-test('Hoàn tác sau khi Tiếp đưa về chỗ của nét được vẽ cuối', () => {
-  const s = undo(skipStep(draw(createSession(steps, 1), top, bottom)))
+test('vẽ, Tiếp, Hoàn tác: chỉ lùi cái Tiếp, không mất nét', () => {
+  const drawn = draw(createSession(steps, 1), top)
+  const s = undo(skipStep(drawn))
 
-  expect(cursor(s)).toEqual([0, 1, false])
+  expect(s).toEqual(drawn)
+})
+
+test('bỏ qua hết rồi Hoàn tác thì lùi từng bước một', () => {
+  const skipped = skipStep(skipStep(skipStep(createSession(steps, 1))))
+
+  const one = undo(skipped)
+  expect(cursor(one)).toEqual([2, 0, false])
+  expect(undo(undo(one))).toEqual(createSession(steps, 1))
+})
+
+test('Hoàn tác cái Xong lúc chưa vẽ gì', () => {
+  const fresh = createSession(steps, 4)
+
+  expect(undo(finish(fresh))).toEqual(fresh)
 })
 
 test('hoàn tác sau khi đã xong đưa về bước cuối', () => {
@@ -172,7 +190,7 @@ test('hoàn tác sau khi đã xong đưa về bước cuối', () => {
 })
 
 test('không có gì để hoàn tác thì giữ nguyên trạng thái', () => {
-  const s = skipStep(createSession(steps, 1))
+  const s = createSession(steps, 1)
 
   expect(undo(s)).toBe(s)
 })
@@ -185,11 +203,20 @@ test('hoàn tác nét tự vẽ chỉ bỏ nét, không dời con trỏ', () => 
   expect(cursor(s)).toEqual([1, 0, false])
 })
 
-test('hoàn tác sau Xong ở mức 4 thì vẽ tiếp được', () => {
-  const s = undo(finish(submitStroke(createSession(steps, 4), scribble)))
+test('hoàn tác sau Xong ở mức 4 giữ nguyên nét và vẽ tiếp được', () => {
+  const drawn = submitStroke(createSession(steps, 4), scribble)
+  const s = undo(finish(drawn))
 
-  expect(s.done).toBe(false)
-  expect(s.drawn).toEqual([])
+  expect(s).toEqual(drawn)
+  expect(submitStroke(s, scribble).drawn).toHaveLength(2)
+})
+
+test('đổi mức không phải là việc để hoàn tác và không đụng lịch sử', () => {
+  const drawn = draw(createSession(steps, 1), top)
+  const switched = setLevel(drawn, 4)
+
+  expect(switched.history).toBe(drawn.history)
+  expect(undo(switched)).toEqual(createSession(steps, 4))
 })
 
 test('Vẽ lại bỏ mọi nét của bước hiện tại, giữ nét của bước khác và nét tự vẽ', () => {
@@ -226,19 +253,80 @@ test('Vẽ lại sau khi đã xong vẽ lại bước cuối', () => {
   expect(s.drawn).toHaveLength(3)
 })
 
-test('Vẽ lại khi chưa có nét có hướng dẫn nào thì giữ nguyên trạng thái', () => {
+test('Vẽ lại khi không có chỗ nào để quay về thì giữ nguyên trạng thái', () => {
   const fresh = createSession(steps, 1)
   const freeOnly = setLevel(submitStroke(createSession(steps, 4), scribble), 1)
+  const finished = finish(fresh)
 
   expect(restartStep(fresh)).toBe(fresh)
   expect(restartStep(freeOnly)).toBe(freeOnly)
+  expect(restartStep(finished)).toBe(finished)
+})
+
+test('Vẽ lại ở mức 4 không làm gì', () => {
+  const s = setLevel(draw(createSession(steps, 1), top), 4)
+
+  expect(restartStep(s)).toBe(s)
+})
+
+test('Vẽ lại sau khi bỏ qua thì quay về bước vừa bỏ qua, không xóa bước xa hơn', () => {
+  const skipped = skipStep(draw(createSession(steps, 1), top, bottom))
+  const s = restartStep(skipped)
+
+  expect(cursor(s)).toEqual([1, 0, false])
+  expect(s.drawn).toEqual(skipped.drawn)
+  expect(undo(s)).toEqual(skipped)
+})
+
+test('Vẽ lại sau khi bỏ qua bước cuối thì quay lại chính bước cuối', () => {
+  const skipped = skipStep(draw(createSession(steps, 1), top, bottom, middle))
+  const s = restartStep(skipped)
+
+  expect(cursor(s)).toEqual([2, 0, false])
+  expect(s.drawn).toEqual(skipped.drawn)
+  expect(undo(s)).toEqual(skipped)
+})
+
+test('vẽ, Vẽ lại, Hoàn tác: nét bị xóa trở về đúng chỗ, xen giữa nét tự vẽ', () => {
+  let drawn = draw(createSession(steps, 1), top)
+  drawn = setLevel(submitStroke(setLevel(drawn, 4), scribble), 1)
+  drawn = draw(drawn, bottom)
+  const restarted = restartStep(setLevel(submitStroke(setLevel(drawn, 4), scribble), 1))
+
+  // Step 0 was just completed, so it is the one drawn again.
+  expect(places(restarted)).toEqual([
+    [-1, -1],
+    [-1, -1],
+  ])
+  const before = setLevel(submitStroke(setLevel(drawn, 4), scribble), 1)
+  expect(undo(restarted)).toEqual(before)
+})
+
+test('nét tự vẽ, đổi về mức 1, Vẽ lại, Hoàn tác', () => {
+  let before = draw(createSession(steps, 1), top)
+  before = setLevel(submitStroke(setLevel(before, 4), scribble), 1)
+  const restarted = restartStep(before)
+
+  expect(places(restarted)).toEqual([[-1, -1]])
+  expect(cursor(restarted)).toEqual([0, 0, false])
+  expect(undo(restarted)).toEqual(before)
+  // Undoing on from there takes the free stroke first, then the guided one.
+  expect(places(undo(undo(restarted)))).toEqual([[0, 0]])
+  expect(undo(undo(undo(restarted)))).toEqual(createSession(steps, 1))
+})
+
+test('Vẽ lại từ lúc đã xong rồi Hoàn tác thì lại là đã xong', () => {
+  const done = complete()
+
+  expect(undo(restartStep(done))).toEqual(done)
 })
 
 test('Xong kết thúc buổi vẽ và giữ nguyên nét', () => {
   const before = submitStroke(createSession(steps, 4), scribble)
   const s = finish(before)
 
-  expect(s).toEqual({ ...before, done: true })
+  expect(s.done).toBe(true)
+  expect(s.drawn).toBe(before.drawn)
   expect(finish(s)).toBe(s)
 })
 
@@ -281,4 +369,75 @@ test('không hàm nào sửa trạng thái được truyền vào', () => {
   finish(s)
 
   expect(JSON.stringify(s)).toBe(before)
+})
+
+/** A small seeded generator (mulberry32), so that a failure can be run again. */
+function random(seed: number) {
+  return (n: number) => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return Math.floor((((t ^ (t >>> 14)) >>> 0) / 4294967296) * n)
+  }
+}
+
+// The level is left out: changing it is not something to undo.
+const state = ({ level: _, ...rest }: Session) => JSON.stringify(rest)
+
+function checkInvariants(s: Session) {
+  expect(s.stepIndex).toBeGreaterThanOrEqual(0)
+  expect(s.stepIndex).toBeLessThan(steps.length)
+  expect(s.strokeIndex).toBeGreaterThanOrEqual(0)
+  expect(s.strokeIndex).toBeLessThan(steps[s.stepIndex].strokes.length)
+
+  const guided = s.drawn.filter((d) => d.stepIndex >= 0)
+  expect(new Set(guided.map((d) => `${d.stepIndex}.${d.strokeIndex}`)).size).toBe(guided.length)
+  expect(guided.every((d) => d.stepIndex <= s.stepIndex)).toBe(true)
+  // Unless the last step has been passed, the current step holds exactly the strokes before the cursor.
+  if (!s.done || s.history.at(-1)?.kind === 'finish') {
+    const here = guided.filter((d) => d.stepIndex === s.stepIndex).map((d) => d.strokeIndex)
+    expect(here).toEqual([...Array(s.strokeIndex).keys()])
+  }
+}
+
+test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác trả lại đúng trạng thái trước', () => {
+  const actions: ((s: Session, pick: (n: number) => number) => Session)[] = [
+    (s) => submitStroke(s, trace(currentTarget(s) ?? top)),
+    (s) => submitStroke(s, trace(currentTarget(s) ?? top)),
+    (s) => submitStroke(s, scribble),
+    (s) => submitStroke(s, [{ x: 0.5, y: 0.5 }]),
+    skipStep,
+    finish,
+    restartStep,
+    undo,
+    undo,
+    (s, pick) => setLevel(s, ([1, 2, 3, 4] as const)[pick(4)]),
+  ]
+
+  for (let seed = 1; seed <= 200; seed++) {
+    const pick = random(seed)
+    let s = createSession(steps, 1)
+    const earlier: string[] = []
+
+    for (let i = 0; i < 60; i++) {
+      const action = actions[pick(actions.length)]
+      const next: Session = action(s, pick)
+
+      if (action === undo) {
+        expect(state(next)).toBe(earlier.pop() ?? state(s))
+      } else if (state(next) !== state(s)) {
+        earlier.push(state(s))
+      }
+      // Saved and restored now and then, as the app does.
+      s = pick(5) === 0 ? JSON.parse(JSON.stringify(next)) : next
+      expect(s.history).toHaveLength(earlier.length)
+      checkInvariants(s)
+    }
+
+    while (s.history.length > 0) {
+      s = undo(s)
+      expect(state(s)).toBe(earlier.pop())
+    }
+    expect(state(s)).toBe(state(createSession(steps, 1)))
+  }
 })
