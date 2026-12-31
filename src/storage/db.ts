@@ -1,7 +1,8 @@
-import { createStore, del, get, set, update, values, type UseStore } from 'idb-keyval'
+import { del, get, set, update, values } from 'idb-keyval'
 import type { Bi, Pt } from '../content/types'
 import type { Level, Session } from '../guide/session'
 import type { Attempt } from '../scoring/score'
+import { database } from './database'
 
 export type Drawing = {
   id: string
@@ -31,165 +32,142 @@ export type InProgress = { route: string; session: Session; overrides?: Record<s
 
 const MAX_ATTEMPTS = 200
 
-/**
- * A store that reopens. idb-keyval keeps its connection even after it has stopped working, which
- * iPad Safari causes by dropping it while the app is in the background. An operation that fails is
- * run once more on a new connection, so it must give the same result if the first try was stored.
- */
-function reopening(dbName: string, storeName: string) {
-  const open = () => {
-    const store = createStore(dbName, storeName)
-    const handle = {
-      connection: undefined as IDBDatabase | undefined,
-      use: ((mode, callback) =>
-        store(mode, (objectStore) => {
-          handle.connection = objectStore.transaction.db
-          return callback(objectStore)
-        })) as UseStore,
-    }
-    return handle
-  }
-  let current = open()
-
-  return async <T>(operation: (store: UseStore, retrying: boolean) => Promise<T>): Promise<T> => {
-    const used = current
-    try {
-      return await operation(used.use, false)
-    } catch {
-      // Another operation may have reopened already.
-      if (used === current) {
-        used.connection?.close()
-        current = open()
-      }
-      return operation(current.use, true)
-    }
-  }
-}
-
 // idb-keyval allows one store per database. Drawings have their own, one entry per drawing, so
-// that saving one never rewrites the others.
-const drawings = reopening('sketch-drawings', 'drawings')
-const kv = reopening('sketch', 'kv')
+// that saving one never rewrites the others. A write that fails is otherwise silent: there is
+// nothing the user could do about it.
+const drawings = database('sketch-drawings', 'drawings')
+const kv = database('sketch', 'kv')
 
 /**
- * Writes run one at a time and reads wait for them, so that a retried write cannot land after one
- * made later. It never rejects.
+ * The value as it is now, so that what the caller changes later is not stored. A value that cannot
+ * be copied throws only when asked for, inside the write.
  */
-let writes: Promise<void> = Promise.resolve()
-
-/** Storage is a convenience: when it fails, drawing goes on. */
-async function read<T>(load: () => Promise<T>, fallback: T): Promise<T> {
-  await writes
+function snapshot<T>(value: T): () => T {
   try {
-    return await load()
-  } catch {
-    return fallback
+    const copy = structuredClone(value)
+    return () => copy
+  } catch (error) {
+    return () => {
+      throw error
+    }
   }
 }
 
-function write(save: () => Promise<void>): Promise<void> {
-  writes = writes.then(async () => {
-    try {
-      await save()
-    } catch {
-      // Nothing to tell the user, and nothing they could do about it.
-    }
-  })
-  return writes
-}
+const done = () => {}
 
 const sameAttempt = (a: Attempt, b: Attempt) =>
   a.at === b.at && a.level === b.level && a.total === b.total && a.ok === b.ok
 
+/** A wish as stored. Accented letters can be typed as one character or several: NFC makes one. */
+const tidyWish = (text: string) => text.normalize('NFC').trim()
+
 /** Wishes that differ only in case or outer spaces are the same one. */
-const wishKey = (text: string) => text.trim().toLowerCase()
+const wishKey = (text: string) => tidyWish(text).toLowerCase()
 
 export const db = {
-  saveDrawing: (d: Drawing) => write(() => drawings((store) => set(d.id, d, store))),
+  /** True only when the drawing is stored. */
+  saveDrawing(d: Drawing): Promise<boolean> {
+    const copy = snapshot(d)
+    return drawings.write(async (store) => {
+      const drawing = copy()
+      await set(drawing.id, drawing, store)
+    })
+  },
 
   /** Newest first. */
   listDrawings: () =>
-    read(
-      async () =>
-        (await drawings((store) => values<Drawing>(store))).sort(
-          (a, b) => b.createdAt - a.createdAt,
-        ),
+    drawings.read(
+      async (store) =>
+        (await values<Drawing>(store)).sort((a, b) => b.createdAt - a.createdAt),
       [],
     ),
 
-  deleteDrawing: (id: string) => write(() => drawings((store) => del(id, store))),
+  deleteDrawing: (id: string) => drawings.write((store) => del(id, store)).then(done),
 
   /** Only the newest attempts are kept. */
-  addAttempt: (a: Attempt) =>
-    write(() =>
-      kv((store, retrying) =>
-        update<Attempt[]>(
+  addAttempt(a: Attempt): Promise<void> {
+    const copy = snapshot(a)
+    return kv
+      .write(async (store, retrying) => {
+        const attempt = copy()
+        await update<Attempt[]>(
           'attempts',
           (old = []) => {
             // The only write that adds: the first try may have been stored after all.
-            if (retrying && old.some((o) => sameAttempt(o, a))) return old
-            return [...old, a].sort((x, y) => x.at - y.at).slice(-MAX_ATTEMPTS)
+            if (retrying && old.some((o) => sameAttempt(o, attempt))) return old
+            return [...old, attempt].sort((x, y) => x.at - y.at).slice(-MAX_ATTEMPTS)
           },
           store,
-        ),
-      ),
-    ),
+        )
+      })
+      .then(done)
+  },
 
   /** Oldest first. */
   listAttempts: () =>
-    read(async () => (await kv((store) => get<Attempt[]>('attempts', store))) ?? [], []),
+    kv.read(async (store) => (await get<Attempt[]>('attempts', store)) ?? [], []),
 
   getSettings: (): Promise<Settings> =>
-    read(
-      async () => ({
+    kv.read(
+      async (store) => ({
         ...DEFAULT_SETTINGS,
-        ...(await kv((store) => get<Partial<Settings>>('settings', store))),
+        ...(await get<Partial<Settings>>('settings', store)),
       }),
       { ...DEFAULT_SETTINGS },
     ),
 
   // Only what has been set is stored, so that the rest follows the defaults.
-  setSettings: (p: Partial<Settings>) =>
-    write(() =>
-      kv((store) => update<Partial<Settings>>('settings', (old) => ({ ...old, ...p }), store)),
-    ),
+  setSettings(p: Partial<Settings>): Promise<void> {
+    const copy = snapshot(p)
+    return kv
+      .write(async (store) => {
+        const part = copy()
+        await update<Partial<Settings>>('settings', (old) => ({ ...old, ...part }), store)
+      })
+      .then(done)
+  },
 
   /** In the order they were added. */
-  getWishlist: () =>
-    read(async () => (await kv((store) => get<string[]>('wishlist', store))) ?? [], []),
+  getWishlist: () => kv.read(async (store) => (await get<string[]>('wishlist', store)) ?? [], []),
 
-  addWish: (text: string) =>
-    write(async () => {
-      const key = wishKey(text)
-      if (!key) return
-      await kv((store) =>
+  addWish(text: string): Promise<void> {
+    const key = wishKey(text)
+    if (!key) return Promise.resolve()
+    return kv
+      .write((store) =>
         update<string[]>(
           'wishlist',
-          (old = []) => (old.some((w) => wishKey(w) === key) ? old : [...old, text.trim()]),
+          (old = []) => (old.some((w) => wishKey(w) === key) ? old : [...old, tidyWish(text)]),
           store,
         ),
       )
-    }),
+      .then(done)
+  },
 
   removeWish: (text: string) =>
-    write(() =>
-      kv((store) =>
+    kv
+      .write((store) =>
         update<string[]>(
           'wishlist',
           (old = []) => old.filter((w) => wishKey(w) !== wishKey(text)),
           store,
         ),
-      ),
-    ),
+      )
+      .then(done),
 
   getInProgress: () =>
-    read<InProgress | null>(
-      async () => (await kv((store) => get<InProgress>('inProgress', store))) ?? null,
+    kv.read<InProgress | null>(
+      async (store) => (await get<InProgress>('inProgress', store)) ?? null,
       null,
     ),
 
-  setInProgress: (p: InProgress | null) =>
-    write(() =>
-      kv((store) => (p ? set('inProgress', p, store) : del('inProgress', store))),
-    ),
+  setInProgress(p: InProgress | null): Promise<void> {
+    const copy = snapshot(p)
+    return kv
+      .write(async (store) => {
+        const progress = copy()
+        await (progress ? set('inProgress', progress, store) : del('inProgress', store))
+      })
+      .then(done)
+  },
 }

@@ -50,6 +50,10 @@ describe('drawings', () => {
     expect(await db.listDrawings()).toEqual([sample])
   })
 
+  test('saving says that the drawing is stored', async () => {
+    await expect(db.saveDrawing(sample)).resolves.toBe(true)
+  })
+
   test('saving the same id again replaces the drawing', async () => {
     await db.saveDrawing(sample)
     await db.saveDrawing({ ...sample, level: 3 })
@@ -192,7 +196,7 @@ async function expectHarmless() {
   expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
   expect(await db.getWishlist()).toEqual([])
   expect(await db.getInProgress()).toBeNull()
-  await expect(db.saveDrawing(sample)).resolves.toBeUndefined()
+  await expect(db.saveDrawing(sample)).resolves.toBe(false)
   await expect(db.deleteDrawing('a')).resolves.toBeUndefined()
   await expect(db.addAttempt(attempt(1))).resolves.toBeUndefined()
   await expect(db.setSettings({ level: 2 })).resolves.toBeUndefined()
@@ -237,7 +241,7 @@ describe.each([
 
 test('a write of data that cannot be stored does not throw', async () => {
   const bad = { ...sample, name: (() => {}) as unknown as Drawing['name'] }
-  await expect(db.saveDrawing(bad)).resolves.toBeUndefined()
+  await expect(db.saveDrawing(bad)).resolves.toBe(false)
   expect(await db.listDrawings()).toEqual([])
 })
 
@@ -369,5 +373,236 @@ describe('a retried write', () => {
     const saved = db.addWish('mèo')
     expect(await db.getWishlist()).toEqual(['mèo'])
     await saved
+  })
+})
+
+describe('what is stored is what was passed at the time of the call', () => {
+  test('for a drawing', async () => {
+    const drawing = structuredClone(sample)
+    const saved = db.saveDrawing(drawing)
+    drawing.strokes[0].pts.length = 0
+    drawing.id = 'changed'
+    await saved
+    expect(await db.listDrawings()).toEqual([sample])
+  })
+
+  test('for an attempt, settings and work in progress', async () => {
+    const a = attempt(1)
+    const settings = { level: 2 as const, english: false }
+    const progress = { route: '#/draw/cup', session: createSession([], 4) }
+    const saved = Promise.all([db.addAttempt(a), db.setSettings(settings), db.setInProgress(progress)])
+    a.ok = 0
+    settings.english = true
+    progress.route = '#/changed'
+    await saved
+    expect(await db.listAttempts()).toEqual([attempt(1)])
+    expect((await db.getSettings()).english).toBe(false)
+    expect((await db.getInProgress())?.route).toBe('#/draw/cup')
+  })
+
+  test('and data that cannot be copied does not throw', async () => {
+    const bad = (() => {}) as never
+    await expect(db.addAttempt({ ...attempt(1), at: bad })).resolves.toBeUndefined()
+    await expect(db.setSettings({ level: bad })).resolves.toBeUndefined()
+    await expect(db.setInProgress({ route: bad, session: createSession([], 4) })).resolves.toBeUndefined()
+    expect(await db.listAttempts()).toEqual([])
+    expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
+    expect(await db.getInProgress()).toBeNull()
+  })
+})
+
+describe('wishes typed with separate accent marks', () => {
+  const composed = 'khủng long'.normalize('NFC')
+  const decomposed = 'Khủng long'.normalize('NFD')
+
+  test('are stored composed', async () => {
+    await db.addWish(decomposed)
+    expect(await db.getWishlist()).toEqual(['Khủng long'.normalize('NFC')])
+  })
+
+  test('are the same wish as composed ones', async () => {
+    await db.addWish(composed)
+    await db.addWish(decomposed)
+    expect(await db.getWishlist()).toEqual([composed])
+    await db.removeWish(decomposed)
+    expect(await db.getWishlist()).toEqual([])
+  })
+})
+
+/** A request or transaction that is never heard from. */
+function silentTransaction(db: IDBDatabase) {
+  const transaction = {
+    db,
+    abort: () => {},
+    objectStore: () => ({ transaction, get: () => ({}), getAll: () => ({}), put: () => ({}), delete: () => ({}) }),
+  }
+  return transaction as unknown as IDBTransaction
+}
+
+/** Makes every transaction on the chosen connections stay silent. */
+function hang(chosen: (connection: IDBDatabase) => boolean) {
+  const real = IDBDatabase.prototype.transaction
+  vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (
+    this: IDBDatabase,
+    ...args: Parameters<IDBDatabase['transaction']>
+  ) {
+    return chosen(this) ? silentTransaction(this) : real.apply(this, args)
+  })
+}
+
+/** An IndexedDB whose first `count` open requests are answered only when `release` is called. */
+function slowOpen(count: number) {
+  const real = indexedDB
+  const held: (() => void)[] = []
+  let opened = 0
+  vi.stubGlobal('indexedDB', {
+    open(name: string) {
+      if (opened++ >= count) return real.open(name)
+      const proxy = {} as {
+        result?: IDBDatabase
+        onsuccess?: () => void
+        onupgradeneeded?: () => void
+      }
+      held.push(() => {
+        const request = real.open(name)
+        request.onupgradeneeded = () => {
+          proxy.result = request.result
+          proxy.onupgradeneeded?.()
+        }
+        request.onsuccess = () => {
+          proxy.result = request.result
+          proxy.onsuccess?.()
+        }
+      })
+      return proxy
+    },
+  })
+  return { release: () => held.splice(0).forEach((answer) => answer()) }
+}
+
+/** Gives IndexedDB, which is not faked, time to finish. */
+const settle = async () => {
+  for (let i = 0; i < 50; i++) await new Promise((done) => setImmediate(done))
+}
+
+describe('a database that does not answer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  /** The value of `promise` after `ms` of waiting, or 'pending'. */
+  async function after<T>(ms: number, promise: Promise<T>): Promise<T | 'pending'> {
+    let value: T | 'pending' = 'pending'
+    void promise.then((v) => (value = v))
+    await vi.advanceTimersByTimeAsync(ms)
+    await settle()
+    return value
+  }
+
+  test('a save gives up after two tries and says so', async () => {
+    vi.stubGlobal('indexedDB', { open: () => ({}) })
+    ;({ db } = await load())
+    const saved = db.saveDrawing(sample)
+    expect(await after(7999, saved)).toBe('pending')
+    expect(await after(1, saved)).toBe(false)
+  })
+
+  test('reads give the defaults', async () => {
+    vi.stubGlobal('indexedDB', { open: () => ({}) })
+    ;({ db, DEFAULT_SETTINGS } = await load())
+    const reads = Promise.all([
+      db.listDrawings(),
+      db.listAttempts(),
+      db.getSettings(),
+      db.getWishlist(),
+      db.getInProgress(),
+    ])
+    expect(await after(8000, reads)).toEqual([[], [], DEFAULT_SETTINGS, [], null])
+  })
+
+  test('a read is not held up by a long line of stuck writes', async () => {
+    vi.stubGlobal('indexedDB', { open: () => ({}) })
+    ;({ db } = await load())
+    for (let i = 0; i < 5; i++) void db.addWish(`wish ${i}`)
+    expect(await after(12000, db.getWishlist())).toEqual([])
+  })
+
+  test('a connection that goes silent is replaced, for a read and for a write', async () => {
+    let lost = new Set<IDBDatabase>()
+    const used = new Set<IDBDatabase>()
+    hang((c) => (used.add(c), lost.has(c)))
+    await db.saveDrawing(sample)
+    lost = new Set(used)
+    expect(await after(4000, db.listDrawings())).toEqual([sample])
+    lost = new Set(used)
+    expect(await after(4000, db.saveDrawing({ ...sample, id: 'b' }))).toBe(true)
+    expect((await db.listDrawings()).length).toBe(2)
+  })
+
+  test('a stuck write does not hold up drawings', async () => {
+    hang((c) => c.name === 'sketch')
+    void db.setInProgress({ route: '#/draw/cup', session: createSession([], 4) })
+    expect(await after(0, db.saveDrawing(sample))).toBe(true)
+  })
+
+  test('a later write goes ahead once a stuck one has given up', async () => {
+    let stuck = true
+    hang(() => stuck)
+    const first = db.addWish('mèo')
+    await after(8000, first)
+    stuck = false
+    await db.addWish('chó')
+    expect(await db.getWishlist()).toEqual(['chó'])
+  })
+
+  test('a stalled transaction is aborted, so that the retry can run', async () => {
+    const real = IDBObjectStore.prototype.put
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(function (
+      this: IDBObjectStore,
+      ...args: Parameters<IDBObjectStore['put']>
+    ) {
+      const request = real.apply(this, args)
+      const keepAlive = () => {
+        this.get('none').onsuccess = keepAlive
+      }
+      keepAlive()
+      return request
+    })
+    const saved = db.saveDrawing(sample)
+    await settle()
+    expect(await after(4000, saved)).toBe(true)
+    expect(await db.listDrawings()).toEqual([sample])
+  })
+
+  test('an open answered after the write was given up does not replace a newer value', async () => {
+    const { release } = slowOpen(2)
+    ;({ db } = await load())
+    await after(8000, db.setSettings({ level: 2 }))
+    await db.setSettings({ level: 3 })
+    release()
+    await settle()
+    expect((await db.getSettings()).level).toBe(3)
+  })
+
+  test('a write that committed without saying so is not applied twice', async () => {
+    await db.addAttempt(attempt(1))
+    const real = IDBDatabase.prototype.transaction
+    vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementationOnce(function (
+      this: IDBDatabase,
+      ...args: Parameters<IDBDatabase['transaction']>
+    ) {
+      const transaction = real.apply(this, args)
+      Object.defineProperties(transaction, { oncomplete: { set: () => {} } })
+      return transaction
+    })
+    const added = db.addAttempt(attempt(2))
+    await settle()
+    await after(4000, added)
+    expect(await db.listAttempts()).toEqual([attempt(1), attempt(2)])
   })
 })
