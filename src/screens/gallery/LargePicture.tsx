@@ -5,6 +5,7 @@ import { deletePicture } from '../../storage/unfinished'
 import { Name } from '../draw/Name'
 import { DrawingPicture } from '../DrawingPicture'
 import { TopBar } from '../TopBar'
+import { useOpen } from '../useOpen'
 import { galleryRoute } from './route'
 import { saveImage } from './saveImage'
 
@@ -16,20 +17,19 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false)
   const [note, setNote] = useState('')
+  const open = useOpen()
 
   async function makeFile(): Promise<File | null> {
-    const blob = await drawingPng(drawing.strokes).catch(() => null)
     const name = drawing.name?.vi ?? 'tranh tự do'
-    return blob && new File([blob], `${name}.png`, { type: 'image/png' })
+    try {
+      const blob = await drawingPng(drawing.strokes)
+      return blob && new File([blob], `${name}.png`, { type: 'image/png' })
+    } catch {
+      return null
+    }
   }
 
-  useEffect(() => {
-    let open = true
-    void makeFile().then((f) => open && setFile(f))
-    return () => {
-      open = false
-    }
-  }, [])
+  useEffect(() => void makeFile().then(setFile), [])
 
   async function save() {
     setNote('')
@@ -45,7 +45,12 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
 
   async function remove() {
     setBusy(true)
-    if (await deletePicture(drawing.id)) return onDeleted()
+    if (await deletePicture(drawing.id)) {
+      onDeleted()
+      // The person may be looking at something else by now.
+      if (open.current) window.location.replace(`#${galleryRoute()}`)
+      return
+    }
     setBusy(false)
     setAsking(false)
     setNote('Chưa xóa được, lát nữa mình thử lại nhé.')

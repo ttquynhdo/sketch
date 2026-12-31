@@ -33,10 +33,11 @@ async function deliver(p: InProgress): Promise<boolean> {
 
 /**
  * Saves a finished drawing, which `finished.picture` holds. True only when it is stored. Until it is, it
- * stays among the unsaved ones, whatever the person does next.
+ * stays among the unsaved ones, whatever the person does next. `touchedAt` is for one that was last
+ * touched earlier: it never replaces a version newer than that.
  */
-export async function saveFinished(finished: InProgress): Promise<boolean> {
-  const p = { ...finished, touchedAt: touch() }
+export async function saveFinished(finished: InProgress, touchedAt = touch()): Promise<boolean> {
+  const p = { ...finished, touchedAt }
   void keep(p)
   const stored = await deliver(p)
   if (stored) void retryUnsaved()
@@ -88,12 +89,36 @@ export async function listPictures(): Promise<Drawing[]> {
   return [...all.values()].sort((a, b) => b.createdAt - a.createdAt)
 }
 
-/** Deletes a finished picture for good, wherever it is kept. True only when that worked. */
+/**
+ * Deletes a finished picture for good, wherever it is kept. True only when that worked; otherwise
+ * everything stays as it was. A session in which the person has gone on from it is kept.
+ */
 export async function deletePicture(id: string): Promise<boolean> {
-  // First, so that no retry under way saves it again.
+  const stored = newest.has(id) ? null : await db.readUnfinished(id)
+  if (stored === undefined) return false
+  const old = stored !== null && !stored.picture && (await outdated(stored))
+  // Asked again: it may have been saved or let go meanwhile.
+  const before = newest.has(id) ? newest.get(id)! : old ? null : stored
+
+  if (before && !before.picture) {
+    // What is stored may still be the finished state, which would bring the picture back.
+    return (await db.setInProgress(before)) && db.deleteDrawing(id)
+  }
+
+  // Before anything is written, so that no retry under way saves it again.
   newest.set(id, null)
-  const gone = await Promise.all([db.dropInProgress(id), db.deleteDrawing(id)])
-  return gone.every(Boolean)
+  const restore = () => {
+    if (before && newest.get(id) === null) newest.set(id, before)
+  }
+  // The entry goes first: one left alone would be taken for a picture still to be saved.
+  if (!(await db.dropInProgress(id))) {
+    restore()
+    return false
+  }
+  if (await db.deleteDrawing(id)) return true
+  restore()
+  if (before) void db.setInProgress(before)
+  return false
 }
 
 /** Tries again to save the finished pictures that could not be saved before. */

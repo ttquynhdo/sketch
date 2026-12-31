@@ -5,6 +5,7 @@ import { addStroke, canUndo, erase, undo } from './free/page'
 import { useFreePage } from './free/useFreePage'
 import { galleryRoute } from './gallery/route'
 import { TopBar } from './TopBar'
+import { useOpen } from './useOpen'
 
 /** `width` as in render.ts; `line` is how thick the button shows it. */
 const PENS = [
@@ -20,10 +21,11 @@ export function Free({ id }: { id?: string }) {
   const [pen, setPen] = useState(DEFAULT_PEN)
   const [eraser, setEraser] = useState(false)
   const palm = usePalmGuard()
+  const open = useOpen()
 
   async function finish() {
     // In place of this page: going back from the gallery should not lead to an empty one.
-    if (await save()) window.location.replace(`#${galleryRoute()}`)
+    if ((await save()) && open.current) window.location.replace(`#${galleryRoute()}`)
   }
 
   return (

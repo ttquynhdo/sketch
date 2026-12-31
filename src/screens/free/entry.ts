@@ -1,6 +1,6 @@
 import type { Ink } from '../../drawing/render'
 import { createSession } from '../../guide/session'
-import type { InProgress } from '../../storage/db'
+import type { Drawing, InProgress } from '../../storage/db'
 import { listResumable, saveFinished } from '../../storage/unfinished'
 
 const PATH = '/free'
@@ -28,7 +28,11 @@ export function unfinishedFree(id: string, strokes: Ink[]): InProgress {
   return { id, route: freeRoute(id), session: { ...createSession([], 4), drawn } }
 }
 
-export function finishedFree(id: string, strokes: Ink[], createdAt: number): InProgress {
+export function finishedFree(
+  id: string,
+  strokes: Ink[],
+  createdAt: number,
+): InProgress & { picture: Drawing } {
   const entry = unfinishedFree(id, strokes)
   return {
     ...entry,
@@ -50,14 +54,21 @@ export async function findFree(id: string): Promise<Ink[] | null> {
 
 /**
  * Moves free drawings that were cut short, as when the app was closed, to the finished ones, as if
- * their page had been left. `except` are the ones that belong to the page now open.
+ * their page had been left. `except` are the ones that belong to the page now open. Gives their
+ * pictures without waiting for them to be saved.
  */
-export async function putAwayFree(except: string[] = []): Promise<void> {
-  for (const p of await listResumable()) {
-    if (except.includes(p.id) || !parseFreeRoute(...splitRoute(p.route))) continue
-    if (p.session.drawn.length === 0) continue
-    await saveFinished(finishedFree(p.id, p.session.drawn, p.touchedAt ?? Date.now()))
-  }
+export async function putAwayFree(except: string[] = []): Promise<Drawing[]> {
+  const cutShort = (await listResumable()).filter(
+    (p) =>
+      !except.includes(p.id) &&
+      p.session.drawn.length > 0 &&
+      parseFreeRoute(...splitRoute(p.route)) !== null,
+  )
+  return cutShort.map((p) => {
+    const finished = finishedFree(p.id, p.session.drawn, p.touchedAt ?? Date.now())
+    void saveFinished(finished, p.touchedAt)
+    return finished.picture
+  })
 }
 
 const splitRoute = (route: string) => route.split('?') as [string, string?]

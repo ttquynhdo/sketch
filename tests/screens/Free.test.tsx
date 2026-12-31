@@ -20,6 +20,7 @@ let db: typeof import('../../src/storage/db').db
 let unfinished: typeof import('../../src/storage/unfinished')
 let Free: typeof import('../../src/screens/Free').Free
 let Home: typeof import('../../src/screens/Home').Home
+let Gallery: typeof import('../../src/screens/Gallery').Gallery
 
 const SCALE = 600
 
@@ -31,6 +32,7 @@ async function startApp() {
   unfinished = await import('../../src/storage/unfinished')
   ;({ Free } = await import('../../src/screens/Free'))
   ;({ Home } = await import('../../src/screens/Home'))
+  ;({ Gallery } = await import('../../src/screens/Gallery'))
 }
 
 beforeEach(async () => {
@@ -338,4 +340,64 @@ test('mở trang mới khi còn bức bị ngắt giữa chừng thì bức đó
   expect(frame.ink).toEqual([])
   expect((await db.listDrawings()).map((d) => d.id)).toEqual(['old'])
   expect(await db.listInProgress()).toEqual([])
+})
+
+describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ bản cũ, còn bộ sưu tập thì vẫn ghi được', () => {
+  let id: string
+  beforeEach(async () => {
+    const view = await open()
+    await draw(line(0.3))
+    id = idInAddress()!
+    vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+    vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
+    await draw(line(0.6))
+    view.unmount()
+    await pause()
+    expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3]])
+  })
+  const saved = async () => (await db.listDrawings()).map((d) => heights(d.strokes))
+
+  test('trong cùng lần mở: trang đầu không mời vẽ tiếp, mở địa chỉ cũ cũng không thay bức đã xong', async () => {
+    render(<Home />)
+    await pause()
+    expect(screen.queryByRole('link', { name: /Vẽ tiếp/ })).toBeNull()
+    cleanup()
+    const view = await open(id)
+    expect(frame.ink).toEqual([])
+    view.unmount()
+    await pause()
+    expect(await saved()).toEqual([[0.3, 0.6]])
+  })
+
+  test.each(['bộ sưu tập', 'trang mới', 'địa chỉ cũ'])('sau khi mở lại app, vào %s: bức đã xong còn nguyên', async (where) => {
+    await startApp()
+    const view = render(
+      where === 'bộ sưu tập' ? <Gallery /> : <Free id={where === 'địa chỉ cũ' ? id : undefined} />,
+    )
+    await pause()
+    view.unmount()
+    await pause()
+    expect(await saved()).toEqual([[0.3, 0.6]])
+  })
+
+  test('kể cả khi lúc đó chưa biết được bức nào mới hơn', async () => {
+    await startApp()
+    vi.spyOn(db, 'drawingVersion').mockResolvedValue(0)
+    render(<Gallery />)
+    await pause()
+    expect(await saved()).toEqual([[0.3, 0.6]])
+  })
+})
+
+test('cất xong khi người vẽ đã rời trang thì không kéo họ sang bộ sưu tập', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  let answer: (stored: boolean) => void = () => {}
+  vi.spyOn(db, 'saveDrawing').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+  await press('Xong')
+  window.location.hash = '#/'
+  view.unmount()
+  answer(true)
+  await pause()
+  expect(window.location.hash).toBe('#/')
 })

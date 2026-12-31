@@ -10,8 +10,10 @@ import { galleryRoute } from './gallery/route'
 import { TopBar } from './TopBar'
 
 async function load(): Promise<Drawing[]> {
-  const [pictures] = await Promise.all([putAwayFree().then(listPictures), loadSettings()])
-  return pictures
+  const [finished, cutShort] = await Promise.all([listPictures(), putAwayFree(), loadSettings()])
+  // Those may be among the finished ones already.
+  const all = new Map([...finished, ...cutShort].map((d) => [d.id, d]))
+  return [...all.values()].sort((a, b) => b.createdAt - a.createdAt)
 }
 
 /** Every finished picture, newest first. `id` is the one to show large, over the others. */
@@ -62,10 +64,7 @@ export function Gallery({ id }: { id?: string }) {
           key={large.id}
           drawing={large}
           english={english}
-          onDeleted={() => {
-            setPictures((all) => all && all.filter((d) => d.id !== large.id))
-            window.location.replace(`#${galleryRoute()}`)
-          }}
+          onDeleted={() => setPictures((all) => all && all.filter((d) => d.id !== large.id))}
         />
       )}
     </>

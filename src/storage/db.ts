@@ -207,6 +207,13 @@ export const db = {
   listUnsaved: async (): Promise<InProgress[]> =>
     (await listUnfinished()).filter((p) => p.picture !== undefined),
 
+  /** The entry with this id as stored, or null. Undefined when that could not be found out. */
+  readUnfinished: (id: string) =>
+    unfinished.read<InProgress | null | undefined>(
+      async (store) => (await get<InProgress>(id, store)) ?? null,
+      undefined,
+    ),
+
   /** Replaces the entry with the same id, and no other. True only when it is stored. */
   setInProgress(p: InProgress): Promise<boolean> {
     const copy = snapshot(p)

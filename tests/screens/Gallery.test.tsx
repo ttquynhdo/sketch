@@ -3,9 +3,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { IDBFactory } from 'fake-indexeddb'
 import type { Drawing } from '../../src/storage/db'
 
+// So that one test can make it fail; ES modules cannot be spied on otherwise.
+vi.mock('../../src/drawing/png', async (original) => ({ ...(await original<object>()) }))
+
 let db: typeof import('../../src/storage/db').db
 let unfinished: typeof import('../../src/storage/unfinished')
 let entry: typeof import('../../src/screens/free/entry')
+let pngModule: typeof import('../../src/drawing/png')
 let Gallery: typeof import('../../src/screens/Gallery').Gallery
 
 beforeEach(async () => {
@@ -15,6 +19,7 @@ beforeEach(async () => {
   ;({ db } = await import('../../src/storage/db'))
   unfinished = await import('../../src/storage/unfinished')
   entry = await import('../../src/screens/free/entry')
+  pngModule = await import('../../src/drawing/png')
   ;({ Gallery } = await import('../../src/screens/Gallery'))
 })
 
@@ -140,6 +145,30 @@ test('bức chưa cất được và bức tự do bị ngắt giữa chừng c�
   expect(cards()).toEqual(['vẽ tự do', 'vẽ tự do'])
 })
 
+test('hiện tranh ngay, không chờ bức bị ngắt giữa chừng được cất', async () => {
+  await db.saveDrawing(vase)
+  await db.setInProgress(entry.unfinishedFree('cut', strokes))
+  vi.spyOn(db, 'saveDrawing').mockReturnValue(new Promise(() => {}))
+  await open()
+  expect(cards()).toEqual(['vẽ tự do', 'lọ hoa · vase'])
+})
+
+test('xóa xong khi người xem đã sang chỗ khác thì không kéo họ về', async () => {
+  for (const d of [vase, sun]) await db.saveDrawing(d)
+  const view = await open('v')
+  let answer: (gone: boolean) => void = () => {}
+  vi.spyOn(db, 'deleteDrawing').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+  await press('Xóa')
+  await press('Xóa tranh')
+  window.location.hash = '#/gallery/s'
+  view.rerender(<Gallery id="s" />)
+  await pause()
+  answer(true)
+  await pause()
+  expect(window.location.hash).toBe('#/gallery/s')
+  expect(cards()).toEqual(['mặt trời · sun'])
+})
+
 describe('lưu ảnh', () => {
   const png = new Blob(['x'], { type: 'image/png' })
   let share: ReturnType<typeof vi.fn>
@@ -199,5 +228,15 @@ describe('lưu ảnh', () => {
     await open('v')
     await press('Lưu ảnh')
     expect(screen.getByRole('status').textContent).toBe('Chưa tạo được ảnh, mình thử lại nhé.')
+  })
+
+  test('lỗi ngay khi bắt đầu tạo ảnh cũng vậy, và nút vẫn bấm được', async () => {
+    vi.spyOn(pngModule, 'drawingPng').mockImplementation(() => {
+      throw new Error('x')
+    })
+    await open('v')
+    await press('Lưu ảnh')
+    expect(screen.getByRole('status').textContent).toBe('Chưa tạo được ảnh, mình thử lại nhé.')
+    expect(button('Lưu ảnh').disabled).toBe(false)
   })
 })
