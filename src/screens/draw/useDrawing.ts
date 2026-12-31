@@ -42,7 +42,10 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
   )
   // The finished session that could not be stored, and whether another try is under way.
   const [unsaved, setUnsaved] = useState<{ session: Session; retrying: boolean } | null>(null)
-  const [suggestion, setSuggestion] = useState<Level | null>(null)
+  // The finished session known to be stored.
+  const [stored, setStored] = useState<Session | null>(null)
+  // The level to suggest, or that the person has agreed to one.
+  const [suggestion, setSuggestion] = useState<Level | 'agreed' | null>(null)
 
   const { session, resting } = state
   const live = useRef(session)
@@ -142,7 +145,9 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     })
     void releaseAbsorbed(saving)
     const stored = await saving
-    if (live.current === session) setUnsaved(stored ? null : { session, retrying: false })
+    if (live.current !== session) return
+    setUnsaved(stored ? null : { session, retrying: false })
+    if (stored) setStored(session)
   }
 
   async function recordAttempt(finished: Session) {
@@ -178,6 +183,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     ...state,
     finished: session.done && !resting,
     unsaved: unsaved?.session === session ? unsaved : null,
+    stored: stored === session,
     suggestion,
     act,
     reveal,
@@ -192,14 +198,15 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     },
     /** `raise` takes the suggestion; either way it is not shown again for a while. */
     answerSuggestion(raise: boolean) {
-      if (raise && suggestion) {
+      if (suggestion === null || suggestion === 'agreed') return
+      if (raise) {
         nextLevel.current = suggestion
         // The stored level may already be higher, when the path asked for this one.
         changeSettings({ level: Math.max(currentSettings().level, suggestion) as Level })
       } else {
         changeSettings({ attemptsSinceDismiss: 0 })
       }
-      setSuggestion(null)
+      setSuggestion(raise ? 'agreed' : null)
     },
     /** A new drawing of the same thing. The one just finished stays as it is, saved or not. */
     startAgain() {

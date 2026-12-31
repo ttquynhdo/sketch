@@ -2,7 +2,9 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
 import type { Pt, Stroke } from '../../src/content/types'
+import { samplePath } from '../../src/geometry/path'
 import type { Level, Session } from '../../src/guide/session'
+import { demoMs } from '../../src/screens/draw/demo'
 import type { DrawTarget } from '../../src/screens/draw/route'
 
 /** What the latest frame put on the page. */
@@ -119,6 +121,11 @@ const press = async (name: string | RegExp) => {
   await pause(30)
 }
 const line: Pt[] = [{ x: 0.3, y: 0.3 }, { x: 0.6, y: 0.5 }]
+/** The part of a target between two shares of its length. */
+const part = (s: Stroke, from: number, to: number) => {
+  const all = samplePath(s, 101)
+  return all.slice(Math.round(from * 100), Math.round(to * 100) + 1)
+}
 
 /** Traces everything from the given step on, waiting for each step's guide. */
 async function traceAll(id = 'sun') {
@@ -130,7 +137,7 @@ test('hiện tên hai tiếng, bước, và gợi ý của bước đầu', asyn
   const { container } = await open()
   expect(container.textContent).toContain('lọ hoa · vase')
   expect(screen.getByText('Bước 1/9')).toBeTruthy()
-  expect(screen.getByText('Vẽ thật nhẹ một hình trứng')).toBeTruthy()
+  expect(screen.getByText('Vẽ nhẹ một hình trứng')).toBeTruthy()
   expect(button('Tô theo')).toBeTruthy()
 })
 
@@ -181,6 +188,15 @@ test('không hiện bậc hay điểm ở bất cứ đâu', async () => {
   quiet()
   await traceAll()
   quiet()
+})
+
+test('Vẽ lại bước này chỉ bấm được khi có gì để vẽ lại', async () => {
+  await open()
+  expect(button('Vẽ lại bước này').disabled).toBe(true)
+  await draw(line)
+  expect(button('Vẽ lại bước này').disabled).toBe(false)
+  await press('Vẽ lại bước này')
+  expect(button('Vẽ lại bước này').disabled).toBe(true)
 })
 
 test('id không có thì hiện một câu nhẹ và đường về', async () => {
@@ -340,7 +356,7 @@ describe('đi từng bước', () => {
 
     await press('Tiếp')
     await draw(line)
-    await press('Vẽ lại')
+    await press('Vẽ lại bước này')
     expect(frame.ink).toHaveLength(0)
     await press('Hoàn tác')
     expect(frame.ink).toHaveLength(1)
@@ -358,6 +374,69 @@ describe('đi từng bước', () => {
     const { container } = await open({ kind: 'scene', id: 'summer-sea', overrides: { sun: 'vase' } })
     for (let i = 0; i < 3; i++) await press('Tiếp')
     expect(container.querySelector('.guidance')!.textContent).toContain('lọ hoa · vase')
+    expect(container.textContent).not.toMatch(/Bước \d/)
+  })
+})
+
+describe('một nét đích vẽ bằng nhiều nét', () => {
+  const egg = () => steps()[0].strokes[0]
+
+  test('chưa đủ thì hướng dẫn và lời giữ nguyên; đủ thì sang bước', async () => {
+    await open()
+    await draw(part(egg(), 0, 0.4))
+    await pause(450)
+    expect(screen.getByText('Bước 1/9')).toBeTruthy()
+    expect(frame.dashed).toEqual([egg()])
+    expect(frame.ink).toHaveLength(1)
+    expect(frame.ink[0].alpha).toBeLessThan(1)
+
+    await draw(part(egg(), 0.4, 1))
+    await pause(450)
+    expect(screen.getByText('Bước 2/9')).toBeTruthy()
+    expect(frame.ink.every((i) => i.alpha! < 1)).toBe(true)
+  })
+
+  test('mở lại giữa chừng thì vẽ tiếp được nét đích đang dở', async () => {
+    await open()
+    await draw(part(egg(), 0, 0.4))
+    cleanup()
+    await open()
+    expect(frame.ink).toHaveLength(1)
+    await draw(part(egg(), 0.4, 0.7))
+    await pause(450)
+    expect(screen.getByText('Bước 2/9')).toBeTruthy()
+  })
+
+  test('Tiếp với nét đích dở: sang bước, nét dựng dở không vào tranh', async () => {
+    await open()
+    await draw(part(egg(), 0, 0.4))
+    await press('Tiếp')
+    expect(screen.getByText('Bước 2/9')).toBeTruthy()
+    for (let i = 0; i < 8; i++) await press('Tiếp')
+    await pause(450)
+    expect(frame.ink).toEqual([])
+    expect(await db.listAttempts()).toEqual([])
+  })
+
+  test('mức 3: nét mẫu không chạy lại sau mỗi mẩu, chỉ khi bấm Xem lại', async () => {
+    await open({ level: 3 })
+    await pause(2500)
+    await draw(part(egg(), 0, 0.4))
+    await pause(450)
+    expect(frame.ghosts).toHaveLength(0)
+    await press('Xem lại')
+    expect(frame.ghosts).toHaveLength(1)
+  })
+
+  test('so nét: giữ nét mẫu của nét vừa xong, không lộ nét còn dở', async () => {
+    await db.setSettings({ compareOverlay: true })
+    const [first, second] = steps()[1].strokes
+    await open({ level: 2 })
+    await press('Tiếp')
+    await draw(first.pts)
+    expect(frame.dashed).toEqual([first])
+    await draw(part(second, 0, 0.3))
+    expect(frame.dashed).toEqual([first])
   })
 })
 
@@ -431,11 +510,34 @@ describe('bốn mức', () => {
 
   test('mức 3 chạy nét mẫu một lần rồi ẩn; Xem lại chạy lần nữa', async () => {
     await open({ level: 3 })
+    expect(frame.ghosts).toHaveLength(0)
+    await pause(400)
     expect(frame.ghosts).toHaveLength(1)
-    await pause(1500)
+    await pause(2000)
     expect(frame.ghosts).toHaveLength(0)
     await press('Xem lại')
     expect(frame.ghosts).toHaveLength(1)
+  })
+
+  test('mức 3: nghỉ một nhịp trước mỗi nét mẫu trong bước; sang bước mới không nghỉ hai lần', async () => {
+    await open({ level: 3 })
+    await pause(2500)
+    await draw(steps()[0].strokes[0].pts)
+    await pause(400)
+    expect(frame.ghosts).toEqual([steps()[1].strokes[0]])
+    await draw(steps()[1].strokes[0].pts)
+    await pause(200)
+    expect(frame.ghosts).toHaveLength(0)
+    await pause(200)
+    expect(frame.ghosts).toEqual([steps()[1].strokes[1]])
+  })
+
+  test('mức 3: nét dài chạy lâu hơn nét ngắn, trong khoảng 0,9 đến 2 giây', () => {
+    const across = (length: number) => demoMs({ pts: [{ x: 0, y: 0 }, { x: length, y: 0 }], smooth: false })
+    expect(across(0.01)).toBeGreaterThanOrEqual(900)
+    expect(across(0.01)).toBeLessThan(950)
+    expect(across(1)).toBeGreaterThan(across(0.4))
+    expect(across(5)).toBe(2000)
   })
 
   test('mức 4 chỉ có hình nhỏ và Xong; không chia bước, không Vẽ lại', async () => {
@@ -493,13 +595,30 @@ describe('bốn mức', () => {
 })
 
 describe('vẽ xong', () => {
+  const STORED = 'Đã cất vào Tranh của tôi'
+
+  test('chỉ báo đã cất khi việc cất đã xong', async () => {
+    let answer!: (stored: boolean) => void
+    vi.spyOn(db, 'saveDrawing').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    await open({ level: 4 })
+    await draw(line)
+    await press('Xong')
+    await pause(450)
+    expect(screen.queryByText(STORED)).toBeNull()
+    await act(async () => answer(true))
+    await pause(0)
+    expect(screen.getByText(STORED)).toBeTruthy()
+    await press('Hoàn tác')
+    expect(screen.queryByText(STORED)).toBeNull()
+  })
+
   test('chỉ còn tranh; lưu tranh không có nét dựng, ghi lượt vẽ, xóa buổi dở', async () => {
     const { container } = await open()
     await traceAll('vase')
     expect(frame.dashed).toHaveLength(0)
     expect(frame.ink.every((i) => (i.alpha ?? 1) === 1)).toBe(true)
     expect(container.textContent).toContain('lọ hoa · vase')
-    expect(button('Vẽ lại món này')).toBeTruthy()
+    expect(button('Vẽ thêm một bức')).toBeTruthy()
     expect(screen.getByText('Về trang đầu').getAttribute('href')).toBe('#/')
 
     const main = steps().flatMap((s) => s.strokes).filter((s) => !s.construction).length
@@ -534,6 +653,8 @@ describe('vẽ xong', () => {
     await open({ level: 4 })
     await press('Xong')
     await pause(450)
+    expect(screen.getByText(/^Trang đang trắng/)).toBeTruthy()
+    expect(screen.queryByText(STORED)).toBeNull()
     expect(await db.listDrawings()).toEqual([])
     expect(await db.listAttempts()).toEqual([])
     await press('Vẽ từ đầu')
@@ -547,12 +668,14 @@ describe('vẽ xong', () => {
     await press('Xong')
     await pause(450)
     expect(screen.getByText(/Chưa cất được tranh/)).toBeTruthy()
+    expect(screen.queryByText(STORED)).toBeNull()
     expect(frame.ink).toHaveLength(1)
     expect(await db.listUnsaved()).toHaveLength(1)
 
     save.mockRestore()
     await press('Thử cất lại')
     expect(screen.queryByText(/Chưa cất được tranh/)).toBeNull()
+    expect(screen.getByText(STORED)).toBeTruthy()
     expect(await db.listDrawings()).toHaveLength(1)
     expect(await db.listUnsaved()).toEqual([])
   })
@@ -587,9 +710,9 @@ describe('vẽ xong', () => {
       ['hỏng', () => Promise.resolve(false)],
       ['còn chờ', () => never],
     ])('lần cất đầu %s', (_, answer) => {
-      test('rồi Vẽ lại món này: bức đầu vẫn vào bộ sưu tập', async () => {
+      test('rồi Vẽ thêm một bức: bức đầu vẫn vào bộ sưu tập', async () => {
         await finishFirst(answer())
-        await press('Vẽ lại món này')
+        await press('Vẽ thêm một bức')
         await draw(other)
         expect(await db.listUnsaved()).toHaveLength(1)
         // The unsaved one is not offered to go on with.
@@ -676,13 +799,13 @@ describe('vẽ xong', () => {
     })
   })
 
-  test('Vẽ lại món này bắt đầu bức mới', async () => {
+  test('Vẽ thêm một bức bắt đầu bức mới', async () => {
     await open({ level: 4 })
     for (let i = 0; i < 2; i++) {
       await draw(line)
       await press('Xong')
       await pause(450)
-      if (i === 0) await press('Vẽ lại món này')
+      if (i === 0) await press('Vẽ thêm một bức')
     }
     expect(await db.listDrawings()).toHaveLength(2)
   })
@@ -700,7 +823,11 @@ describe('vẽ xong', () => {
       expect(screen.getByText(suggestion)).toBeTruthy()
       await press('Ừ, thử xem')
       expect(screen.queryByText(suggestion)).toBeNull()
+      expect(screen.getByText('Vậy lần tới mình thử nhé.')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Ừ, thử xem' })).toBeNull()
       expect((await db.getSettings()).level).toBe(2)
+      await press('Vẽ thêm một bức')
+      expect(button('Chấm gợi ý')).toBeTruthy()
     })
 
     test('Để sau thì thôi nhắc một thời gian', async () => {

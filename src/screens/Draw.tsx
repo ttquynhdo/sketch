@@ -79,7 +79,8 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
         {!finished && (
           <>
             <Name name={name} english={english} class="title" />
-            {!alone && (
+            {/* A scene has so many steps that a count would only weigh on the person. */}
+            {!alone && target.kind === 'object' && (
               <span class="draw-step">
                 Bước {shownStep + 1}/{session.steps.length}
               </span>
@@ -100,7 +101,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           onBegin={palm.onBegin}
           onStroke={(pts, width) => act((s) => submitStroke(s, pts, width), true)}
         />
-        {empty && <p class="draw-empty">Trang vẫn còn trắng. Khi nào thích thì mình vẽ nhé.</p>}
+        {empty && <p class="draw-empty">Trang đang trắng. Khi nào thích thì mình vẽ nhé.</p>}
       </div>
 
       <footer class="draw-bottom" {...palm.bar}>
@@ -109,6 +110,11 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             <div class="guidance">
               <div class="guidance-names">
                 <Name name={name} english={english} class="title" />
+                {drawing.stored && (
+                  <span class="draw-stored" role="status">
+                    Đã cất vào Tranh của tôi
+                  </span>
+                )}
               </div>
               {drawing.unsaved ? (
                 <div class="draw-note" role="status">
@@ -121,6 +127,10 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
                   >
                     {drawing.unsaved.retrying ? 'Đang cất…' : 'Thử cất lại'}
                   </button>
+                </div>
+              ) : drawing.suggestion === 'agreed' ? (
+                <div class="draw-note" role="status">
+                  Vậy lần tới mình thử nhé.
                 </div>
               ) : (
                 drawing.suggestion && (
@@ -143,7 +153,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             <div class="draw-actions">
               {undoButton}
               <button type="button" class="tool" onClick={drawing.startAgain}>
-                {empty ? 'Vẽ từ đầu' : target.kind === 'scene' ? 'Vẽ lại cảnh này' : 'Vẽ lại món này'}
+                {empty ? 'Vẽ từ đầu' : 'Vẽ thêm một bức'}
               </button>
               {home}
             </div>
@@ -171,8 +181,13 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             )}
             <div class="draw-actions">
               {!alone && (
-                <button type="button" class="tool quiet" onClick={() => act(restartStep)}>
-                  Vẽ lại
+                <button
+                  type="button"
+                  class="tool quiet"
+                  disabled={restartStep(session) === session}
+                  onClick={() => act(restartStep)}
+                >
+                  Vẽ lại bước này
                 </button>
               )}
               {undoButton}

@@ -622,6 +622,23 @@ span.name {
   border-color: var(--line);
 }
 
+/* An aside, quieter than the instruction itself. */
+.guidance .tool.why {
+  border-color: transparent;
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+/* Without a border, its words line up with the text below. */
+.guidance .why:first-child {
+  margin-left: -0.9rem;
+}
+
+.draw-stored {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
 .guidance > p,
 .draw-note {
   margin: 0.15rem 0 0;

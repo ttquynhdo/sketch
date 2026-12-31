@@ -13,7 +13,7 @@ export function Guidance(props: { step: GuideStep; english: boolean; onReplay?: 
         {step.owner && <Name name={step.owner} english={english} class="owner" />}
         {step.part && <Name name={step.part} english={english} />}
         {step.why && (
-          <button type="button" class="tool quiet" aria-pressed={why} onClick={() => setWhy(!why)}>
+          <button type="button" class="tool quiet why" aria-pressed={why} onClick={() => setWhy(!why)}>
             Vì sao?
           </button>
         )}

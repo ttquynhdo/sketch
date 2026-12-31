@@ -11,9 +11,9 @@ import {
 import { createSurface, type StageRect, type Surface } from '../../drawing/surface'
 import { hintDots } from '../../geometry/path'
 import { currentTarget, isConstruction, type Session } from '../../guide/session'
-import { picture } from './useDrawing'
+import { demoMs } from './demo'
+import { picture, REST_MS } from './useDrawing'
 
-const GHOST_MS = 900
 const GHOST_FADE_MS = 350
 // Stage units. Dots closer than this run into each other.
 const MIN_DOT_GAP = 0.03
@@ -58,7 +58,9 @@ export function Paper(props: Props) {
 
   const target = guided ? currentTarget(session) : null
   // When the model stroke started running, counted from the first frame that shows it.
-  const ghost = useRef<{ target: Stroke; since: number | null } | null>(null)
+  // It may start with a pause, so that one stroke is not on the heels of the other.
+  const ghost = useRef<{ target: Stroke; pause: number; since: number | null } | null>(null)
+  const before = useRef({ guided: true, replay })
 
   useLayoutEffect(() => {
     const ink = createInk()
@@ -66,15 +68,20 @@ export function Paper(props: Props) {
     const paintGhost = (ctx: CanvasRenderingContext2D, r: StageRect) => {
       if (!ghost.current) return
       const now = performance.now()
-      const { target, since } = ghost.current
+      const { target, pause, since } = ghost.current
       ghost.current.since = since ?? now
-      const run = now - ghost.current.since
-      if (run >= GHOST_MS + GHOST_FADE_MS) {
+      const run = now - ghost.current.since - pause
+      if (run < 0) {
+        surface.current?.redraw()
+        return
+      }
+      const length = demoMs(target)
+      if (run >= length + GHOST_FADE_MS) {
         ghost.current = null
         return
       }
-      const fade = Math.max(0, run - GHOST_MS) / GHOST_FADE_MS
-      faded(ctx, 1 - fade, () => drawGhost(ctx, r, target, easeInOut(Math.min(1, run / GHOST_MS))))
+      const fade = Math.max(0, run - length) / GHOST_FADE_MS
+      faded(ctx, 1 - fade, () => drawGhost(ctx, r, target, easeInOut(Math.min(1, run / length))))
       surface.current?.redraw()
     }
 
@@ -126,7 +133,10 @@ export function Paper(props: Props) {
   }, [])
 
   useLayoutEffect(() => {
-    ghost.current = target && session.level === 3 ? { target, since: null } : null
+    // Right away when asked for, or when the page has only just rested.
+    const pause = before.current.guided && before.current.replay === replay ? REST_MS : 0
+    before.current = { guided, replay }
+    ghost.current = target && session.level === 3 ? { target, pause, since: null } : null
     surface.current?.redraw()
   }, [target, session.level, replay])
 
