@@ -23,6 +23,7 @@ export function poly(pts: XY[], o?: ShapeOptions): Stroke {
   return stroke(pts, false, o)
 }
 
+// Sharp corners belong in poly: curve bulges at them.
 export function curve(pts: XY[], o?: ShapeOptions): Stroke {
   return stroke(pts, true, o)
 }

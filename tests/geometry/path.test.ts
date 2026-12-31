@@ -52,12 +52,31 @@ test('samplePath nội suy nét cong đi qua các điểm đã cho, không đi t
 })
 
 test('chỗ nối của nét cong khép kín cũng trơn như các chỗ khác', () => {
-  // A circle is symmetric around the join only if the interpolation wraps around.
+  // Symmetry alone does not prove wrapping, which the quadratic open ends would also give on a circle.
   const p = samplePath(ellipse(0.5, 0.5, 0.3, 0.3), 121)
   expect(p[0]).toEqual(p[120])
   expect(p[1].x).toBeCloseTo(p[119].x, 9)
   expect(p[1].y - 0.5).toBeCloseTo(0.5 - p[119].y, 9)
   expect(onEllipse(p[1], 0.5, 0.5, 0.3, 0.3)).toBeLessThan(0.002)
+})
+
+test('hình của nét cong khép kín không phụ thuộc điểm bắt đầu vòng', () => {
+  const [a, b, c, d]: [number, number][] = [[0, 0], [1, 0.1], [0.8, 0.7], [0.2, 0.5]]
+  const fromA = samplePath(curve([a, b, c, d, a]), 801)
+  const fromB = samplePath(curve([b, c, d, a, b]), 801)
+  // Distance to the nearest segment, as the two loops are sampled from different places.
+  const offOutline = (p: Pt) =>
+    Math.min(
+      ...fromA.slice(1).map((end, i) => {
+        const start = fromA[i]
+        const dx = end.x - start.x
+        const dy = end.y - start.y
+        const along = ((p.x - start.x) * dx + (p.y - start.y) * dy) / (dx * dx + dy * dy)
+        const t = Math.max(0, Math.min(1, along))
+        return distance(p, { x: start.x + t * dx, y: start.y + t * dy })
+      }),
+    )
+  expect(Math.max(...fromB.map(offOutline))).toBeLessThan(0.001)
 })
 
 test('samplePath cho các điểm cách đều trên nét cong', () => {
