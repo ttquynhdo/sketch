@@ -223,6 +223,26 @@ describe('createSurface', () => {
     }
   })
 
+  test('cho ngón tay vẽ lại thì vẽ được, đến khi dùng bút lần nữa', async () => {
+    await start()
+    fire('pointerdown', { pointerId: 1, pointerType: 'pen' })
+    fire('pointerup', { pointerId: 1, pointerType: 'pen' })
+    surface?.destroy()
+    const { fingersDraw, setFingersDraw } = await import('../../src/drawing/surface')
+    expect(fingersDraw()).toBe(false)
+    setFingersDraw(true)
+    expect(fingersDraw()).toBe(true)
+
+    strokes = []
+    await start()
+    fire('pointerdown', { pointerId: 2, pointerType: 'touch' })
+    fire('pointerup', { pointerId: 2, pointerType: 'touch' })
+    expect(strokes).toHaveLength(1)
+    fire('pointerdown', { pointerId: 3, pointerType: 'pen' })
+    fire('pointerup', { pointerId: 3, pointerType: 'pen' })
+    expect(fingersDraw()).toBe(false)
+  })
+
   test('localStorage bị chặn thì vẫn vẽ được và vẫn nhớ bút', async () => {
     const blocked = () => {
       throw new Error('blocked')

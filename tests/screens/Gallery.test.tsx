@@ -1,0 +1,203 @@
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
+import { IDBFactory } from 'fake-indexeddb'
+import type { Drawing } from '../../src/storage/db'
+
+let db: typeof import('../../src/storage/db').db
+let unfinished: typeof import('../../src/storage/unfinished')
+let entry: typeof import('../../src/screens/free/entry')
+let Gallery: typeof import('../../src/screens/Gallery').Gallery
+
+beforeEach(async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  window.location.hash = '#/gallery'
+  vi.resetModules()
+  ;({ db } = await import('../../src/storage/db'))
+  unfinished = await import('../../src/storage/unfinished')
+  entry = await import('../../src/screens/free/entry')
+  ;({ Gallery } = await import('../../src/screens/Gallery'))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const strokes = [{ pts: [{ x: 0.3, y: 0.3 }, { x: 0.6, y: 0.5 }], width: 3 }]
+const vase: Drawing = {
+  id: 'v', kind: 'object', refId: 'vase', name: { vi: 'lọ hoa', en: 'vase' }, strokes, createdAt: 1,
+}
+const sun: Drawing = { ...vase, id: 's', refId: 'sun', name: { vi: 'mặt trời', en: 'sun' }, createdAt: 3 }
+const free: Drawing = { id: 'f', kind: 'free', strokes, createdAt: 2 }
+
+const pause = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 60)))
+async function open(id?: string) {
+  const view = render(<Gallery id={id} />)
+  await pause()
+  return view
+}
+const cards = () => [...document.querySelectorAll('.card')].map((c) => c.textContent)
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
+/** The image is made ahead of the tap; until then the button waits. */
+async function ready(name: string) {
+  for (let i = 0; i < 20 && button(name).disabled; i++) await pause()
+}
+const press = async (name: string) => {
+  await ready(name)
+  await act(async () => void fireEvent.click(button(name)))
+  await pause()
+}
+const ids = async () => (await db.listDrawings()).map((d) => d.id)
+
+test('chưa có tranh thì mời vẽ, kèm lối về trang đầu', async () => {
+  render(<Gallery />)
+  // Not before that is known.
+  expect(document.body.textContent).not.toContain('Chưa có bức nào')
+  await pause()
+  expect(screen.getByText('Chưa có bức nào. Vẽ một cái nhé?')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Về trang đầu' }).getAttribute('href')).toBe('#/')
+})
+
+test('tranh mới nhất trước, dưới tranh từ bài là tên hai tiếng, chạm là xem lớn', async () => {
+  for (const d of [vase, free, sun]) await db.saveDrawing(d)
+  await open()
+  expect(cards()).toEqual(['mặt trời · sun', 'vẽ tự do', 'lọ hoa · vase'])
+  expect(document.querySelector('.card')!.getAttribute('href')).toBe('#/gallery/s')
+})
+
+test('tắt tiếng Anh thì bộ sưu tập không còn chữ tiếng Anh', async () => {
+  await db.setSettings({ english: false })
+  await db.saveDrawing(vase)
+  await open('v')
+  expect(document.body.textContent).toContain('lọ hoa')
+  expect(document.body.textContent).not.toMatch(/vase|·/)
+})
+
+test('chỉ vẽ những bức ở gần màn hình', async () => {
+  let see: (e: { isIntersecting: boolean }[]) => void = () => {}
+  vi.stubGlobal('IntersectionObserver', class {
+    constructor(callback: typeof see) {
+      see = callback
+    }
+    observe() {}
+    disconnect() {}
+  })
+  await db.saveDrawing(vase)
+  await open()
+  expect(cards()).toEqual(['lọ hoa · vase'])
+  expect(document.querySelector('canvas')).toBeNull()
+  await act(async () => see([{ isIntersecting: true }]))
+  expect(document.querySelector('canvas')).toBeTruthy()
+  await act(async () => see([{ isIntersecting: false }]))
+  expect(document.querySelector('canvas')).toBeNull()
+})
+
+test('xóa hỏi lại một lần; giữ lại thì tranh còn nguyên', async () => {
+  await db.saveDrawing(vase)
+  await open('v')
+  await press('Xóa')
+  expect(await ids()).toEqual(['v'])
+  await press('Giữ lại')
+  expect(await ids()).toEqual(['v'])
+  await press('Xóa')
+  await press('Xóa tranh')
+  expect(await ids()).toEqual([])
+  expect(window.location.hash).toBe('#/gallery')
+  expect(cards()).toEqual([])
+})
+
+test('xóa rồi thì không quay lại ở lần mở sau, kể cả khi còn bản chờ cất', async () => {
+  await db.setInProgress(entry.finishedFree('w', strokes, 5))
+  await db.setInProgress(entry.finishedFree('v', strokes, 1))
+  await db.saveDrawing(vase)
+  await open('w')
+  await press('Xóa')
+  await press('Xóa tranh')
+  cleanup()
+  await open('v')
+  await press('Xóa')
+  await press('Xóa tranh')
+  await unfinished.retryUnsaved()
+  expect(await ids()).toEqual([])
+  expect(await db.listUnsaved()).toEqual([])
+})
+
+test('chưa xóa được thì nói nhẹ và tranh vẫn ở đó', async () => {
+  await db.saveDrawing(vase)
+  await open('v')
+  vi.spyOn(db, 'deleteDrawing').mockResolvedValue(false)
+  await press('Xóa')
+  await press('Xóa tranh')
+  expect(screen.getByRole('status').textContent).toBe('Chưa xóa được, lát nữa mình thử lại nhé.')
+  expect(button('Xóa')).toBeTruthy()
+})
+
+test('bức chưa cất được và bức tự do bị ngắt giữa chừng cũng có mặt', async () => {
+  await db.setInProgress(entry.finishedFree('waiting', strokes, 9))
+  await db.setInProgress(entry.unfinishedFree('cut', strokes))
+  await open()
+  expect(cards()).toEqual(['vẽ tự do', 'vẽ tự do'])
+})
+
+describe('lưu ảnh', () => {
+  const png = new Blob(['x'], { type: 'image/png' })
+  let share: ReturnType<typeof vi.fn>
+  let downloads: string[]
+  beforeEach(async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      new Proxy({}, { get: () => () => {}, set: () => true }) as never,
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(png))
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x')
+    downloads = []
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      downloads.push(this.download)
+    })
+    share = vi.fn().mockResolvedValue(undefined)
+    await db.saveDrawing(vase)
+  })
+  const canShare = (yes: boolean) =>
+    vi.stubGlobal('navigator', { share, canShare: () => yes, language: 'vi' })
+
+  test('chia sẻ ngay trong lần chạm, với một file ảnh', async () => {
+    canShare(true)
+    await open('v')
+    await ready('Lưu ảnh')
+    fireEvent.click(button('Lưu ảnh'))
+    // No waiting in between, or the iPad refuses.
+    expect(share).toHaveBeenCalledTimes(1)
+    const [file] = share.mock.calls[0][0].files as File[]
+    expect(file.type).toBe('image/png')
+    expect(file.name).toBe('lọ hoa.png')
+    await pause()
+    expect(downloads).toEqual([])
+  })
+
+  test('đóng bảng chia sẻ không phải là lỗi', async () => {
+    canShare(true)
+    share.mockRejectedValue(new DOMException('', 'AbortError'))
+    await open('v')
+    await press('Lưu ảnh')
+    expect(downloads).toEqual([])
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(button('Lưu ảnh').disabled).toBe(false)
+  })
+
+  test('không chia sẻ được thì tải xuống', async () => {
+    canShare(false)
+    await open('v')
+    await press('Lưu ảnh')
+    canShare(true)
+    share.mockRejectedValue(new DOMException('', 'NotAllowedError'))
+    await press('Lưu ảnh')
+    expect(downloads).toEqual(['lọ hoa.png', 'lọ hoa.png'])
+  })
+
+  test('không tạo được ảnh thì nói nhẹ', async () => {
+    vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation((done) => done(null))
+    await open('v')
+    await press('Lưu ảnh')
+    expect(screen.getByRole('status').textContent).toBe('Chưa tạo được ảnh, mình thử lại nhé.')
+  })
+})

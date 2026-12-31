@@ -28,7 +28,7 @@ export const LEVELS: { level: Level; name: string; icon: preact.JSX.Element }[] 
   { level: 4, name: 'Tự vẽ', icon: <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /> },
 ]
 
-const Icon = ({ level }: { level: Level }) => (
+export const LevelIcon = ({ level }: { level: Level }) => (
   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
     {LEVELS[level - 1].icon}
   </svg>
@@ -40,7 +40,7 @@ export function LevelPicker({ level, onPick }: { level: Level; onPick(level: Lev
   return (
     <div class="levels">
       <button type="button" class="tool" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon level={level} />
+        <LevelIcon level={level} />
         {LEVELS[level - 1].name}
       </button>
       {open && (
@@ -58,7 +58,7 @@ export function LevelPicker({ level, onPick }: { level: Level; onPick(level: Lev
                     if (l.level !== level) onPick(l.level)
                   }}
                 >
-                  <Icon level={l.level} />
+                  <LevelIcon level={l.level} />
                   {l.name}
                 </button>
               </li>

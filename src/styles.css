@@ -680,3 +680,170 @@ span.name {
     justify-content: flex-end;
   }
 }
+
+/* The drawing screen without any guidance. */
+.draw-top .top-bar {
+  margin-left: 0;
+}
+
+.draw-top h1 {
+  font-size: 1rem;
+}
+
+.free-note {
+  margin-left: auto;
+}
+
+.free .draw-bottom {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.free .draw-actions {
+  margin-left: auto;
+}
+
+.tools {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* A picture that is drawn only when near the screen keeps its place. */
+.picture > .picture {
+  height: 100%;
+}
+
+.gallery .cards {
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+}
+
+.gallery {
+  width: 100%;
+  max-width: 64rem;
+}
+
+/* One picture over the whole gallery. */
+.large-picture {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+
+.large-picture .picture {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.large-picture .draw-bottom {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.setting-levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.setting-levels .tool {
+  min-height: 56px;
+}
+
+.tool[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--line);
+}
+
+.setting-list {
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.6rem 1.25rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+
+.setting small {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 3.2rem;
+  height: 1.9rem;
+  border: 1.5px solid #a8987a;
+  border-radius: 1rem;
+  background: var(--paper);
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0.25rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #a8987a;
+}
+
+.setting[aria-checked='true'] .switch {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.setting[aria-checked='true'] .switch::after {
+  left: auto;
+  right: 0.25rem;
+  background: var(--card);
+}
+
+.settings section > p {
+  margin: 0;
+}
+
+.wishes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wishes li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.wishes li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

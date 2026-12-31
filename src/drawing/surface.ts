@@ -48,6 +48,20 @@ function rememberPen(): void {
   }
 }
 
+/** Whether fingers draw. They stop once a pen has been used, on this device, until allowed again. */
+export const fingersDraw = (): boolean => !recallPen()
+
+/** For drawing areas made from now on. Using a pen turns it off again. */
+export function setFingersDraw(on: boolean): void {
+  if (!on) return rememberPen()
+  penSeen = false
+  try {
+    localStorage.removeItem(PEN_SEEN_KEY)
+  } catch {
+    // As above.
+  }
+}
+
 /**
  * Turns a canvas into a drawing area. CSS must give the canvas its size, without border or padding.
  *

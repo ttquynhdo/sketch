@@ -1,4 +1,4 @@
-import { fitDrawing } from '../../src/screens/DrawingPicture'
+import { drawingAspect, fitDrawing } from '../../src/drawing/fit'
 import { toCanvas } from '../../src/drawing/surface'
 
 test('tranh nằm trong khung vẽ thì khung vẽ vừa khít hình', () => {
@@ -18,4 +18,10 @@ test('nét vẽ ra ngoài khung vẫn hiện trọn, và khung vẽ cũng vậy'
     expect(c.y).toBeGreaterThanOrEqual(0)
     expect(c.y).toBeLessThanOrEqual(300)
   }
+})
+
+test('tỉ lệ ảnh là của khung vẽ, và cao hơn khi nét vượt lên trên', () => {
+  const at = (y: number) => [{ pts: [{ x: 0.5, y }], width: 3 }]
+  expect(drawingAspect(at(0.5))).toBeCloseTo(4 / 3)
+  expect(drawingAspect(at(-0.97))).toBeCloseTo(2 / 3)
 })

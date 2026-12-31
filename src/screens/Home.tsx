@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { allObjects } from '../content'
 import { normalize, search } from '../library/search'
-import type { Drawing } from '../storage/db'
-import { db } from '../storage/db'
+import { db, type Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
+import { listPictures } from '../storage/unfinished'
 import { findUnfinished, ResumeCard, type Unfinished } from './home/ResumeCard'
 import { SearchResults } from './home/SearchResults'
 import { DrawingPicture } from './DrawingPicture'
@@ -15,7 +15,7 @@ const RECENT = 4
 type Past = { recent: Drawing[]; unfinished: Unfinished | null }
 
 async function loadPast(): Promise<Past> {
-  const [drawings, progress] = await Promise.all([db.listDrawings(), db.getInProgress(), loadSettings()])
+  const [drawings, progress] = await Promise.all([listPictures(), db.getInProgress(), loadSettings()])
   return { recent: drawings.slice(0, RECENT), unfinished: findUnfinished(progress) }
 }
 

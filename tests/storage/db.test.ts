@@ -225,13 +225,13 @@ async function expectHarmless() {
   expect(await db.readSettings()).toBeNull()
   expect(await db.getInProgress()).toBeNull()
   await expect(db.saveDrawing(sample)).resolves.toBe(false)
-  await expect(db.deleteDrawing('a')).resolves.toBeUndefined()
+  await expect(db.deleteDrawing('a')).resolves.toBe(false)
   await expect(db.addAttempt(attempt(1))).resolves.toBeUndefined()
   await expect(db.setSettings({ level: 2 })).resolves.toBeUndefined()
   await expect(db.addWish('mèo')).resolves.toBe(false)
   await expect(db.removeWish('mèo')).resolves.toBeUndefined()
   await expect(db.setInProgress({ id: 'a', route: '/', session: createSession([], 4) })).resolves.toBe(false)
-  await expect(db.dropInProgress('a')).resolves.toBeUndefined()
+  await expect(db.dropInProgress('a')).resolves.toBe(false)
 }
 
 /** An IndexedDB whose open request fails later, as Safari's sometimes does. */

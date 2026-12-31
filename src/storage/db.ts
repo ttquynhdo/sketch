@@ -108,7 +108,8 @@ export const db = {
       [],
     ),
 
-  deleteDrawing: (id: string) => drawings.write((store) => del(id, store)).then(done),
+  /** True only when it is gone. */
+  deleteDrawing: (id: string) => drawings.write((store) => del(id, store)),
 
   /** Only the newest attempts are kept. */
   addAttempt(a: Attempt): Promise<void> {
@@ -189,9 +190,11 @@ export const db = {
   getInProgress: async (): Promise<InProgress | null> =>
     (await listUnfinished()).find((p) => !p.session.done && p.session.drawn.length > 0) ?? null,
 
-  /** The ones of this route that are not finished, newest first. */
-  listInProgress: async (route: string): Promise<InProgress[]> =>
-    (await listUnfinished()).filter((p) => !p.session.done && p.route === route),
+  /** The ones that are not finished, of this route when given, newest first. */
+  listInProgress: async (route?: string): Promise<InProgress[]> =>
+    (await listUnfinished()).filter(
+      (p) => !p.session.done && (route === undefined || p.route === route),
+    ),
 
   /** Finished, but the picture could not be saved yet, or not that we know of. */
   listUnsaved: async (): Promise<InProgress[]> =>
@@ -207,5 +210,6 @@ export const db = {
     })
   },
 
-  dropInProgress: (id: string) => unfinished.write((store) => del(id, store)).then(done),
+  /** True only when it is gone. */
+  dropInProgress: (id: string) => unfinished.write((store) => del(id, store)),
 }

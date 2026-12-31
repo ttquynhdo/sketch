@@ -14,7 +14,7 @@ import type { Pt, Step, Stroke } from '../content/types'
 import { pathLength, samplePath } from '../geometry/path'
 import { stageRect, toCanvas, type StageRect } from './surface'
 
-const REFERENCE_HEIGHT = 600
+export const REFERENCE_HEIGHT = 600
 // Points per stage unit when a curve is turned into short straight pieces.
 const CURVE_DENSITY = 150
 
@@ -116,6 +116,29 @@ export function drawUserStroke(
   }
   // Straight to the last point, so the line reaches the pen.
   ctx.lineTo(c[c.length - 1].x, c[c.length - 1].y)
+  ctx.stroke()
+  ctx.restore()
+}
+
+/** Fades strokes that are on the canvas already, whatever lies behind it. */
+export function fadeStrokes(ctx: CanvasRenderingContext2D, r: StageRect, strokes: Ink[]): void {
+  ctx.save()
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.globalAlpha = 0.8
+  // A little wider, to reach the soft edge of the line too.
+  for (const s of strokes) drawUserStroke(ctx, r, s.pts, s.width + 1)
+  ctx.restore()
+}
+
+/** Where the eraser is. `radius` is in stage units. */
+export function drawEraser(ctx: CanvasRenderingContext2D, r: StageRect, p: Pt, radius: number): void {
+  const c = toCanvas(p, r)
+  ctx.save()
+  ctx.strokeStyle = GUIDE
+  ctx.lineWidth = px(1.5, r)
+  ctx.setLineDash([])
+  ctx.beginPath()
+  ctx.arc(c.x, c.y, radius * r.scale, 0, Math.PI * 2)
   ctx.stroke()
   ctx.restore()
 }

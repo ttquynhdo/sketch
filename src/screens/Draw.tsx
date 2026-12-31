@@ -1,5 +1,5 @@
 import type { JSX } from 'preact'
-import { useMemo, useRef, useState } from 'preact/hooks'
+import { useMemo, useState } from 'preact/hooks'
 import { getObject, getScene } from '../content'
 import type { Bi } from '../content/types'
 import { finish, restartStep, skipStep, submitStroke, undo, type Level } from '../guide/session'
@@ -11,6 +11,7 @@ import { Name } from './draw/Name'
 import { Paper, Sample } from './draw/Paper'
 import type { DrawTarget } from './draw/route'
 import { picture, useDrawing } from './draw/useDrawing'
+import { usePalmGuard } from './draw/usePalmGuard'
 
 /** By the level suggested. */
 const SUGGESTIONS: Partial<Record<Level, string>> = {
@@ -40,26 +41,6 @@ export function Draw(props: DrawTarget): JSX.Element {
       </a>
     </main>
   )
-}
-
-/**
- * The resting hand may lie on a button while the pen draws, and lifting it then counts as a tap.
- * Such a tap, with a stroke begun since the button was touched, is ignored.
- */
-function usePalmGuard() {
-  const drewSince = useRef(false)
-  return {
-    onBegin: () => void (drewSince.current = true),
-    bar: {
-      onPointerDownCapture: () => void (drewSince.current = false),
-      onClickCapture: (e: MouseEvent) => {
-        // A click without a pointer, as from a keyboard, has no detail.
-        if (e.detail === 0 || !drewSince.current) return
-        e.preventDefault()
-        e.stopPropagation()
-      },
-    },
-  }
 }
 
 function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps: GuideStep[] }) {

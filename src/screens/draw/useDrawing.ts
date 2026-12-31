@@ -14,6 +14,7 @@ import {
 import type { GuideStep } from '../../scene/compose'
 import { shouldSuggestLevelUp } from '../../scoring/score'
 import { db, type InProgress } from '../../storage/db'
+import { newId } from '../../storage/newId'
 import { changeSettings, currentSettings, loadSettings } from '../../storage/settings'
 import { dropUnfinished, keepUnfinished, saveFinished } from '../../storage/unfinished'
 import { drawRoute, type DrawTarget } from './route'
@@ -30,7 +31,6 @@ type State = {
 }
 
 const start = (session: Session): State => ({ session, resting: false, shownStep: session.stepIndex })
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2)
 
 /** What stays when a drawing is finished. */
 export const picture = (s: Session): DrawnStroke[] => s.drawn.filter((d) => !isConstruction(s, d))

@@ -6,17 +6,25 @@ import type { InProgress } from '../../storage/db'
 import { BiText } from '../BiText'
 import { parseDrawRoute } from '../draw/route'
 import { DrawingPicture } from '../DrawingPicture'
+import { parseFreeRoute } from '../free/entry'
 
 // As light as on the drawing screen.
 const CONSTRUCTION_ALPHA = 0.35
 
-export type Unfinished = { route: string; kind: 'object' | 'scene'; name: Bi; strokes: Ink[] }
+export type Unfinished = {
+  route: string
+  kind: 'object' | 'scene' | 'free'
+  /** A free drawing has none. */
+  name?: Bi
+  strokes: Ink[]
+}
 
 /** Null when there is nothing to go on with, or it is of something no longer in the library. */
 export function findUnfinished(progress: InProgress | null): Unfinished | null {
   if (!progress) return null
   const { route, session } = progress
   const [path, query] = route.split('?')
+  if (parseFreeRoute(path, query)) return { route, kind: 'free', strokes: session.drawn }
   const target = parseDrawRoute(path, query)
   if (!target) return null
   const { kind, id } = target
@@ -40,7 +48,7 @@ export function ResumeCard({ unfinished, english }: { unfinished: Unfinished; en
         <strong>Vẽ tiếp</strong>
         <span>
           {kind === 'scene' && 'cảnh '}
-          <BiText name={name} english={english} />
+          {name ? <BiText name={name} english={english} /> : 'tranh tự do'}
         </span>
       </span>
     </a>

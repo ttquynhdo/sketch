@@ -1,0 +1,322 @@
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
+import { IDBFactory } from 'fake-indexeddb'
+import type { Pt } from '../../src/content/types'
+import type { Ink } from '../../src/drawing/render'
+
+/** What the latest frame put on the page. */
+let frame: { ink: Ink[]; live: Pt[][]; faded: Ink[]; eraser: Pt[] }
+const emptyFrame = () => ({ ink: [], live: [], faded: [], eraser: [] })
+
+vi.mock('../../src/drawing/render', async (original) => ({
+  ...(await original<object>()),
+  createInk: () => (_ctx: unknown, _r: unknown, ink: Ink[]) => void (frame.ink = ink),
+  drawUserStroke: (_ctx: unknown, _r: unknown, pts: Pt[]) => void frame.live.push(pts),
+  fadeStrokes: (_ctx: unknown, _r: unknown, strokes: Ink[]) => void frame.faded.push(...strokes),
+  drawEraser: (_ctx: unknown, _r: unknown, p: Pt) => void frame.eraser.push(p),
+}))
+
+let db: typeof import('../../src/storage/db').db
+let unfinished: typeof import('../../src/storage/unfinished')
+let Free: typeof import('../../src/screens/Free').Free
+let Home: typeof import('../../src/screens/Home').Home
+
+const SCALE = 600
+
+/** As if the app had just been opened: what it knows is kept in modules. */
+async function startApp() {
+  cleanup()
+  vi.resetModules()
+  ;({ db } = await import('../../src/storage/db'))
+  unfinished = await import('../../src/storage/unfinished')
+  ;({ Free } = await import('../../src/screens/Free'))
+  ;({ Home } = await import('../../src/screens/Home'))
+}
+
+beforeEach(async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  localStorage.clear()
+  window.location.hash = '#/free'
+  frame = emptyFrame()
+  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0, top: 0, width: 800, height: SCALE,
+  } as DOMRect)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({
+    clearRect: () => (frame = emptyFrame()),
+    save() {},
+    restore() {},
+  })) as never)
+  await startApp()
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+/** `act` renders only when it ends, so the frame that shows the outcome comes after it. */
+async function pause() {
+  await act(() => wait(60))
+  await wait(30)
+}
+const idInAddress = () => /^#\/free\?d=(.+)$/.exec(window.location.hash)?.[1]
+async function open(id?: string) {
+  const view = render(<Free id={id} />)
+  await pause()
+  return view
+}
+
+const fire = (type: string, p: Pt) =>
+  document.querySelector('canvas')!.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: 1, pointerType: 'mouse', bubbles: true, clientX: p.x * SCALE, clientY: p.y * SCALE,
+    }),
+  )
+const line = (y: number): Pt[] => [{ x: 0.2, y }, { x: 0.8, y }]
+async function draw(pts: Pt[]) {
+  await act(async () => {
+    fire('pointerdown', pts[0])
+    for (const p of pts.slice(1)) fire('pointermove', p)
+    fire('pointerup', pts.at(-1)!)
+  })
+  await pause()
+}
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+const press = async (name: string | RegExp) => {
+  await act(async () => void fireEvent.click(button(name)))
+  await pause()
+}
+const heights = (strokes: Ink[]) => strokes.map((s) => Number(s.pts[0].y.toFixed(3)))
+const across = [{ x: 0.5, y: 0.25 }, { x: 0.5, y: 0.45 }]
+
+test('mỗi nét được cất ngay; mở lại app giữa chừng thì Vẽ tiếp đưa về đúng bức đó', async () => {
+  await open()
+  await draw(line(0.3))
+  const id = idInAddress()!
+  await draw(line(0.6))
+  expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
+
+  // Closed without the page being left: nothing of the old app may run any more.
+  const saved = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  const kept = vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+  await startApp()
+  saved.mockRestore()
+  kept.mockRestore()
+
+  render(<Home />)
+  await pause()
+  const card = screen.getByRole('link', { name: /Vẽ tiếp/ })
+  expect(card.textContent).toContain('tranh tự do')
+  expect(card.getAttribute('href')).toBe(`#/free?d=${id}`)
+  cleanup()
+
+  await open(id)
+  expect(heights(frame.ink)).toEqual([0.3, 0.6])
+  await press('Hoàn tác')
+  expect(heights(frame.ink)).toEqual([0.3])
+  await draw(line(0.8))
+  expect(await db.listInProgress()).toHaveLength(1)
+})
+
+test('rời trang thì tranh vào bộ sưu tập, và lần sau mở ra trang mới', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const id = idInAddress()!
+  view.unmount()
+  await pause()
+  const [d, ...rest] = await db.listDrawings()
+  expect(rest).toEqual([])
+  expect(d).toMatchObject({ id, kind: 'free' })
+  expect(heights(d.strokes)).toEqual([0.3])
+  expect(await db.listInProgress()).toEqual([])
+  expect(await db.listUnsaved()).toEqual([])
+
+  await open()
+  expect(frame.ink).toEqual([])
+  expect(button('Hoàn tác').disabled).toBe(true)
+})
+
+test('Xong cất đúng một bức rồi sang bộ sưu tập', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const save = vi.spyOn(db, 'saveDrawing')
+  await press('Xong')
+  expect(window.location.hash).toBe('#/gallery')
+  view.unmount()
+  await pause()
+  expect(save).toHaveBeenCalledTimes(1)
+  expect(await db.listDrawings()).toHaveLength(1)
+})
+
+test('quay lại địa chỉ của bức đã xong thì là trang mới, không ghi đè bức cũ', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const id = idInAddress()!
+  view.unmount()
+  await pause()
+  const again = await open(id)
+  expect(frame.ink).toEqual([])
+  await draw(line(0.7))
+  again.unmount()
+  await pause()
+  expect((await db.listDrawings()).map((d) => heights(d.strokes))).toEqual([[0.7], [0.3]])
+})
+
+test('chưa cất được thì tranh ở lại trên trang, nói nhẹ, và thử lại được', async () => {
+  await open()
+  await draw(line(0.3))
+  const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  await press('Xong')
+  expect(window.location.hash).not.toBe('#/gallery')
+  expect(screen.getByRole('status').textContent).toContain('Chưa cất được tranh, tranh vẫn ở đây.')
+  expect(heights(frame.ink)).toEqual([0.3])
+  expect(await db.listUnsaved()).toHaveLength(1)
+
+  save.mockRestore()
+  await press('Thử cất lại')
+  expect(window.location.hash).toBe('#/gallery')
+  expect(await db.listDrawings()).toHaveLength(1)
+})
+
+test('chưa cất được mà vẫn rời trang thì tranh được giữ để cất sau', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  view.unmount()
+  await pause()
+  expect(await unfinished.listPictures()).toHaveLength(1)
+  save.mockRestore()
+  await unfinished.retryUnsaved()
+  expect(await db.listDrawings()).toHaveLength(1)
+  expect(await db.listUnsaved()).toEqual([])
+})
+
+test('chưa cất được, rồi rời trang khi kho đã dùng lại được, thì tranh được cất', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  await press('Xong')
+  save.mockRestore()
+  view.unmount()
+  await pause()
+  expect(await db.listDrawings()).toHaveLength(1)
+})
+
+test('chưa cất được rồi vẽ thêm thì bức cất lại có cả nét mới', async () => {
+  await open()
+  await draw(line(0.3))
+  const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  await press('Xong')
+  await draw(line(0.6))
+  save.mockRestore()
+  await press('Xong')
+  expect((await db.listDrawings()).map((d) => heights(d.strokes))).toEqual([[0.3, 0.6]])
+})
+
+test('tẩy bỏ nguyên nét bị chạm, không để lại mực; hoàn tác trả nét về chỗ cũ', async () => {
+  await open()
+  for (const y of [0.3, 0.6, 0.4]) await draw(line(y))
+  await press('Tẩy')
+  await act(async () => {
+    fire('pointerdown', across[0])
+    fire('pointermove', across[1])
+  })
+  await pause()
+  // Shown while the eraser is still down, though nothing has gone yet.
+  expect(heights(frame.faded)).toEqual([0.3, 0.4])
+  expect(frame.eraser).toHaveLength(1)
+  expect(frame.live).toEqual([])
+  await act(async () => void fire('pointerup', across[1]))
+  await pause()
+  expect(heights(frame.ink)).toEqual([0.6])
+  await press('Hoàn tác')
+  expect(heights(frame.ink)).toEqual([0.3, 0.6, 0.4])
+})
+
+test('tẩy vào chỗ trống không tính là một bước để hoàn tác', async () => {
+  await open()
+  await draw(line(0.3))
+  await press('Tẩy')
+  await draw(line(0.8))
+  await press('Hoàn tác')
+  expect(frame.ink).toEqual([])
+})
+
+test('tẩy hay hoàn tác hết thì không giữ lại bức trống nào', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  await press('Hoàn tác')
+  expect(button('Xong').disabled).toBe(true)
+  view.unmount()
+  await pause()
+  expect(await db.listDrawings()).toEqual([])
+  expect(await db.listInProgress()).toEqual([])
+})
+
+test('ba cỡ nét, và chọn một cỡ thì thôi tẩy', async () => {
+  await open()
+  await press('Tẩy')
+  const widths: number[] = []
+  for (const size of ['Nét mảnh', 'Nét vừa', 'Nét đậm']) {
+    await press(size)
+    expect(button(size).getAttribute('aria-pressed')).toBe('true')
+    await draw(line(0.3))
+    widths.push(frame.ink.at(-1)!.width)
+  }
+  expect(frame.ink).toHaveLength(3)
+  expect(widths).toEqual([...widths].sort((a, b) => a - b))
+  expect(new Set(widths).size).toBe(3)
+})
+
+test('vẽ trước khi bức dở kịp mở ra thì nét mới nằm trên bức đó, không mất gì', async () => {
+  await open()
+  await draw(line(0.3))
+  const id = idInAddress()!
+  const [stored] = await db.listInProgress()
+  vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  cleanup()
+  await pause()
+  vi.restoreAllMocks()
+  await startAppWithCanvas()
+  await db.setInProgress(stored)
+
+  // Storage takes its time.
+  let answer: (p: [typeof stored]) => void = () => {}
+  vi.spyOn(db, 'listInProgress').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  await open(id)
+  await draw(line(0.7))
+  expect(await db.listInProgress()).toHaveLength(2)
+  answer([stored])
+  await pause()
+  expect(heights(frame.ink)).toEqual([0.3, 0.7])
+  const left = await db.listInProgress()
+  expect(left.map((p) => p.id)).toEqual([id])
+  expect(heights(left[0].session.drawn)).toEqual([0.3, 0.7])
+  // Nor do the early strokes turn up as a picture of their own.
+  expect(await db.listDrawings()).toEqual([])
+  await press('Hoàn tác')
+  expect(heights(frame.ink)).toEqual([0.3])
+})
+
+async function startAppWithCanvas() {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    left: 0, top: 0, width: 800, height: SCALE,
+  } as DOMRect)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ({
+    clearRect: () => (frame = emptyFrame()),
+    save() {},
+    restore() {},
+  })) as never)
+  await startApp()
+}
+
+test('mở trang mới khi còn bức bị ngắt giữa chừng thì bức đó vào bộ sưu tập', async () => {
+  const { unfinishedFree } = await import('../../src/screens/free/entry')
+  await db.setInProgress(unfinishedFree('old', [{ pts: line(0.3), width: 3 }]))
+  await open()
+  expect(frame.ink).toEqual([])
+  expect((await db.listDrawings()).map((d) => d.id)).toEqual(['old'])
+  expect(await db.listInProgress()).toEqual([])
+})

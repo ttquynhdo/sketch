@@ -2,11 +2,16 @@ import { useEffect, useState } from 'preact/hooks'
 import { Browse } from './screens/Browse'
 import { Draw } from './screens/Draw'
 import { parseDrawRoute } from './screens/draw/route'
+import { Free } from './screens/Free'
+import { parseFreeRoute } from './screens/free/entry'
+import { Gallery } from './screens/Gallery'
+import { parseGalleryRoute } from './screens/gallery/route'
 import { Home } from './screens/Home'
 import { Review } from './screens/Review'
 import { Scenes } from './screens/Scenes'
 import { SceneSetup } from './screens/SceneSetup'
 import { parseSceneRoute } from './screens/sceneRoute'
+import { Settings } from './screens/Settings'
 
 function currentPath(): string {
   return window.location.hash.slice(1) || '/'
@@ -37,11 +42,16 @@ export function App() {
   const [path, query] = route.split('?')
   const drawing = parseDrawRoute(path, query)
   const scene = parseSceneRoute(path, query)
+  const free = parseFreeRoute(path, query)
+  const gallery = parseGalleryRoute(path)
 
   if (path === '/') return <Home />
   if (path === '/browse') return <Browse />
   if (path === '/scene') return <Scenes />
   if (scene) return <SceneSetup key={scene.id} {...scene} />
+  if (free) return <Free {...free} />
+  if (gallery) return <Gallery {...gallery} />
+  if (path === '/settings') return <Settings />
   if (path === '/review') return <Review />
   // The key starts afresh when the path leads from one drawing straight to another.
   if (drawing) return <Draw key={route} {...drawing} />

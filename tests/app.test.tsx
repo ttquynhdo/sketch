@@ -41,10 +41,23 @@ test('useRoute đọc đúng đường dẫn đã có sẵn khi mở ứng dụn
 test('sang màn khác rồi quay về trang đầu', async () => {
   render(<App />)
 
-  await go('/settings')
+  await go('/chua-co')
   expect(screen.queryByRole('searchbox')).toBeNull()
   expect(screen.getByText('Về trang đầu').getAttribute('href')).toBe('#/')
 
   await go('#/')
   expect(screen.getByRole('searchbox')).toBeTruthy()
+})
+
+test('ba màn hình có đường dẫn riêng, và đều có lối về trang đầu', async () => {
+  render(<App />)
+  for (const [path, title] of [
+    ['/free', 'Vẽ tự do'],
+    ['/gallery', 'Tranh của tôi'],
+    ['/settings', 'Cài đặt'],
+  ]) {
+    await go(path)
+    expect(screen.getByRole('heading', { name: title, level: 1 })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Quay lại' }).getAttribute('href')).toBe('#/')
+  }
 })
