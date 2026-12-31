@@ -72,6 +72,17 @@ test('nét dài đúng bằng MIN_STROKE thì được nhận', () => {
   expect(s.drawn).toHaveLength(1)
 })
 
+test('nét đích ngắn: vẽ đúng thì được nhận, chạm lỡ vẫn bị bỏ qua', () => {
+  const eye = line([0.5, 0.5], [0.506, 0.5])
+  for (const level of [1, 2, 3] as const) {
+    const s = createSession([{ hint: 'mắt', strokes: [eye] }], level)
+
+    expect(submitStroke(s, trace(eye)).drawn).toHaveLength(1)
+    expect(submitStroke(s, [{ x: 0.5, y: 0.5 }])).toBe(s)
+    expect(submitStroke(s, [{ x: 0.5, y: 0.5 }, { x: 0.502, y: 0.5 }])).toBe(s)
+  }
+})
+
 test('mỗi nét được chấm so với nét đích và ghi đúng chỗ, bề rộng mặc định 1', () => {
   let s = submitStroke(createSession(steps, 1), trace(top))
   s = submitStroke(s, shifted(bottom, 0.035), 3)

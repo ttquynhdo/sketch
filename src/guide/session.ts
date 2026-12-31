@@ -5,7 +5,10 @@ import { grade, strokeDeviation, type Grade } from '../scoring/score'
 
 /** 1 to 3 guide each stroke; 4 is drawing on one's own. */
 export type Level = 1 | 2 | 3 | 4
-/** At the guided levels, shorter strokes are taken for accidental touches and ignored. */
+/**
+ * At the guided levels, shorter strokes are taken for accidental touches and ignored. When the
+ * target itself is short, the limit is half its length instead.
+ */
 export const MIN_STROKE = 0.01
 
 /** A stroke drawn on one's own has `stepIndex` and `strokeIndex` -1 and no grade. */
@@ -78,7 +81,8 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   }
 
   const target = currentTarget(s)
-  if (!target || pathLength(pts) < MIN_STROKE) return s
+  if (!target) return s
+  if (pathLength(pts) < Math.min(MIN_STROKE, pathLength(target.pts) / 2)) return s
 
   const drawn: DrawnStroke = {
     pts,
