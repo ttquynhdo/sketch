@@ -1,5 +1,6 @@
 import { drawingAspect, fitDrawing } from './fit'
 import { drawUserStroke, type Ink } from './render'
+import { releaseCanvas } from './surface'
 
 // Pixels.
 const LONG_SIDE = 2000
@@ -17,5 +18,10 @@ export function drawingPng(strokes: Ink[]): Promise<Blob | null> {
   ctx.fillRect(0, 0, canvas.width, canvas.height)
   const r = fitDrawing(strokes, canvas.width, canvas.height)
   for (const { pts, width } of strokes) drawUserStroke(ctx, r, pts, width)
-  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+  return new Promise((resolve) =>
+    canvas.toBlob((blob) => {
+      releaseCanvas(canvas)
+      resolve(blob)
+    }, 'image/png'),
+  )
 }

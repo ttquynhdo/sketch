@@ -4,11 +4,13 @@ type Canvas = { width: number; height: number }
 let filled: { style: string; box: number[]; canvas: Canvas; before: number }[]
 let points: { x: number; y: number }[]
 let made: { canvas: Canvas; type?: string }[]
+let sources: HTMLCanvasElement[]
 
 beforeEach(() => {
   filled = []
   points = []
   made = []
+  sources = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
     const at = (x: number, y: number) => void points.push({ x, y })
     return {
@@ -25,6 +27,7 @@ beforeEach(() => {
     }
   } as never)
   vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, done, type) {
+    sources.push(this)
     made.push({ canvas: { width: this.width, height: this.height }, type })
     done(new Blob(['x'], { type }))
   })
@@ -55,4 +58,15 @@ test('nét ngoài khung vẽ nằm trọn trong ảnh, cạnh dài vẫn là 200
     expect(y).toBeGreaterThan(0)
     expect(y).toBeLessThan(height)
   }
+})
+
+test.each(['được', 'không được'])('tạo ảnh %s thì cũng trả lại bộ nhớ của canvas', async (how) => {
+  if (how === 'không được') {
+    vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation(function (this: HTMLCanvasElement, done) {
+      sources.push(this)
+      done(null)
+    })
+  }
+  await drawingPng([stroke([0.2, 0.2], [0.8, 0.8])])
+  expect(sources.map(({ width, height }) => [width, height])).toEqual([[0, 0]])
 })

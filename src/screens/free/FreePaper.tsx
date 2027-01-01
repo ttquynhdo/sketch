@@ -65,7 +65,10 @@ export function FreePaper(props: Props) {
         if (tip) drawEraser(ctx, r, tip, ERASER_RADIUS)
       },
     })
-    return () => surface.current?.destroy()
+    return () => {
+      surface.current?.destroy()
+      ink.release()
+    }
   }, [])
 
   useLayoutEffect(() => surface.current?.redraw(), [props.strokes])

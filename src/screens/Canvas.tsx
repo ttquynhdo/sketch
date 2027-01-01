@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
+import { releaseCanvas } from '../drawing/surface'
 
 /** Draws on a cleared canvas of `w` by `h` device pixels. `density` is device pixels per CSS pixel. */
 export type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number, density: number) => void
@@ -26,7 +27,10 @@ export function Canvas({ paint }: { paint: Painter }) {
     draw()
     const observer = new ResizeObserver(draw)
     observer.observe(canvas)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      releaseCanvas(canvas)
+    }
   }, [paint])
 
   // The name next to it says what it shows.

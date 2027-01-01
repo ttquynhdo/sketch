@@ -192,6 +192,20 @@ describe('createInk', () => {
     expect(drawn()).toBe(1)
   })
 
+  test('release trả lại bộ nhớ của lớp giữ nét; dùng lại thì vẽ lại hết', () => {
+    const { page, drawn } = setup()
+    const create = vi.spyOn(document, 'createElement')
+    const ink = createInk()
+    const layer = create.mock.results[0].value as HTMLCanvasElement
+    ink(page, r, [a, b])
+    expect([layer.width, layer.height]).toEqual([800, 600])
+    drawn()
+    ink.release()
+    expect([layer.width, layer.height]).toEqual([0, 0])
+    ink(page, r, [a, b])
+    expect(drawn()).toBe(2)
+  })
+
   test('nét dựng nhạt hơn nhờ alpha, nét khác vẫn đậm', () => {
     const { page, alphas } = setup()
     createInk()(page, r, [a, c, b])

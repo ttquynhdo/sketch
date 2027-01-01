@@ -410,6 +410,23 @@ describe('createSurface', () => {
     expect(options).toMatchObject({ passive: false })
   })
 
+  test('destroy trả lại bộ nhớ của canvas, không vẽ lên đó nữa, và dùng lại canvas đó được', async () => {
+    await start()
+    const late = resized
+    surface!.redraw()
+    painted.length = 0
+    surface!.destroy()
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    late()
+    surface!.refit()
+    runFrames()
+    expect(painted).toHaveLength(0)
+    expect([canvas.width, canvas.height]).toEqual([0, 0])
+    await start()
+    expect([canvas.width, canvas.height]).toEqual([1600, 1200])
+    expect(painted).toHaveLength(1)
+  })
+
   test('sau destroy thì không vẽ, không báo gì nữa', async () => {
     await start()
     painted.length = 0

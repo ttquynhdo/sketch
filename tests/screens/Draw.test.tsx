@@ -10,10 +10,15 @@ import type { DrawTarget } from '../../src/screens/draw/route'
 /** What the latest frame put on the page. */
 type Frame = { ink: { pts: Pt[]; alpha?: number }[]; dashed: Stroke[]; dots: Pt[][]; ghosts: Stroke[] }
 let frame: Frame
+/** How many kept pictures of the ink have been let go. */
+let released = 0
 
 vi.mock('../../src/drawing/render', () => ({
   CONSTRUCTION_ALPHA: 0.35,
-  createInk: () => (_ctx: unknown, _r: unknown, ink: Frame['ink']) => void (frame.ink = ink),
+  createInk: () =>
+    Object.assign((_ctx: unknown, _r: unknown, ink: Frame['ink']) => void (frame.ink = ink), {
+      release: () => void released++,
+    }),
   drawUserStroke: () => {},
   drawDashed: (_ctx: unknown, _r: unknown, s: Stroke) => void frame.dashed.push(s),
   drawDots: (_ctx: unknown, _r: unknown, dots: Pt[]) => void frame.dots.push(dots),
@@ -145,6 +150,16 @@ test('hiện tên hai tiếng, bước, và gợi ý của bước đầu', asyn
 test('dùng được ngay, không chờ kho lưu trữ', () => {
   render(<Draw kind="object" id="vase" />)
   expect(screen.getByText('Bước 1/9')).toBeTruthy()
+})
+
+test('rời trang thì trả lại bộ nhớ của trang và của lớp giữ nét', async () => {
+  const view = await open()
+  const canvas = paper()
+  expect(canvas.width).toBeGreaterThan(0)
+  released = 0
+  view.unmount()
+  expect([canvas.width, canvas.height]).toEqual([0, 0])
+  expect(released).toBe(1)
 })
 
 test('câu "vì sao" ẩn cho đến khi bấm', async () => {

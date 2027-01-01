@@ -12,7 +12,7 @@
  */
 import type { Pt, Step, Stroke } from '../content/types'
 import { pathLength, samplePath } from '../geometry/path'
-import { stageRect, toCanvas, type StageRect } from './surface'
+import { releaseCanvas, stageRect, toCanvas, type StageRect } from './surface'
 
 export const REFERENCE_HEIGHT = 600
 // Points per stage unit when a curve is turned into short straight pieces.
@@ -149,6 +149,11 @@ export const CONSTRUCTION_ALPHA = 0.35
 /** A finished stroke. `alpha` below 1 makes it lighter, as for construction strokes. */
 export type Ink = { pts: Pt[]; width: number; alpha?: number }
 
+export type InkLayer = {
+  (ctx: CanvasRenderingContext2D, r: StageRect, strokes: Ink[]): void
+  release(): void
+}
+
 /**
  * Draws finished strokes from a kept picture of them. Turning a hundred strokes into pixels takes far
  * longer than a frame, so while the pen moves they are only copied; a new stroke is added to the
@@ -157,8 +162,9 @@ export type Ink = { pts: Pt[]; width: number; alpha?: number }
  * Use one per canvas, in `paint`, and draw the live stroke and the guides directly. A picture with
  * many strokes that stays on screen, such as a thumbnail, belongs on a canvas of its own.
  * Strokes are recognised by their `pts` array, which must not be changed in place.
+ * Call `release` when the canvas is gone, to give back the memory of the picture.
  */
-export function createInk(): (ctx: CanvasRenderingContext2D, r: StageRect, strokes: Ink[]) => void {
+export function createInk(): InkLayer {
   const layer = document.createElement('canvas')
   const kept = layer.getContext('2d')
   let drawn: Ink[] = []
@@ -173,7 +179,7 @@ export function createInk(): (ctx: CanvasRenderingContext2D, r: StageRect, strok
   const same = (a: Ink, b: Ink | undefined) =>
     a.pts === b?.pts && a.width === b.width && a.alpha === b.alpha
 
-  return (ctx, r, strokes) => {
+  const paint = (ctx: CanvasRenderingContext2D, r: StageRect, strokes: Ink[]) => {
     if (!kept) return strokes.forEach((s) => draw(ctx, r, s))
 
     const { width, height } = ctx.canvas
@@ -191,6 +197,11 @@ export function createInk(): (ctx: CanvasRenderingContext2D, r: StageRect, strok
     drawn = [...strokes]
     ctx.drawImage(layer, 0, 0)
   }
+  const release = () => {
+    releaseCanvas(layer)
+    drawn = []
+  }
+  return Object.assign(paint, { release })
 }
 
 /** Level 1: a dashed line to trace. */

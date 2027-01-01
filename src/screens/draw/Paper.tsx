@@ -129,7 +129,10 @@ export function Paper(props: Props) {
         faded(ctx, light ? CONSTRUCTION_ALPHA : 1, () => drawUserStroke(ctx, r, live, liveWidth))
       },
     })
-    return () => surface.current?.destroy()
+    return () => {
+      surface.current?.destroy()
+      ink.release()
+    }
   }, [])
 
   useLayoutEffect(() => {

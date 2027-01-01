@@ -8,13 +8,18 @@ import type { Ink } from '../../src/drawing/render'
 
 /** What the latest frame put on the page, and where on it the stage lay. */
 let frame: { ink: Ink[]; live: Pt[][]; faded: Ink[]; eraser: Pt[]; at: StageRect[] }
+/** How many kept pictures of the ink have been let go. */
+let released = 0
 const emptyFrame = () => ({ ink: [], live: [], faded: [], eraser: [], at: [] })
 
 vi.mock('../../src/drawing/render', async (original) => ({
   ...(await original<object>()),
-  createInk: () => (_ctx: unknown, r: StageRect, ink: Ink[]) => {
-    frame.ink = ink
-    frame.at.push(r)
+  createInk: () => {
+    const ink = (_ctx: unknown, r: StageRect, ink: Ink[]) => {
+      frame.ink = ink
+      frame.at.push(r)
+    }
+    return Object.assign(ink, { release: () => void released++ })
   },
   drawUserStroke: (_ctx: unknown, r: StageRect, pts: Pt[]) => {
     frame.live.push(pts)
@@ -131,6 +136,20 @@ test('mỗi nét được cất ngay; mở lại app giữa chừng thì Vẽ ti
   expect(heights(frame.ink)).toEqual([0.3])
   await draw(line(0.8))
   expect(await db.listInProgress()).toHaveLength(1)
+})
+
+test('rời trang thì trả lại bộ nhớ của trang và của lớp giữ nét; mở lại vẽ được', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const canvas = document.querySelector('canvas')!
+  expect(canvas.width).toBeGreaterThan(0)
+  released = 0
+  view.unmount()
+  expect([canvas.width, canvas.height]).toEqual([0, 0])
+  expect(released).toBe(1)
+  await open()
+  await draw(line(0.6))
+  expect(heights(frame.ink)).toEqual([0.6])
 })
 
 test('mũi tên quay lại giữ trang ở chỗ vẽ dở, không tính là xong; Vẽ tự do vẫn mở trang mới', async () => {

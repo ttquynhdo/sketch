@@ -19,6 +19,15 @@ export function toCanvas(p: Pt, r: StageRect): { x: number; y: number } {
   return { x: r.x + p.x * r.scale, y: r.y + p.y * r.scale }
 }
 
+/**
+ * Gives back the memory of a canvas that is done with. iPad Safari allows a page only so much for all of
+ * its canvases, and may otherwise hold on to it for long after the canvas is gone.
+ */
+export function releaseCanvas(canvas: HTMLCanvasElement): void {
+  canvas.width = 0
+  canvas.height = 0
+}
+
 export type Surface = {
   redraw(): void
   /** Asks `rect` again where the stage lies. A stroke under way is finished first. */
@@ -147,6 +156,7 @@ export function createSurface(
   }
 
   const resize = () => {
+    if (listeners.signal.aborted) return
     const before = place?.r
     const box = locate()
     if (hidden) return
@@ -268,6 +278,7 @@ export function createSurface(
       observer.disconnect()
       cancelAnimationFrame(frame)
       live = null
+      releaseCanvas(canvas)
     },
   }
 }
