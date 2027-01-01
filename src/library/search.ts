@@ -22,7 +22,7 @@ function rank(query: string, term: string): number {
   return NO_MATCH
 }
 
-const byVietnamese = new Intl.Collator('vi')
+const byEnglish = new Intl.Collator('en')
 
 export function search(query: string, objects: ObjectDef[]): ObjectDef[] {
   const q = normalize(query)
@@ -33,6 +33,6 @@ export function search(query: string, objects: ObjectDef[]): ObjectDef[] {
       return { object, score: Math.min(...terms.map(term => rank(q, normalize(term)))) }
     })
     .filter(({ score }) => score < NO_MATCH)
-    .sort((a, b) => a.score - b.score || byVietnamese.compare(a.object.name.vi, b.object.name.vi))
+    .sort((a, b) => a.score - b.score || byEnglish.compare(a.object.name.en, b.object.name.en))
     .map(({ object }) => object)
 }

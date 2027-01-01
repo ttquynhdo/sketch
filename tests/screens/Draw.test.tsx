@@ -143,7 +143,7 @@ test('hiện tên hai tiếng, bước, và gợi ý của bước đầu', asyn
   const { container } = await open()
   expect(container.textContent).toContain('lọ hoa · vase')
   expect(screen.getByText('Bước 1/9')).toBeTruthy()
-  expect(screen.getByText('Vẽ nhẹ một hình trứng')).toBeTruthy()
+  expect(screen.getByText('Lightly draw an egg shape')).toBeTruthy()
   expect(button('Tô theo')).toBeTruthy()
 })
 
@@ -164,7 +164,7 @@ test('rời trang thì trả lại bộ nhớ của trang và của lớp giữ 
 
 test('câu "vì sao" ẩn cho đến khi bấm', async () => {
   await open()
-  const why = /để biết lọ to chừng nào/
+  const why = /how big the vase will be/
   expect(screen.queryByText(why)).toBeNull()
   await press('Vì sao?')
   expect(screen.getByText(why)).toBeTruthy()

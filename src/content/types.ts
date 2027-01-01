@@ -6,11 +6,11 @@ export type Step = { hint: string; part?: Bi; why?: string; strokes: Stroke[] }
 export type CategoryId = 'home' | 'buildings' | 'vehicles' | 'nature' | 'living'
 
 export const CATEGORY_NAMES: Record<CategoryId, Bi> = {
-  home: { vi: 'Đồ trong nhà', en: 'home things' },
-  buildings: { vi: 'Công trình', en: 'buildings' },
-  vehicles: { vi: 'Xe cộ', en: 'vehicles' },
-  nature: { vi: 'Thiên nhiên', en: 'nature' },
-  living: { vi: 'Người và con vật', en: 'people and animals' },
+  home: { vi: 'Đồ trong nhà', en: 'Things at home' },
+  buildings: { vi: 'Công trình', en: 'Buildings and bridges' },
+  vehicles: { vi: 'Xe cộ', en: 'Vehicles' },
+  nature: { vi: 'Thiên nhiên', en: 'Nature' },
+  living: { vi: 'Người và con vật', en: 'People and animals' },
 }
 
 export type ObjectDef = {

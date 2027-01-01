@@ -4,22 +4,22 @@ import type { ObjectDef } from '../types'
 export const personStanding: ObjectDef = {
   id: 'person-standing',
   name: { vi: 'người đứng', en: 'person' },
-  aliases: ['người', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person'],
+  aliases: ['người', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person', 'people', 'girl', 'child', 'kid'],
   category: 'living',
   aspect: 0.6,
   steps: [
     {
-      hint: 'Vẽ nhẹ một đường dọc',
-      why: 'Đường dọc giữ cho người đứng thẳng.',
+      hint: 'Lightly draw a line straight down',
+      why: 'This line helps the person stand up straight.',
       strokes: [line([0.45, 0.06], [0.45, 0.98], { construction: true })],
     },
     {
-      hint: 'Đặt một vòng tròn ở phía trên đường dọc',
+      hint: 'Draw a round head near the top of the line',
       part: { vi: 'đầu', en: 'head' },
       strokes: [ellipse(0.45, 0.175, 0.192, 0.12)],
     },
     {
-      hint: 'Vuốt tóc sang hai bên, thêm một búi tròn',
+      hint: 'Draw the hair down to each side, then a round bun on top',
       part: { vi: 'tóc', en: 'hair' },
       strokes: [
         curve([[0.5, 0.059], [0.417, 0.13], [0.262, 0.155]]),
@@ -28,9 +28,9 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ chiếc áo rộng dần xuống dưới',
+      hint: 'Draw a long shirt that gets wider at the bottom',
       part: { vi: 'thân', en: 'body' },
-      why: 'Áo dài chừng một đầu rưỡi thì ra dáng một bạn nhỏ.',
+      why: 'When the shirt is about one and a half heads long, the person looks like a child.',
       strokes: [
         curve([[0.383, 0.287], [0.308, 0.33], [0.292, 0.45], [0.258, 0.61]]),
         curve([[0.517, 0.287], [0.592, 0.33], [0.608, 0.45], [0.642, 0.61]]),
@@ -38,7 +38,7 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Một tay buông, một tay giơ lên chào',
+      hint: 'Draw one arm down, and one arm up to wave hello',
       part: { vi: 'tay', en: 'arm' },
       strokes: [
         curve([[0.317, 0.32], [0.15, 0.51], [0.175, 0.56], [0.242, 0.54], [0.293, 0.44]]),
@@ -46,7 +46,7 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Mỗi chân là một ống dài',
+      hint: 'Draw two legs, like long tubes',
       part: { vi: 'chân', en: 'leg' },
       strokes: [
         poly([[0.3, 0.617], [0.308, 0.91], [0.417, 0.91], [0.45, 0.69]]),
@@ -54,7 +54,7 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ đôi giày tròn, mũi hướng ra ngoài',
+      hint: 'Draw two round shoes that point out to the sides',
       part: { vi: 'giày', en: 'shoe' },
       strokes: [
         curve([[0.308, 0.91], [0.2, 0.955], [0.233, 0.99], [0.4, 0.99], [0.417, 0.91]]),
@@ -62,7 +62,7 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ hai mắt cong cong và một nụ cười',
+      hint: 'Draw two curved eyes and a smile',
       part: { vi: 'nụ cười', en: 'smile' },
       strokes: [
         curve([[0.34, 0.2], [0.375, 0.18], [0.41, 0.2]]),

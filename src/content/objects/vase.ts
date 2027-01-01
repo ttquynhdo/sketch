@@ -4,19 +4,19 @@ import type { ObjectDef } from '../types'
 export const vase: ObjectDef = {
   id: 'vase',
   name: { vi: 'lọ hoa', en: 'vase' },
-  aliases: ['bình hoa', 'lọ cắm hoa', 'bình cắm hoa', 'bình bông', 'cái lọ', 'flower vase'],
+  aliases: ['bình hoa', 'lọ cắm hoa', 'bình cắm hoa', 'bình bông', 'cái lọ', 'flower vase', 'vase of flowers', 'flowers'],
   category: 'home',
   aspect: 0.6,
   steps: [
     {
-      hint: 'Vẽ nhẹ một hình trứng',
-      why: 'Vẽ nhẹ một hình trứng trước để biết lọ to chừng nào.',
+      hint: 'Lightly draw an egg shape',
+      why: 'The egg shape shows how big the vase will be.',
       strokes: [ellipse(0.5, 0.77, 0.283, 0.2, { construction: true })],
     },
     {
-      hint: 'Lượn hai bên hông theo hình trứng, rồi khép đáy',
+      hint: 'Draw both sides along the egg shape, then close the bottom',
       part: { vi: 'thân lọ', en: 'body' },
-      why: 'Nhìn hơi từ trên xuống, đáy tròn cũng cong nhẹ như miệng lọ.',
+      why: 'We see the vase a little from above, so the round bottom looks curved, like the rim.',
       strokes: [
         curve([[0.417, 0.57], [0.225, 0.71], [0.242, 0.86], [0.367, 0.98]]),
         curve([[0.583, 0.57], [0.775, 0.71], [0.758, 0.86], [0.633, 0.98]]),
@@ -24,7 +24,7 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Kéo hai nét ngắn lên trên, hơi loe ra',
+      hint: 'Draw two short lines up that open out at the top',
       part: { vi: 'cổ lọ', en: 'neck' },
       strokes: [
         curve([[0.417, 0.57], [0.425, 0.52], [0.367, 0.47]]),
@@ -32,27 +32,27 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Nối hai bên bằng một vòng dẹt',
+      hint: 'Join the two sides with a flat oval',
       part: { vi: 'miệng lọ', en: 'rim' },
-      why: 'Nhìn hơi từ trên xuống, miệng tròn trông thành dẹt.',
+      why: 'We see the vase a little from above, so the round rim looks flat.',
       strokes: [ellipse(0.5, 0.47, 0.133, 0.022)],
     },
     {
-      hint: 'Từ miệng lọ, thả hai cành cong lên',
+      hint: 'From the rim, draw two stems that curve up',
       part: { vi: 'cành', en: 'stem' },
-      why: 'Cành cong nhẹ trông mềm và tươi hơn cành thẳng.',
+      why: 'A gentle curve makes a stem look soft and fresh.',
       strokes: [
         curve([[0.517, 0.49], [0.517, 0.37], [0.583, 0.225]]),
         curve([[0.483, 0.49], [0.417, 0.4], [0.267, 0.33]]),
       ],
     },
     {
-      hint: 'Bắt đầu bông hoa bằng một vòng tròn nhỏ ở đầu cành',
+      hint: 'Start the flower with a small circle on top of the taller stem',
       part: { vi: 'bông hoa', en: 'flower' },
       strokes: [ellipse(0.608, 0.17, 0.077, 0.046)],
     },
     {
-      hint: 'Vẽ năm cánh tròn quanh vòng nhỏ',
+      hint: 'Draw five round petals around the small circle',
       part: { vi: 'cánh hoa', en: 'petal' },
       strokes: [
         curve([[0.592, 0.125], [0.583, 0.047], [0.684, 0.029], [0.749, 0.079], [0.665, 0.139]]),
@@ -63,7 +63,7 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Mỗi chiếc lá là hai nét cong gặp nhau',
+      hint: 'Draw two leaves, each with two curves that meet',
       part: { vi: 'lá', en: 'leaf' },
       strokes: [
         curve([[0.267, 0.33], [0.117, 0.31], [0.05, 0.2]]),
@@ -73,8 +73,8 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Thêm hai đường cong ôm quanh thân lọ',
-      why: 'Đường cong ôm theo thân làm chiếc lọ trông tròn.',
+      hint: 'Add two curves across the body of the vase',
+      why: 'Curves that go around the body make the vase look round.',
       strokes: [
         curve([[0.217, 0.73], [0.5, 0.775], [0.783, 0.73]]),
         curve([[0.218, 0.8], [0.5, 0.845], [0.782, 0.8]]),

@@ -4,24 +4,24 @@ import type { ObjectDef } from '../types'
 export const bridge: ObjectDef = {
   id: 'bridge',
   name: { vi: 'cây cầu', en: 'bridge' },
-  aliases: ['cầu', 'cái cầu', 'chiếc cầu', 'cầu đá', 'cầu vòm'],
+  aliases: ['cầu', 'cái cầu', 'chiếc cầu', 'cầu đá', 'cầu vòm', 'stone bridge', 'arch bridge'],
   category: 'buildings',
   aspect: 2.5,
   steps: [
     {
-      hint: 'Vẽ nhẹ một đường cong dài, vồng lên ở giữa',
-      why: 'Có đường này trước, mọi phần khác của cầu cứ thế bám theo.',
+      hint: 'Lightly draw a long curve, higher in the middle',
+      why: 'The other parts of the bridge will follow this curve.',
       strokes: [curve([[0.096, 0.49], [0.5, 0.33], [0.904, 0.49]], { construction: true })],
     },
     {
-      hint: 'Dựng hai cột cao ở hai đầu cầu',
+      hint: 'Draw a tall post at each end of the bridge',
       strokes: [
         poly([[0.024, 0.99], [0.024, 0.23], [0.096, 0.23], [0.096, 0.99], [0.024, 0.99]]),
         poly([[0.904, 0.99], [0.904, 0.23], [0.976, 0.23], [0.976, 0.99], [0.904, 0.99]]),
       ],
     },
     {
-      hint: 'Vẽ hai đường cong ôm hai bên nét mờ',
+      hint: 'Draw one curve above the light line and one below it',
       part: { vi: 'mặt cầu', en: 'deck' },
       strokes: [
         curve([[0.096, 0.44], [0.5, 0.28], [0.904, 0.44]]),
@@ -29,7 +29,7 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ ba vòm cong, vòm giữa rộng nhất',
+      hint: 'Draw three arches, with the widest one in the middle',
       part: { vi: 'vòm', en: 'arch' },
       strokes: [
         arc(0.204, 0.76, 0.108, 0.18, 180, 360),
@@ -38,16 +38,16 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Kéo mỗi trụ từ chân vòm xuống nước',
+      hint: 'Draw two pillars, from where the arches meet down to the water',
       part: { vi: 'trụ cầu', en: 'pillar' },
-      why: 'Trụ đứng đúng dưới chân vòm nên trông cầu rất chắc.',
+      why: 'The pillars stand right under the arches, so the bridge looks strong.',
       strokes: [
         poly([[0.312, 0.76], [0.312, 0.99], [0.36, 0.99], [0.36, 0.76]]),
         poly([[0.64, 0.76], [0.64, 0.99], [0.688, 0.99], [0.688, 0.76]]),
       ],
     },
     {
-      hint: 'Thêm tay vịn và ba cọc nhỏ',
+      hint: 'Draw a curve above the deck, then three short lines down to it',
       part: { vi: 'lan can', en: 'railing' },
       strokes: [
         curve([[0.096, 0.31], [0.5, 0.15], [0.904, 0.31]]),
@@ -57,7 +57,7 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Đặt một ngọn đèn tròn lên mỗi cột',
+      hint: 'Put a round lamp on top of each post',
       part: { vi: 'đèn', en: 'lamp' },
       strokes: [ellipse(0.06, 0.15, 0.032, 0.08), ellipse(0.94, 0.15, 0.032, 0.08)],
     },

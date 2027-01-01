@@ -4,22 +4,22 @@ import type { SceneDef } from '../types'
 // Stage units. No background line passes through a slot, so any object can go in any of them.
 export const summerSea: SceneDef = {
   id: 'summer-sea',
-  name: { vi: 'Mùa hè bên biển', en: 'summer by the sea' },
+  name: { vi: 'Mùa hè bên biển', en: 'Summer by the sea' },
   background: [
     {
-      hint: 'Kẻ một đường chân trời dài',
+      hint: 'Draw the horizon, one long line across the page',
       part: { vi: 'đường chân trời', en: 'horizon' },
-      why: 'Đường chân trời ngang tầm mắt, có nó rồi thì biết đâu là trời, đâu là biển.',
+      why: 'The horizon is as high as your eyes. It shows where the sky meets the sea.',
       strokes: [line([0, 0.42], [4 / 3, 0.42])],
     },
     {
-      hint: 'Vẽ mép nước cong nhẹ',
+      hint: 'Draw the shore with one soft curve',
       part: { vi: 'bờ biển', en: 'shore' },
-      why: 'Bờ gần mình hơn nên nằm thấp hơn trên trang.',
+      why: 'The shore is closer to us, so it is lower on the page.',
       strokes: [curve([[0, 0.535], [0.35, 0.54], [0.7, 0.6], [1, 0.635], [4 / 3, 0.615]])],
     },
     {
-      hint: 'Thêm hai nét sóng lượn, nét gần to hơn',
+      hint: 'Add two waves, and make the closer one bigger',
       part: { vi: 'sóng', en: 'wave' },
       strokes: [
         curve([[1.02, 0.475], [1.055, 0.461], [1.09, 0.475], [1.125, 0.489], [1.16, 0.475]]),

@@ -4,17 +4,17 @@ import type { ObjectDef } from '../types'
 export const palmTree: ObjectDef = {
   id: 'palm-tree',
   name: { vi: 'cây dừa', en: 'palm tree' },
-  aliases: ['dừa', 'cây cọ', 'coconut tree', 'coconut palm', 'palm'],
+  aliases: ['dừa', 'cây cọ', 'coconut tree', 'coconut palm', 'palm', 'tree'],
   category: 'nature',
   aspect: 0.7,
   steps: [
     {
-      hint: 'Vẽ nhẹ một đường cong, hơi ngả sang bên',
-      why: 'Một đường cong duy nhất đã cho cây dáng ngả theo gió.',
+      hint: 'Lightly draw a curve that leans a little to one side',
+      why: 'One curve is enough to show a tree leaning in the wind.',
       strokes: [curve([[0.343, 0.95], [0.386, 0.65], [0.543, 0.31]], { construction: true })],
     },
     {
-      hint: 'Vẽ hai nét ôm hai bên đường cong, trên nhỏ dưới to',
+      hint: 'Draw a line on each side of the curve, closer together at the top',
       part: { vi: 'thân cây', en: 'trunk' },
       strokes: [
         curve([[0.243, 0.95], [0.329, 0.65], [0.534, 0.31]]),
@@ -22,16 +22,16 @@ export const palmTree: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ hai tàu lá rủ, mỗi tàu đi ra rồi vòng về ngọn',
+      hint: 'Draw two hanging leaves that start and end at the top of the trunk',
       part: { vi: 'lá', en: 'leaf' },
-      why: 'Lá nào cũng tỏa ra từ cùng một ngọn cây.',
+      why: 'All the leaves grow from the same place, the top of the trunk.',
       strokes: [
         curve([[0.557, 0.3], [0.243, 0.245], [0.057, 0.45], [0.286, 0.325], [0.557, 0.3]]),
         curve([[0.557, 0.3], [0.836, 0.26], [0.943, 0.48], [0.771, 0.34], [0.557, 0.3]]),
       ],
     },
     {
-      hint: 'Thêm ba tàu lá vươn lên, cũng vòng về ngọn',
+      hint: 'Add three leaves that reach up, then come back to the top of the trunk',
       part: { vi: 'lá', en: 'leaf' },
       strokes: [
         curve([[0.557, 0.3], [0.329, 0.11], [0.057, 0.17], [0.3, 0.18], [0.557, 0.3]]),
@@ -40,20 +40,20 @@ export const palmTree: ObjectDef = {
       ],
     },
     {
-      hint: 'Treo hai quả tròn ngay dưới ngọn',
+      hint: 'Add two round coconuts just under the leaves',
       part: { vi: 'quả dừa', en: 'coconut' },
       strokes: [ellipse(0.416, 0.36, 0.069, 0.048), ellipse(0.626, 0.37, 0.069, 0.048)],
     },
     {
-      hint: 'Thêm hai nét cong ngang thân',
-      why: 'Hai nét cong này cho thấy thân cây tròn.',
+      hint: 'Add two short curves across the trunk',
+      why: 'These curves make the trunk look round.',
       strokes: [
         curve([[0.329, 0.65], [0.393, 0.675], [0.457, 0.66]]),
         curve([[0.277, 0.79], [0.357, 0.82], [0.437, 0.8]]),
       ],
     },
     {
-      hint: 'Vẽ một ụ cát thấp dưới gốc',
+      hint: 'Draw a low hill of sand under the tree',
       part: { vi: 'cát', en: 'sand' },
       strokes: [curve([[0.029, 0.99], [0.343, 0.948], [0.714, 0.99]])],
     },

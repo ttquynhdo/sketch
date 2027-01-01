@@ -66,9 +66,9 @@ test('mỗi đồ vật lấy hạng tốt nhất trong các tên và chỉ xu�
   expect(ids('cat', list)).toEqual(['b', 'a'])
 })
 
-test('cùng hạng thì theo name.vi, theo thứ tự tiếng Việt', () => {
-  const list = [obj('e', 'em', 'x cat'), obj('dd', 'đa', 'y cat'), obj('d', 'dù', 'z cat')]
-  expect(ids('cat', list)).toEqual(['d', 'dd', 'e'])
+test('cùng hạng thì theo name.en, theo thứ tự chữ cái', () => {
+  const list = [obj('z', 'a', 'z cat'), obj('y', 'c', 'Y cat'), obj('x', 'b', 'x cat')]
+  expect(ids('cat', list)).toEqual(['x', 'y', 'z'])
 })
 
 test('truy vấn nhiều từ khớp từ đầu một từ ở giữa tên', () => {

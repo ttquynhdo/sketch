@@ -1,6 +1,6 @@
 /**
  * When a target counts as drawn. Only lengths matter, never where the strokes lie. The limits are to
- * be tuned on the iPad; "Tiếp" goes on whatever they say.
+ * be tuned on the iPad; "Next" goes on whatever they say.
  */
 import type { Pt, Stroke } from '../content/types'
 import { isClosed, pathLength, strokeLength } from '../geometry/path'

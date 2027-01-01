@@ -4,17 +4,17 @@ import type { ObjectDef } from '../types'
 export const bus: ObjectDef = {
   id: 'bus',
   name: { vi: 'xe buýt', en: 'bus' },
-  aliases: ['xe bus', 'xe buyt', 'ô tô buýt', 'xe khách'],
+  aliases: ['xe bus', 'xe buyt', 'ô tô buýt', 'xe khách', 'coach', 'city bus', 'school bus'],
   category: 'vehicles',
   aspect: 2,
   steps: [
     {
-      hint: 'Vẽ nhẹ một hình chữ nhật dài',
-      why: 'Gần như chiếc xe nào cũng bắt đầu từ một chiếc hộp.',
+      hint: 'Lightly draw a long rectangle',
+      why: 'Almost any bus or car can start as a simple box.',
       strokes: [poly([[0.02, 0.05], [0.98, 0.05], [0.98, 0.84], [0.02, 0.84], [0.02, 0.05]], { construction: true })],
     },
     {
-      hint: 'Vẽ mui thẳng, bo tròn hai góc',
+      hint: 'Draw a flat roof with two round corners',
       part: { vi: 'mui xe', en: 'roof' },
       strokes: [
         curve([[0.02, 0.34], [0.035, 0.15], [0.08, 0.075], [0.18, 0.05]]),
@@ -23,7 +23,7 @@ export const bus: ObjectDef = {
       ],
     },
     {
-      hint: 'Kéo hai bên xuống, chừa hai chỗ trống cho bánh',
+      hint: 'Draw the sides and the bottom, with two gaps for the wheels',
       part: { vi: 'thân xe', en: 'body' },
       strokes: [
         poly([[0.02, 0.34], [0.02, 0.84], [0.15, 0.84]]),
@@ -32,13 +32,13 @@ export const bus: ObjectDef = {
       ],
     },
     {
-      hint: 'Đặt hai vòng tròn vào chỗ trống',
+      hint: 'Draw a round wheel in each gap',
       part: { vi: 'bánh xe', en: 'wheel' },
-      why: 'Hai bánh bằng nhau và chạm cùng một mặt đường thì xe đứng vững.',
+      why: 'Both wheels are the same size and touch the same road, so the bus looks steady.',
       strokes: [ellipse(0.23, 0.84, 0.08, 0.16), ellipse(0.67, 0.84, 0.08, 0.16)],
     },
     {
-      hint: 'Vẽ ba ô cửa sổ thẳng hàng',
+      hint: 'Draw three windows in a row',
       part: { vi: 'cửa sổ', en: 'window' },
       strokes: [
         poly([[0.07, 0.22], [0.26, 0.22], [0.26, 0.5], [0.07, 0.5], [0.07, 0.22]]),
@@ -47,7 +47,7 @@ export const bus: ObjectDef = {
       ],
     },
     {
-      hint: 'Vẽ cửa cao, thêm một nét chia đôi',
+      hint: 'Draw a tall door, then a line down the middle',
       part: { vi: 'cửa', en: 'door' },
       strokes: [
         poly([[0.78, 0.84], [0.78, 0.22], [0.9, 0.22], [0.9, 0.84]]),
@@ -55,12 +55,12 @@ export const bus: ObjectDef = {
       ],
     },
     {
-      hint: 'Thêm một ngọn đèn nhỏ ở đầu xe',
+      hint: 'Add a small headlight at the front',
       part: { vi: 'đèn pha', en: 'headlight' },
       strokes: [ellipse(0.94, 0.66, 0.02, 0.05)],
     },
     {
-      hint: 'Cho một người ngồi bên cửa sổ',
+      hint: 'Draw a passenger in the middle window: a head and shoulders',
       part: { vi: 'hành khách', en: 'passenger' },
       strokes: [
         ellipse(0.4, 0.34, 0.03, 0.065),
