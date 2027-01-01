@@ -49,7 +49,7 @@ export function App() {
   if (path === '/browse') return <Browse />
   if (path === '/scene') return <Scenes />
   if (scene) return <SceneSetup key={scene.id} {...scene} />
-  if (free) return <Free {...free} />
+  if (free) return <Free key={route} {...free} />
   if (gallery) return <Gallery {...gallery} />
   if (path === '/settings') return <Settings />
   if (path === '/review') return <Review />

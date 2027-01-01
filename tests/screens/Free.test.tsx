@@ -122,22 +122,38 @@ test('mỗi nét được cất ngay; mở lại app giữa chừng thì Vẽ ti
   expect(await db.listInProgress()).toHaveLength(1)
 })
 
-test('rời trang thì tranh vào bộ sưu tập, và lần sau mở ra trang mới', async () => {
+test('mũi tên quay lại giữ trang ở chỗ vẽ dở, không tính là xong; Vẽ tự do vẫn mở trang mới', async () => {
   const view = await open()
   await draw(line(0.3))
   const id = idInAddress()!
   view.unmount()
   await pause()
-  const [d, ...rest] = await db.listDrawings()
-  expect(rest).toEqual([])
-  expect(d).toMatchObject({ id, kind: 'free' })
-  expect(heights(d.strokes)).toEqual([0.3])
-  expect(await db.listInProgress()).toEqual([])
+  expect(await db.listDrawings()).toEqual([])
   expect(await db.listUnsaved()).toEqual([])
+  expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
 
-  await open()
+  window.location.hash = '#/free'
+  const fresh = await open()
   expect(frame.ink).toEqual([])
   expect(button('Hoàn tác').disabled).toBe(true)
+  await draw(line(0.7))
+  expect(idInAddress()).not.toBe(id)
+  fresh.unmount()
+  await open(id)
+  expect(heights(frame.ink)).toEqual([0.3])
+  expect(await db.listInProgress()).toHaveLength(2)
+  expect(await db.listDrawings()).toEqual([])
+})
+
+test('nét cuối chưa ghi được thì lúc rời trang ghi lại lần nữa', async () => {
+  const view = await open()
+  await draw(line(0.3))
+  const keep = vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+  await draw(line(0.6))
+  keep.mockRestore()
+  view.unmount()
+  await pause()
+  expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3, 0.6]])
 })
 
 test('Xong cất đúng một bức rồi sang bộ sưu tập', async () => {
@@ -156,13 +172,15 @@ test('quay lại địa chỉ của bức đã xong thì là trang mới, không
   const view = await open()
   await draw(line(0.3))
   const id = idInAddress()!
+  await press('Xong')
   view.unmount()
-  await pause()
+  window.location.hash = `#/free?d=${id}`
   const again = await open(id)
   expect(frame.ink).toEqual([])
   await draw(line(0.7))
+  expect(idInAddress()).not.toBe(id)
+  await press('Xong')
   again.unmount()
-  await pause()
   expect((await db.listDrawings()).map((d) => heights(d.strokes))).toEqual([[0.7], [0.3]])
 })
 
@@ -186,6 +204,7 @@ test('chưa cất được mà vẫn rời trang thì tranh được giữ để
   const view = await open()
   await draw(line(0.3))
   const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+  await press('Xong')
   view.unmount()
   await pause()
   expect(await unfinished.listPictures()).toHaveLength(1)
@@ -333,15 +352,6 @@ async function startAppWithCanvas() {
   await startApp()
 }
 
-test('mở trang mới khi còn bức bị ngắt giữa chừng thì bức đó vào bộ sưu tập', async () => {
-  const { unfinishedFree } = await import('../../src/screens/free/entry')
-  await db.setInProgress(unfinishedFree('old', [{ pts: line(0.3), width: 3 }]))
-  await open()
-  expect(frame.ink).toEqual([])
-  expect((await db.listDrawings()).map((d) => d.id)).toEqual(['old'])
-  expect(await db.listInProgress()).toEqual([])
-})
-
 describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ bản cũ, còn bộ sưu tập thì vẫn ghi được', () => {
   let id: string
   beforeEach(async () => {
@@ -351,8 +361,9 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
     vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
     vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
     await draw(line(0.6))
+    await press('Xong')
     view.unmount()
-    await pause()
+    window.location.hash = '#/free'
     expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3]])
   })
   const saved = async () => (await db.listDrawings()).map((d) => heights(d.strokes))
@@ -376,14 +387,6 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
     )
     await pause()
     view.unmount()
-    await pause()
-    expect(await saved()).toEqual([[0.3, 0.6]])
-  })
-
-  test('kể cả khi bức mới hơn chỉ vừa được cất, như từ một cửa sổ khác', async () => {
-    await startApp()
-    vi.spyOn(db, 'drawingVersion').mockResolvedValue(0)
-    render(<Gallery />)
     await pause()
     expect(await saved()).toEqual([[0.3, 0.6]])
   })
@@ -418,28 +421,4 @@ test('cất xong khi người vẽ đã rời trang thì không kéo họ sang b
   answer(true)
   await pause()
   expect(window.location.hash).toBe('#/')
-})
-
-test('kho chậm, bức dở thứ hai được vẽ tiếp và làm xong trong lúc dọn bức thứ nhất: bản mới còn nguyên', async () => {
-  const { finishedFree, unfinishedFree } = await import('../../src/screens/free/entry')
-  const strokes = (n: number) => Array.from({ length: n }, () => ({ pts: line(0.3), width: 3 }))
-  await db.setInProgress({ ...unfinishedFree('later', strokes(1)), touchedAt: 10 })
-  await db.setInProgress({ ...unfinishedFree('first', strokes(2)), touchedAt: 20 })
-  await startApp()
-  const entry = await import('../../src/screens/free/entry')
-  const real = db.saveDrawing
-  let go: () => void = () => {}
-  const slow = new Promise<void>((resolve) => (go = resolve))
-  vi.spyOn(db, 'saveDrawing').mockImplementation(async (d) => {
-    if (d.id === 'first') await slow
-    return real(d)
-  })
-  const putAway = entry.putAwayFree()
-  await wait(30)
-  await unfinished.saveFinished(finishedFree('later', strokes(5), 1))
-  go()
-  await putAway
-  await wait(60)
-  const sizes = Object.fromEntries((await db.listDrawings()).map((d) => [d.id, d.strokes.length]))
-  expect(sizes).toEqual({ first: 2, later: 5 })
 })

@@ -3,17 +3,14 @@ import type { Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
 import { listPictures } from '../storage/unfinished'
 import { BiText } from './BiText'
-import { putAwayFree } from './free/entry'
 import { LargePicture } from './gallery/LargePicture'
 import { LazyPicture } from './gallery/LazyPicture'
 import { galleryRoute } from './gallery/route'
 import { TopBar } from './TopBar'
 
 async function load(): Promise<Drawing[]> {
-  const [finished, cutShort] = await Promise.all([listPictures(), putAwayFree(), loadSettings()])
-  // Those may be among the finished ones already.
-  const all = new Map([...finished, ...cutShort].map((d) => [d.id, d]))
-  return [...all.values()].sort((a, b) => b.createdAt - a.createdAt)
+  const [pictures] = await Promise.all([listPictures(), loadSettings()])
+  return pictures
 }
 
 /** Every finished picture, newest first. `id` is the one to show large, over the others. */

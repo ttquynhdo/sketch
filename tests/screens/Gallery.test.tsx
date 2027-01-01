@@ -138,19 +138,10 @@ test('chưa xóa được thì nói nhẹ và tranh vẫn ở đó', async () =>
   expect(button('Xóa')).toBeTruthy()
 })
 
-test('bức chưa cất được và bức tự do bị ngắt giữa chừng cũng có mặt', async () => {
+test('bức chưa cất được cũng có mặt', async () => {
   await db.setInProgress(entry.finishedFree('waiting', strokes, 9))
-  await db.setInProgress(entry.unfinishedFree('cut', strokes))
   await open()
-  expect(cards()).toEqual(['vẽ tự do', 'vẽ tự do'])
-})
-
-test('hiện tranh ngay, không chờ bức bị ngắt giữa chừng được cất', async () => {
-  await db.saveDrawing(vase)
-  await db.setInProgress(entry.unfinishedFree('cut', strokes))
-  vi.spyOn(db, 'saveDrawing').mockReturnValue(new Promise(() => {}))
-  await open()
-  expect(cards()).toEqual(['vẽ tự do', 'lọ hoa · vase'])
+  expect(cards()).toEqual(['vẽ tự do'])
 })
 
 test('xóa xong khi người xem đã sang chỗ khác thì không kéo họ về', async () => {

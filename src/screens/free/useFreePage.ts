@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { newId } from '../../storage/newId'
-import { dropUnfinished, keepUnfinished, saveFinished } from '../../storage/unfinished'
-import { finishedFree, findFree, freeRoute, putAwayFree, unfinishedFree } from './entry'
+import { dropUnfinished, keepUnfinished, retryUnsaved, saveFinished } from '../../storage/unfinished'
+import { replaceAddress } from '../address'
+import { finishedFree, findFree, freeRoute, unfinishedFree } from './entry'
 import { blank, takeUp, type Page } from './page'
 
 /**
  * A free page that is never lost. After every change it is stored as unfinished, under an id that
- * is also put in the address, so that a page cut short can be opened again. Leaving finishes it.
+ * is also put in the address, so that it can be opened again. Only `save` finishes it.
  */
 export function useFreePage(wanted?: string) {
   const [page, setPage] = useState<Page>(blank)
@@ -22,26 +23,26 @@ export function useFreePage(wanted?: string) {
   const kept = useRef(false)
   // The entry of strokes that have moved into an older page. It goes once that one is stored.
   const absorbed = useRef<string | null>(null)
+  // The page whose picture could not be saved, and the one that could not be stored as unfinished.
+  // Leaving tries once more.
+  const failed = useRef<Page | null>(null)
+  const unwritten = useRef<Page | null>(null)
   // The page as it was last put among the finished drawings.
   const finished = useRef<Page | null>(null)
 
   useEffect(() => {
     let open = true
-    void (async () => {
-      // Its entry may still be there for a moment after its strokes have moved.
-      const early = id.current
-      const older = wanted ? await findFree(wanted) : null
-      if (!open) return
-      // Not into a page that is finished already, or being finished.
-      if (wanted && older && !finished.current) {
+    if (wanted) {
+      void findFree(wanted).then((older) => {
+        // Not into a page that is finished already, or being finished.
+        if (!open || !older || finished.current) return
         if (kept.current) absorbed.current = id.current
         id.current = wanted
         // At once, so that leaving before the next render cannot store the early strokes alone.
         live.current = takeUp(older, live.current)
         setPage((now) => takeUp(older, now))
-      }
-      await putAwayFree([id.current, early])
-    })()
+      })
+    }
     return () => {
       open = false
     }
@@ -50,7 +51,10 @@ export function useFreePage(wanted?: string) {
   // A layout effect, whose end does not wait for the next page to be on screen.
   useLayoutEffect(
     () => () => {
-      if (live.current.strokes.length > 0 && finished.current !== live.current) void finish()
+      // Finished, or about to be: nothing may bring it back as unfinished.
+      if (finished.current === live.current) return
+      if (failed.current === live.current) void retryUnsaved()
+      else if (unwritten.current === live.current) void keep(live.current)
     },
     [],
   )
@@ -65,11 +69,15 @@ export function useFreePage(wanted?: string) {
       return
     }
     kept.current = true
-    const stored = keepUnfinished(unfinishedFree(id.current, page.strokes))
-    void releaseAbsorbed(stored)
-    const address = `#${freeRoute(id.current)}`
-    if (window.location.hash !== address) window.history.replaceState(null, '', address)
+    void releaseAbsorbed(keep(page))
+    replaceAddress(freeRoute(id.current))
   }, [page])
+
+  async function keep(now: Page): Promise<boolean> {
+    const stored = await keepUnfinished(unfinishedFree(id.current, now.strokes))
+    if (!stored) unwritten.current = now
+    return stored
+  }
 
   /** Lets go of the moved strokes' own entry, once what they are now part of is stored. */
   async function releaseAbsorbed(stored: Promise<boolean>) {
@@ -98,6 +106,7 @@ export function useFreePage(wanted?: string) {
       if (!stored) {
         // It stays on the page, and leaving tries again.
         finished.current = null
+        failed.current = page
         setUnsaved(page)
         setSaving(false)
       }
