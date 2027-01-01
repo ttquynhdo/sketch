@@ -114,7 +114,7 @@ test('mỗi nét được cất ngay; mở lại app giữa chừng thì Vẽ ti
   await draw(line(0.3))
   const id = idInAddress()!
   await draw(line(0.6))
-  expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
+  expect((await db.listInProgress())!.map((p) => p.id)).toEqual([id])
 
   // Closed without the page being left: nothing of the old app may run any more.
   const saved = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
@@ -160,7 +160,7 @@ test('mũi tên quay lại giữ trang ở chỗ vẽ dở, không tính là xon
   await pause()
   expect(await db.listDrawings()).toEqual([])
   expect(await db.listUnsaved()).toEqual([])
-  expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
+  expect((await db.listInProgress())!.map((p) => p.id)).toEqual([id])
 
   window.location.hash = '#/free'
   const fresh = await open()
@@ -184,14 +184,14 @@ test('rời trang trong lúc nét cuối còn đang ghi, rồi lần ghi đó h�
   view.unmount()
   answer(false)
   await pause()
-  expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3]])
+  expect((await db.listInProgress())!.map((p) => heights(p.session.drawn))).toEqual([[0.3]])
   // The app goes to the background before it is closed.
   const stop = unfinished.retryWhenShownOrHidden()
   document.dispatchEvent(new Event('visibilitychange'))
   await pause()
   stop()
   await startApp()
-  expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3, 0.6]])
+  expect((await db.listInProgress())!.map((p) => heights(p.session.drawn))).toEqual([[0.3, 0.6]])
 })
 
 test('Xong cất đúng một bức rồi sang bộ sưu tập', async () => {
@@ -219,7 +219,7 @@ test('quay lại địa chỉ của bức đã xong thì là trang mới, không
   expect(idInAddress()).not.toBe(id)
   await press('Xong')
   again.unmount()
-  expect((await db.listDrawings()).map((d) => heights(d.strokes))).toEqual([[0.7], [0.3]])
+  expect((await db.listDrawings())!.map((d) => heights(d.strokes))).toEqual([[0.7], [0.3]])
 })
 
 test('chưa cất được thì tranh ở lại trên trang, nói nhẹ, và thử lại được', async () => {
@@ -271,7 +271,7 @@ test('chưa cất được rồi vẽ thêm thì bức cất lại có cả nét
   await draw(line(0.6))
   save.mockRestore()
   await press('Xong')
-  expect((await db.listDrawings()).map((d) => heights(d.strokes))).toEqual([[0.3, 0.6]])
+  expect((await db.listDrawings())!.map((d) => heights(d.strokes))).toEqual([[0.3, 0.6]])
 })
 
 test('tẩy bỏ nguyên nét bị chạm, không để lại mực; hoàn tác trả nét về chỗ cũ', async () => {
@@ -333,7 +333,7 @@ test('vẽ trước khi bức dở kịp mở ra thì nét mới nằm trên b�
   await open()
   await draw(line(0.3))
   const id = idInAddress()!
-  const [stored] = await db.listInProgress()
+  const [stored] = (await db.listInProgress())!
   vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
   cleanup()
   await pause()
@@ -350,7 +350,7 @@ test('vẽ trước khi bức dở kịp mở ra thì nét mới nằm trên b�
   answer([stored])
   await pause()
   expect(heights(frame.ink)).toEqual([0.3, 0.7])
-  const left = await db.listInProgress()
+  const left = (await db.listInProgress())!
   expect(left.map((p) => p.id)).toEqual([id])
   expect(heights(left[0].session.drawn)).toEqual([0.3, 0.7])
   // Nor do the early strokes turn up as a picture of their own.
@@ -373,7 +373,7 @@ test('chưa lưu được bức gộp thì nét sớm vẫn còn bản riêng, c
   expect(await db.listInProgress()).toHaveLength(2)
   keep.mockRestore()
   await draw(line(0.8))
-  const left = await db.listInProgress()
+  const left = (await db.listInProgress())!
   expect(left.map((p) => p.id)).toEqual(['old'])
   expect(heights(left[0].session.drawn)).toEqual([0.3, 0.7, 0.8])
 })
@@ -396,7 +396,7 @@ test('nét sớm chưa ghi được, rời trang ngay lúc bức dở vừa tớ
   options.debounceRendering = render
   view.unmount()
   await pause()
-  const left = await db.listInProgress()
+  const left = (await db.listInProgress())!
   expect(left.find((p) => p.id === 'old')!.session.drawn.map((d) => d.pts[0].y)).toEqual([0.3])
 })
 
@@ -424,9 +424,9 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
     await press('Xong')
     view.unmount()
     window.location.hash = '#/free'
-    expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3]])
+    expect((await db.listInProgress())!.map((p) => heights(p.session.drawn))).toEqual([[0.3]])
   })
-  const saved = async () => (await db.listDrawings()).map((d) => heights(d.strokes))
+  const saved = async () => (await db.listDrawings())!.map((d) => heights(d.strokes))
 
   test('trong cùng lần mở: trang đầu không mời vẽ tiếp, mở địa chỉ cũ cũng không thay bức đã xong', async () => {
     render(<Home />)
@@ -466,7 +466,7 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
     expect(drop).not.toHaveBeenCalled()
     version.mockRestore()
     expect(await saved()).toEqual([[0.3, 0.6]])
-    expect((await db.listInProgress()).map((p) => p.id)).toEqual([id])
+    expect((await db.listInProgress())!.map((p) => p.id)).toEqual([id])
   })
 })
 

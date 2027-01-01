@@ -13,15 +13,17 @@ import { scenesLink } from './Scenes'
 const RECENT = 4
 const UNFINISHED = 3
 
-/** What the person left here before, and whether there is anything at all in the gallery. */
+/** What the person left here before, and whether there is, or may be, anything at all in the gallery. */
 type Past = { recent: Drawing[]; unfinished: Unfinished[]; any: boolean }
 
 async function loadPast(): Promise<Past> {
-  const [drawings, leftOff] = await Promise.all([listPictures(), listLeftOff(), loadSettings()])
+  let unread = false
+  const note = () => void (unread = true)
+  const [drawings, leftOff] = await Promise.all([listPictures(note), listLeftOff(note), loadSettings()])
   return {
     recent: drawings.slice(0, RECENT),
     unfinished: leftOff.filter(canGoOn).slice(0, UNFINISHED),
-    any: drawings.length + leftOff.length > 0,
+    any: drawings.length + leftOff.length > 0 || unread,
   }
 }
 

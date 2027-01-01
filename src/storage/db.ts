@@ -67,13 +67,13 @@ function known(stamp = 0): number {
   return stamp
 }
 
-/** Newest first. */
+/** Newest first. Null when they could not be read. */
 const listUnfinished = () =>
-  unfinished.read(async (store) => {
+  unfinished.read<InProgress[] | null>(async (store) => {
     const all = await values<InProgress>(store)
     for (const p of all) known(p.touchedAt)
     return all.sort((a, b) => (b.touchedAt ?? 0) - (a.touchedAt ?? 0))
-  }, [])
+  }, null)
 
 /**
  * The value as it is now, so that what the caller changes later is not stored. A value that cannot
@@ -123,12 +123,12 @@ export const db = {
       null,
     ),
 
-  /** Newest first. */
+  /** Newest first. Null when they could not be read, which is not the same as none. */
   listDrawings: () =>
-    drawings.read(
+    drawings.read<Drawing[] | null>(
       async (store) =>
         (await values<Drawing>(store)).sort((a, b) => b.createdAt - a.createdAt),
-      [],
+      null,
     ),
 
   /**
@@ -217,15 +217,15 @@ export const db = {
       )
       .then(done),
 
-  /** The ones that are not finished, of this route when given, newest first. */
-  listInProgress: async (route?: string): Promise<InProgress[]> =>
-    (await listUnfinished()).filter(
+  /** The ones that are not finished, of this route when given, newest first. Null as above. */
+  listInProgress: async (route?: string): Promise<InProgress[] | null> =>
+    (await listUnfinished())?.filter(
       (p) => !p.session.done && (route === undefined || p.route === route),
-    ),
+    ) ?? null,
 
-  /** Finished, but the picture could not be saved yet, or not that we know of. */
-  listUnsaved: async (): Promise<InProgress[]> =>
-    (await listUnfinished()).filter((p) => p.picture !== undefined),
+  /** Finished, but the picture could not be saved yet, or not that we know of. Null as above. */
+  listUnsaved: async (): Promise<InProgress[] | null> =>
+    (await listUnfinished())?.filter((p) => p.picture !== undefined) ?? null,
 
   /** The entry with this id as stored, or null. Undefined when that could not be found out. */
   readUnfinished: (id: string) =>

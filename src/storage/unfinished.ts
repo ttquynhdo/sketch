@@ -8,6 +8,14 @@ const newest = new Map<string, InProgress | null>()
 const unwritten = new Set<string>()
 let retrying = false
 
+/** Called when something could not be read, so that the list given may lack some. */
+type Unread = () => void
+
+function orNone<T>(list: T[] | null, unread?: Unread): T[] {
+  if (!list) unread?.()
+  return list ?? []
+}
+
 /** The newest state of a stored entry, or null when it has been let go. */
 const latest = (stored: InProgress): InProgress | null =>
   newest.has(stored.id) ? newest.get(stored.id)! : stored
@@ -93,11 +101,12 @@ async function outdated(p: InProgress): Promise<boolean | null> {
 /**
  * The drawings to go on with, of this route when given. The ones with strokes come first, then the
  * ones touched last. Whoever opens or offers a drawing asks here, so that all pick the same one.
- * A stored one that cannot be compared with its finished picture is left out, and left as it is.
+ * A stored one that cannot be compared with its finished picture is left out, and left as it is;
+ * that too counts as not read.
  */
-export async function listResumable(route?: string): Promise<InProgress[]> {
+export async function listResumable(route?: string, unread?: Unread): Promise<InProgress[]> {
   const stored = await Promise.all(
-    (await db.listInProgress(route)).map(async (p) => ({ p, old: await outdated(p) })),
+    orNone(await db.listInProgress(route), unread).map(async (p) => ({ p, old: await outdated(p) })),
   )
   // From here on without waiting, so that the list is how things are now.
   const list: InProgress[] = []
@@ -106,6 +115,7 @@ export async function listResumable(route?: string): Promise<InProgress[]> {
     if (old === false) list.push(p)
     // Left behind when it could not be dropped. Going on from it would replace the newer picture.
     else if (old) dropUnfinished(p.id)
+    else unread?.()
   }
   for (const p of newest.values()) {
     if (p && !p.session.done && (route === undefined || p.route === route)) list.push(p)
@@ -115,8 +125,8 @@ export async function listResumable(route?: string): Promise<InProgress[]> {
 }
 
 /** The finished pictures that are not known to be saved, by id. */
-async function listWaiting(): Promise<Map<string, InProgress>> {
-  const waiting = new Map((await db.listUnsaved()).map((p) => [p.id, p]))
+async function listWaiting(unread?: Unread): Promise<Map<string, InProgress>> {
+  const waiting = new Map(orNone(await db.listUnsaved(), unread).map((p) => [p.id, p]))
   for (const [id, p] of newest) {
     if (p?.picture) waiting.set(id, p)
     else waiting.delete(id)
@@ -125,9 +135,9 @@ async function listWaiting(): Promise<Map<string, InProgress>> {
 }
 
 /** Every finished picture, newest first, also those still waiting to be saved. */
-export async function listPictures(): Promise<Drawing[]> {
-  const [stored, waiting] = await Promise.all([db.listDrawings(), listWaiting()])
-  const all = new Map(stored.map((d) => [d.id, d]))
+export async function listPictures(unread?: Unread): Promise<Drawing[]> {
+  const [stored, waiting] = await Promise.all([db.listDrawings(), listWaiting(unread)])
+  const all = new Map(orNone(stored, unread).map((d) => [d.id, d]))
   for (const [id, p] of waiting) {
     if ((all.get(id)?.updatedAt ?? 0) <= (p.touchedAt ?? 0)) all.set(id, p.picture!)
   }

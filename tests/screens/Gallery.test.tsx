@@ -53,7 +53,7 @@ const press = async (name: string) => {
   await act(async () => void fireEvent.click(button(name)))
   await pause()
 }
-const ids = async () => (await db.listDrawings()).map((d) => d.id)
+const ids = async () => (await db.listDrawings())!.map((d) => d.id)
 
 test('chưa có tranh thì mời vẽ, kèm lối về trang đầu', async () => {
   render(<Gallery />)
@@ -197,7 +197,7 @@ describe('đang vẽ dở', () => {
     await press('Xóa vẽ tự do')
     await press('Xóa tranh')
     expect(row()).toEqual(both.slice(1))
-    expect((await db.listInProgress()).map((p) => p.id)).toEqual(['u'])
+    expect((await db.listInProgress())!.map((p) => p.id)).toEqual(['u'])
   })
 
   test('bức dở của một món không còn trong thư viện: có hình, không tên, chỉ xóa được', async () => {
@@ -210,7 +210,7 @@ describe('đang vẽ dở', () => {
     expect(document.querySelectorAll('.left-off-item')).toHaveLength(3)
     await press('Xóa bức này')
     await press('Xóa tranh')
-    expect((await db.listInProgress()).map((p) => p.id).sort()).toEqual(['cut', 'u'])
+    expect((await db.listInProgress())!.map((p) => p.id).sort()).toEqual(['cut', 'u'])
   })
 
   test('trong lúc hỏi, trang phía sau không bấm được, và câu hỏi nằm ngoài trang đó', async () => {
@@ -320,5 +320,97 @@ describe('lưu ảnh', () => {
     await press('Lưu ảnh')
     expect(screen.getByRole('status').textContent).toBe('Chưa tạo được ảnh, mình thử lại nhé.')
     expect(button('Lưu ảnh').disabled).toBe(false)
+  })
+})
+
+describe('chưa đọc được kho', () => {
+  const unread = () => screen.queryByText('Chưa mở được tranh lúc này.')
+  const empty = () => screen.queryByText('Chưa có bức nào. Vẽ một cái nhé?')
+  const left = () => [...document.querySelectorAll('.left-off a')].map((a) => a.getAttribute('href'))
+
+  test('nói là chưa mở được, không nói là chưa có; Thử lại đọc lại thật và tranh hiện ra', async () => {
+    await db.saveDrawing(vase)
+    const working = indexedDB
+    vi.stubGlobal('indexedDB', undefined)
+    vi.resetModules()
+    ;({ Gallery } = await import('../../src/screens/Gallery'))
+    await open()
+    expect(unread()).toBeTruthy()
+    expect(empty()).toBeNull()
+    await press('Thử lại')
+    expect(unread()).toBeTruthy()
+
+    vi.stubGlobal('indexedDB', working)
+    await press('Thử lại')
+    expect(unread()).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull()
+    expect(cards()).toEqual(['lọ hoa · vase'])
+  })
+
+  test('đọc lại được mà không có bức nào thì mới mời vẽ', async () => {
+    const list = vi.spyOn(db, 'listDrawings').mockResolvedValue(null)
+    await open()
+    expect(empty()).toBeNull()
+    list.mockRestore()
+    await press('Thử lại')
+    expect(unread()).toBeNull()
+    expect(empty()).toBeTruthy()
+  })
+
+  test.each(['listInProgress', 'drawingVersion'] as const)('chỉ hàng đang dở không đọc được (%s) cũng nói', async (name) => {
+    await db.setInProgress(entry.unfinishedFree('cut', strokes))
+    const read = vi.spyOn(db, name as 'listInProgress').mockResolvedValue(null)
+    await open()
+    expect(unread()).toBeTruthy()
+    expect(empty()).toBeNull()
+    read.mockRestore()
+    await press('Thử lại')
+    expect(unread()).toBeNull()
+    expect(left()).toEqual(['#/free?d=cut'])
+  })
+
+  test('những bức của lần mở này vẫn hiện', async () => {
+    vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+    await unfinished.saveFinished(entry.finishedFree('w', strokes, 5))
+    await unfinished.keepUnfinished(entry.unfinishedFree('cut', strokes))
+    vi.spyOn(db, 'listDrawings').mockResolvedValue(null)
+    vi.spyOn(db, 'listUnsaved').mockResolvedValue(null)
+    vi.spyOn(db, 'listInProgress').mockResolvedValue(null)
+    await open()
+    expect(unread()).toBeTruthy()
+    expect(left()).toEqual(['#/free?d=cut'])
+    expect(document.querySelector('.cards .card')!.getAttribute('href')).toBe('#/gallery/w')
+  })
+
+  test('thử lại mà lần này hỏng chỗ khác thì những bức đã hiện không biến mất', async () => {
+    await db.saveDrawing(vase)
+    await db.setInProgress(entry.unfinishedFree('cut', strokes))
+    vi.spyOn(db, 'listInProgress').mockResolvedValueOnce(null)
+    await open()
+    expect(cards()).toEqual(['lọ hoa · vase'])
+    vi.spyOn(db, 'listDrawings').mockResolvedValueOnce(null)
+    await press('Thử lại')
+    expect(cards()).toEqual(['vẽ tự do', 'lọ hoa · vase'])
+    expect(unread()).toBeTruthy()
+  })
+
+  test('xóa một bức trong lúc đang đọc lại thì nó không hiện lại', async () => {
+    for (const d of [vase, sun]) await db.saveDrawing(d)
+    vi.spyOn(db, 'listInProgress').mockResolvedValueOnce(null)
+    const view = await open()
+    const stale = await db.listDrawings()
+    let answer: (list: Drawing[] | null) => void = () => {}
+    vi.spyOn(db, 'listDrawings').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    await press('Thử lại')
+    expect(button('Đang mở…').disabled).toBe(true)
+    view.rerender(<Gallery id="v" />)
+    await pause()
+    await press('Xóa')
+    await press('Xóa tranh')
+    view.rerender(<Gallery />)
+    answer(stale)
+    await pause()
+    expect(cards()).toEqual(['mặt trời · sun'])
+    expect(unread()).toBeNull()
   })
 })

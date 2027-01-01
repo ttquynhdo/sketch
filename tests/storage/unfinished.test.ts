@@ -29,7 +29,7 @@ const begun = (touchedAt: number): InProgress => ({ id: 'x', route, session, tou
 const waiting = (strokes: number, touchedAt: number): InProgress => ({
   id: 'x', route, session: finish(session), picture: picture(strokes), touchedAt,
 })
-const gallery = async () => (await db.listDrawings()).map((d) => d.strokes.length)
+const gallery = async () => (await db.listDrawings())!.map((d) => d.strokes.length)
 
 test('bản cũ chờ cất từ lần mở trước không ghi đè bản mới hơn, và được bỏ đi', async () => {
   await db.saveDrawing(picture(3, 20))
@@ -220,7 +220,7 @@ describe('bức chưa ghi được vào kho thì được ghi lại sau', () => 
     return { ...begun(0), session: s }
   }
   const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
-  const inStore = async () => (await db.listInProgress()).map((p) => [p.id, p.session.drawn.length])
+  const inStore = async () => (await db.listInProgress())!.map((p) => [p.id, p.session.drawn.length])
   let stop: () => void = () => {}
   afterEach(() => stop())
 
@@ -443,4 +443,40 @@ test('chưa đọc được bộ sưu tập thì chưa xóa bức nào có bản
   expect(await unfinished.deletePicture('x')).toBe(false)
   expect(await gallery()).toEqual([3])
   expect(await db.listInProgress()).toHaveLength(1)
+})
+
+describe('không đọc được thì nói là không đọc được, và vẫn đưa những gì đang biết', () => {
+  const known = (id: string): InProgress => ({ ...begun(0), id })
+  beforeEach(async () => {
+    await db.saveDrawing({ ...picture(1), id: 'stored' })
+    vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+    await unfinished.saveFinished({ ...waiting(2, 0), id: 'w', picture: { ...picture(2), id: 'w' } })
+    await unfinished.keepUnfinished(known('u'))
+  })
+
+  test.each(['listDrawings', 'listUnsaved'] as const)('các bức đã xong: %s', async (list) => {
+    const unread = vi.fn()
+    await unfinished.listPictures(unread)
+    expect(unread).not.toHaveBeenCalled()
+    vi.spyOn(db, list).mockResolvedValueOnce(null)
+    expect((await unfinished.listPictures(unread)).map((d) => d.id)).toContain('w')
+    expect(unread).toHaveBeenCalled()
+  })
+
+  test('các bức dở', async () => {
+    const unread = vi.fn()
+    expect(await unfinished.listResumable(undefined, unread)).toHaveLength(1)
+    expect(unread).not.toHaveBeenCalled()
+    vi.spyOn(db, 'listInProgress').mockResolvedValueOnce(null)
+    expect((await unfinished.listResumable(undefined, unread)).map((p) => p.id)).toEqual(['u'])
+    expect(unread).toHaveBeenCalled()
+  })
+
+  test('bức dở chưa so được với bức đã xong cũng tính là chưa đọc được', async () => {
+    await db.setInProgress({ ...begun(10), id: 'before' })
+    vi.spyOn(db, 'drawingVersion').mockResolvedValue(null)
+    const unread = vi.fn()
+    expect((await unfinished.listResumable(undefined, unread)).map((p) => p.id)).toEqual(['u'])
+    expect(unread).toHaveBeenCalled()
+  })
 })

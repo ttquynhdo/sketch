@@ -235,3 +235,13 @@ test('đã tắt tiếng Anh thì chỉ còn tên tiếng Việt', async () => {
   expect(link('lọ hoa')).toBeTruthy()
   expect(text()).not.toContain('vase')
 })
+
+test.each(['listDrawings', 'listInProgress'] as const)('chưa đọc được kho (%s) thì vẫn có lối vào bộ sưu tập', async (name) => {
+  const read = vi.spyOn(db, name).mockResolvedValue(null)
+  const view = await open()
+  expect(link('Tranh của tôi')?.getAttribute('href')).toBe('#/gallery')
+  view.unmount()
+  read.mockRestore()
+  await open()
+  expect(link('Tranh của tôi')).toBeNull()
+})

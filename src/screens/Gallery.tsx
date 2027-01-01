@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
 import { deleteUnfinished, listPictures } from '../storage/unfinished'
@@ -12,11 +12,28 @@ import { UnfinishedRow } from './gallery/UnfinishedRow'
 import { listLeftOff, type LeftOff } from './leftOff'
 import { TopBar } from './TopBar'
 
-type Shown = { pictures: Drawing[]; unfinished: LeftOff[] }
+/** `unread` when some of it could not be read, so that there may be more. */
+type Shown = { pictures: Drawing[]; unfinished: LeftOff[]; unread: boolean }
 
 async function load(): Promise<Shown> {
-  const [pictures, unfinished] = await Promise.all([listPictures(), listLeftOff(), loadSettings()])
-  return { pictures, unfinished }
+  let unread = false
+  const note = () => void (unread = true)
+  const [pictures, unfinished] = await Promise.all([listPictures(note), listLeftOff(note), loadSettings()])
+  return { pictures, unfinished, unread }
+}
+
+/** What is known after reading again. What was shown stays when this time it could not be read. */
+function renewed(now: Shown, before: Shown | null): Shown {
+  if (!now.unread || !before) return now
+  const withOld = <T extends { id: string }>(list: T[], old: T[]) => [
+    ...list,
+    ...old.filter((o) => !list.some((d) => d.id === o.id)),
+  ]
+  return {
+    pictures: withOld(now.pictures, before.pictures).sort((a, b) => b.createdAt - a.createdAt),
+    unfinished: withOld(now.unfinished, before.unfinished),
+    unread: true,
+  }
 }
 
 /** What is unfinished, and below it every finished picture, newest first. `id` is the one to show large, over the others. */
@@ -24,15 +41,33 @@ export function Gallery({ id }: { id?: string }) {
   const { english } = useSettings()
   const [shown, setShown] = useState<Shown | null>(null)
 
+  const [reading, setReading] = useState(false)
+  // The latest time of reading, or null while none is under way. Only that one counts.
+  const current = useRef<object | null>(null)
+
+  async function read() {
+    const mine = (current.current = {})
+    setReading(true)
+    const now = await load()
+    if (current.current !== mine) return
+    current.current = null
+    setShown((before) => renewed(now, before))
+    setReading(false)
+  }
+
   useEffect(() => {
-    let here = true
-    void load().then((p) => here && setShown(p))
+    void read()
     return () => {
-      here = false
+      current.current = null
     }
   }, [])
 
-  const { pictures = [], unfinished = [] } = shown ?? {}
+  /** After a deletion. What is being read may be from before it. */
+  function readAnew() {
+    if (current.current) void read()
+  }
+
+  const { pictures = [], unfinished = [], unread = false } = shown ?? {}
   const large = pictures.find((d) => d.id === id)
   // The unfinished drawing in question, whether it is being deleted, and what came of it.
   const [asking, setAsking] = useState<LeftOff | null>(null)
@@ -44,14 +79,17 @@ export function Gallery({ id }: { id?: string }) {
     const gone = await deleteUnfinished(id)
     setBusy(false)
     setAsking(null)
-    if (gone) setShown((s) => s && { ...s, unfinished: s.unfinished.filter((d) => d.id !== id) })
-    else setNote(NOT_DELETED)
+    if (!gone) return setNote(NOT_DELETED)
+    setShown((s) => s && { ...s, unfinished: s.unfinished.filter((d) => d.id !== id) })
+    readAnew()
   }
 
-  const replace = (id: string, newer?: Drawing) =>
+  function replace(id: string, newer?: Drawing) {
     setShown(
       (s) => s && { ...s, pictures: s.pictures.flatMap((d) => (d.id === id ? (newer ?? []) : d)) },
     )
+    readAnew()
+  }
 
   return (
     <>
@@ -60,7 +98,15 @@ export function Gallery({ id }: { id?: string }) {
         <TopBar back="#/">
           <h1>Tranh của tôi</h1>
         </TopBar>
-        {shown && pictures.length + unfinished.length === 0 && (
+        {unread && (
+          <div class="unread">
+            <p role="status">Chưa mở được tranh lúc này.</p>
+            <button type="button" class="tool" disabled={reading} onClick={read}>
+              {reading ? 'Đang mở…' : 'Thử lại'}
+            </button>
+          </div>
+        )}
+        {shown && !unread && pictures.length + unfinished.length === 0 && (
           <>
             <p>Chưa có bức nào. Vẽ một cái nhé?</p>
             <a class="button" href="#/">

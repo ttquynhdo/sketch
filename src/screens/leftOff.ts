@@ -48,9 +48,9 @@ function describe(p: InProgress): LeftOff | null {
   return { id, route: drawRoute({ ...target, drawing: id }), kind, refId, name, strokes }
 }
 
-/** Everything left unfinished, touched last first. */
-export const listLeftOff = async (): Promise<LeftOff[]> =>
-  (await listResumable()).flatMap((p) => describe(p) ?? [])
+/** Everything left unfinished, touched last first. `unread` is called when some may be missing. */
+export const listLeftOff = async (unread?: () => void): Promise<LeftOff[]> =>
+  (await listResumable(undefined, unread)).flatMap((p) => describe(p) ?? [])
 
 export const canGoOn = (d: LeftOff): d is Unfinished => d.route !== null
 

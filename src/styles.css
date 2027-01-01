@@ -767,6 +767,18 @@ span.name {
   max-width: 64rem;
 }
 
+/* Some of it could not be read. */
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.unread p {
+  margin: 0;
+}
+
 /* The unfinished ones, in a row above. */
 .left-off-top {
   display: flex;

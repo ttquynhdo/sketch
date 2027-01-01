@@ -118,7 +118,7 @@ async function draw(pts: Pt[]) {
 
 /** What storage holds of the drawing touched last, or null. */
 const stored = async () =>
-  (await db.listInProgress()).find((p) => p.session.drawn.length > 0) ?? null
+  (await db.listInProgress())!.find((p) => p.session.drawn.length > 0) ?? null
 
 const steps = (id = 'vase') => compose.objectGuide(content.getObject(id)!)
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
@@ -309,7 +309,7 @@ describe('buổi vẽ dở', () => {
     expect(screen.getByText('Đã giữ bức kia')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Trang mới' })).toBeNull()
     await draw(line)
-    const all = await db.listInProgress()
+    const all = (await db.listInProgress())!
     expect(all.map((p) => p.session.drawn.length)).toEqual([1, 1])
     const [fresh, old] = all
     expect(old).toMatchObject({ id: 'old', session: begun() })
@@ -327,7 +327,7 @@ describe('buổi vẽ dở', () => {
     window.location.hash = `#${route}`
     await open(scene)
     await draw(line)
-    const [first] = await db.listInProgress()
+    const [first] = (await db.listInProgress())!
     expect(window.location.hash).toBe(`#${route}&d=${first.id}`)
     cleanup()
 
@@ -336,7 +336,7 @@ describe('buổi vẽ dở', () => {
     expect(frame.ink).toEqual([])
     await draw(line)
     await draw(line)
-    expect((await db.listInProgress(route)).map((p) => p.session.drawn.length)).toEqual([2, 1])
+    expect((await db.listInProgress(route))!.map((p) => p.session.drawn.length)).toEqual([2, 1])
     cleanup()
     // Each by its own address, not just the latest.
     await open({ ...scene, drawing: first.id })
@@ -354,7 +354,7 @@ describe('buổi vẽ dở', () => {
     expect(frame.ink).toEqual([])
     await draw(line)
     expect((await stored())!.id).not.toBe(id)
-    expect((await db.listDrawings()).map((d) => d.id)).toEqual([id])
+    expect((await db.listDrawings())!.map((d) => d.id)).toEqual([id])
   })
 
   test('đang rời trang thì bức dở đến muộn không kéo địa chỉ về', async () => {
@@ -385,7 +385,7 @@ describe('buổi vẽ dở', () => {
       await draw(line)
       await pause(400)
       // Stored on its own meanwhile; the older one is untouched.
-      const [early, old, ...rest] = await db.listInProgress('/draw/object/vase')
+      const [early, old, ...rest] = (await db.listInProgress('/draw/object/vase'))!
       expect(early.session.drawn).toHaveLength(1)
       expect(old).toMatchObject({ id: 'old', session: begun() })
       expect(rest).toEqual([])
@@ -394,7 +394,7 @@ describe('buổi vẽ dở', () => {
       expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts, expect.anything()])
       expect(screen.getByText('Bước 2/9')).toBeTruthy()
       // One drawing now, and the older one.
-      const stored = await db.listInProgress('/draw/object/vase')
+      const stored = (await db.listInProgress('/draw/object/vase'))!
       expect(stored.map((p) => [p.id, p.session.drawn.length])).toEqual([['old', 2]])
 
       await press('Hoàn tác')
@@ -416,13 +416,13 @@ describe('buổi vẽ dở', () => {
       await draw(line)
       vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
       await arrive()
-      const stored = await db.listInProgress('/draw/object/vase')
+      const stored = (await db.listInProgress('/draw/object/vase'))!
       expect(stored.map((p) => p.session.drawn.length)).toEqual([1, 1])
 
       // The entry of the early stroke goes once the joined drawing has been stored after all.
       vi.mocked(db.setInProgress).mockRestore()
       await draw(steps()[1].strokes[0].pts)
-      const after = await db.listInProgress('/draw/object/vase')
+      const after = (await db.listInProgress('/draw/object/vase'))!
       expect(after.map((p) => [p.id, p.session.drawn.length])).toEqual([['old', 3]])
     })
   })
@@ -792,7 +792,7 @@ describe('vẽ xong', () => {
     expect(screen.getByText('Về trang đầu').getAttribute('href')).toBe('#/')
 
     const main = steps().flatMap((s) => s.strokes).filter((s) => !s.construction).length
-    const [saved] = await db.listDrawings()
+    const [saved] = (await db.listDrawings())!
     expect(saved).toMatchObject({ kind: 'object', refId: 'vase', name: { vi: 'lọ hoa', en: 'vase' }, level: 1 })
     expect(saved.strokes).toHaveLength(main)
     expect(await db.listAttempts()).toMatchObject([{ level: 1, total: main + 1 }])
@@ -814,7 +814,7 @@ describe('vẽ xong', () => {
     await open({ level: 4 })
     await press('Xong')
     await pause(450)
-    const saved = await db.listDrawings()
+    const saved = (await db.listDrawings())!
     expect(saved).toHaveLength(1)
     expect(saved[0].strokes).toHaveLength(2)
   })
@@ -873,7 +873,7 @@ describe('vẽ xong', () => {
       await pause(450)
     }
     const other: Pt[] = [{ x: 0.2, y: 0.2 }, { x: 0.4, y: 0.7 }, { x: 0.6, y: 0.1 }]
-    const lengths = async () => (await db.listDrawings()).map((d) => d.strokes[0].pts.length).sort()
+    const lengths = async () => (await db.listDrawings())!.map((d) => d.strokes[0].pts.length).sort()
     const never = new Promise<boolean>(() => {})
 
     describe.each([
@@ -939,7 +939,7 @@ describe('vẽ xong', () => {
       expect(frame.ink).toEqual([])
       await draw(other)
       await act(() => unfinished.retryUnsaved())
-      expect((await db.listDrawings()).map((d) => d.strokes.length)).toEqual([3])
+      expect((await db.listDrawings())!.map((d) => d.strokes.length)).toEqual([3])
     })
 
     test('trong kho chưa có gì mới, vẫn vẽ tiếp từ những nét mới nhất', async () => {
@@ -965,7 +965,7 @@ describe('vẽ xong', () => {
       await press('Xong')
       await pause(450)
       await unfinished.retryUnsaved()
-      expect((await db.listDrawings()).map((d) => d.strokes.length)).toEqual([2])
+      expect((await db.listDrawings())!.map((d) => d.strokes.length)).toEqual([2])
     })
   })
 

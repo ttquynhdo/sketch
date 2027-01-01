@@ -41,7 +41,7 @@ describe('drawings', () => {
     await db.saveDrawing({ ...sample, id: 'b', createdAt: 200 })
     await db.saveDrawing(sample)
     await db.saveDrawing({ ...sample, id: 'c', createdAt: 300 })
-    expect((await db.listDrawings()).map((d) => d.id)).toEqual(['c', 'b', 'a'])
+    expect((await db.listDrawings())!.map((d) => d.id)).toEqual(['c', 'b', 'a'])
   })
 
   test('come back as they were saved, after a reload', async () => {
@@ -62,7 +62,7 @@ describe('drawings', () => {
 
   test('saved at the same moment are all kept', async () => {
     await Promise.all([db.saveDrawing(sample), db.saveDrawing({ ...sample, id: 'b' })])
-    expect((await db.listDrawings()).map((d) => d.id).sort()).toEqual(['a', 'b'])
+    expect((await db.listDrawings())!.map((d) => d.id).sort()).toEqual(['a', 'b'])
   })
 
   test('have a version, 0 when there is none', async () => {
@@ -75,7 +75,7 @@ describe('drawings', () => {
     await db.saveDrawing(sample)
     await db.saveDrawing({ ...sample, id: 'b' })
     await db.deleteDrawing('a')
-    expect((await db.listDrawings()).map((d) => d.id)).toEqual(['b'])
+    expect((await db.listDrawings())!.map((d) => d.id)).toEqual(['b'])
   })
 })
 
@@ -193,24 +193,24 @@ describe('unfinished drawings', () => {
 
   test('each has its own entry; the one touched last comes first', async () => {
     await Promise.all([db.setInProgress(entry('a')), db.setInProgress(entry('b'))])
-    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b', 'a'])
+    expect(ids((await db.listInProgress('/draw/object/cup'))!)).toEqual(['b', 'a'])
     await db.setInProgress(entry('a'))
-    expect((await db.listInProgress())[0]?.id).toBe('a')
+    expect((await db.listInProgress())![0]?.id).toBe('a')
     await db.dropInProgress('a')
-    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['b'])
+    expect(ids((await db.listInProgress('/draw/object/cup'))!)).toEqual(['b'])
   })
 
   test('are listed by route', async () => {
     await db.setInProgress(entry('a'))
     await db.setInProgress(entry('b', { route: '/draw/object/cup?l=2' }))
-    expect(ids(await db.listInProgress('/draw/object/cup'))).toEqual(['a'])
+    expect(ids((await db.listInProgress('/draw/object/cup'))!)).toEqual(['a'])
   })
 
   test('one that is finished is not listed as unfinished', async () => {
     await db.setInProgress(entry('a'))
     await db.setInProgress(entry('b', { session: finish(session), picture: sample }))
-    expect(ids(await db.listInProgress())).toEqual(['a'])
-    expect(ids(await db.listUnsaved())).toEqual(['b'])
+    expect(ids((await db.listInProgress())!)).toEqual(['a'])
+    expect(ids((await db.listUnsaved())!)).toEqual(['b'])
   })
 
   test('the single value of an earlier version does no harm', async () => {
@@ -222,11 +222,13 @@ describe('unfinished drawings', () => {
 
 /** Every read gives its default, and every write settles without an error. */
 async function expectHarmless() {
-  expect(await db.listDrawings()).toEqual([])
+  // Not empty lists, which say that there is none.
+  expect(await db.listDrawings()).toBeNull()
+  expect(await db.listUnsaved()).toBeNull()
   expect(await db.listAttempts()).toEqual([])
   expect(await db.getWishlist()).toEqual([])
   expect(await db.readSettings()).toBeNull()
-  expect(await db.listInProgress()).toEqual([])
+  expect(await db.listInProgress()).toBeNull()
   await expect(db.saveDrawing(sample)).resolves.toBe(false)
   await expect(db.deleteDrawing('a')).resolves.toBe(false)
   // Not 0, which says that there is none.
@@ -350,7 +352,7 @@ describe('when a connection that has worked is lost', () => {
     lose()
     await db.saveDrawing({ ...sample, id: 'b' })
     await db.addAttempt(attempt(2))
-    expect((await db.listDrawings()).map((d) => d.id).sort()).toEqual(['a', 'b'])
+    expect((await db.listDrawings())!.map((d) => d.id).sort()).toEqual(['a', 'b'])
     expect(await db.listAttempts()).toEqual([attempt(1), attempt(2)])
   })
 
@@ -432,7 +434,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     await saved
     expect(await db.listAttempts()).toEqual([attempt(1)])
     expect((await db.readSettings())?.english).toBe(false)
-    expect((await db.listInProgress())[0]?.route).toBe('#/draw/cup')
+    expect((await db.listInProgress())![0]?.route).toBe('#/draw/cup')
   })
 
   test('and data that cannot be copied does not throw', async () => {
@@ -557,7 +559,7 @@ describe('a database that does not answer', () => {
       db.getWishlist(),
       db.listInProgress(),
     ])
-    expect(await after(8000, reads)).toEqual([[], [], null, [], []])
+    expect(await after(8000, reads)).toEqual([null, [], null, [], null])
   })
 
   test('a read is not held up by a long line of stuck writes', async () => {
@@ -576,7 +578,7 @@ describe('a database that does not answer', () => {
     expect(await after(4000, db.listDrawings())).toEqual([sample])
     lost = new Set(used)
     expect(await after(4000, db.saveDrawing({ ...sample, id: 'b' }))).toBe(true)
-    expect((await db.listDrawings()).length).toBe(2)
+    expect((await db.listDrawings())!.length).toBe(2)
   })
 
   test('a stuck write does not hold up drawings', async () => {
