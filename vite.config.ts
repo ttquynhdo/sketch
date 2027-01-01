@@ -17,8 +17,8 @@ export default defineConfig({
       manifest: {
         name: 'Sketch',
         short_name: 'Sketch',
-        description: 'Vẽ theo từng nét, thong thả.',
-        lang: 'vi',
+        description: 'Draw one line at a time, at your own pace.',
+        lang: 'en',
         display: 'standalone',
         orientation: 'any',
         background_color: PAPER,

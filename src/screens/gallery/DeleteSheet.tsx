@@ -10,7 +10,7 @@ type Props = { strokes: Ink[]; busy: boolean; onDelete(): void; onKeep(): void }
  */
 export const DeleteSheet = ({ strokes, ...question }: Props) => (
   <div class="ask">
-    <div class="ask-sheet" role="dialog" aria-modal="true" aria-label="Xóa bức này nhé?">
+    <div class="ask-sheet" role="dialog" aria-modal="true" aria-label="Delete this drawing?">
       <DrawingPicture strokes={strokes} />
       <DeleteQuestion {...question} />
     </div>

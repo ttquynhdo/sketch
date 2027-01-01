@@ -58,9 +58,9 @@ export function App() {
 
   return (
     <main class="screen">
-      <p>Chỗ này sắp có.</p>
+      <p>This page is coming soon.</p>
       <a class="button" href="#/">
-        Về trang đầu
+        Back to Home
       </a>
     </main>
   )

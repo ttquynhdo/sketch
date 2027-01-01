@@ -11,8 +11,8 @@ import { galleryRoute } from './route'
 import { saveImage } from './saveImage'
 
 /** One picture, large, with what can be done with it. */
-export function LargePicture(props: { drawing: Drawing; english: boolean; onDeleted(newer?: Drawing): void }) {
-  const { drawing, english, onDeleted } = props
+export function LargePicture(props: { drawing: Drawing; vietnamese: boolean; onDeleted(newer?: Drawing): void }) {
+  const { drawing, vietnamese, onDeleted } = props
   // Made ahead of the tap (see saveImage). Undefined while being made, null when that failed.
   const [file, setFile] = useState<File | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -21,7 +21,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
   const open = useOpen()
 
   async function makeFile(): Promise<File | null> {
-    const name = drawing.name?.vi ?? 'tranh tự do'
+    const name = drawing.name?.en ?? 'free drawing'
     try {
       const blob = await drawingPng(drawing.strokes)
       return blob && new File([blob], `${name}.png`, { type: 'image/png' })
@@ -39,7 +39,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
     else {
       const made = await makeFile()
       setFile(made)
-      setNote(made ? 'Ảnh đã sẵn sàng, bấm Lưu ảnh nhé.' : 'Chưa tạo được ảnh, mình thử lại nhé.')
+      setNote(made ? 'Your image is ready. Tap Save image.' : "The image isn't ready yet. Let's try again.")
     }
     setBusy(false)
   }
@@ -65,9 +65,9 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
       <div class="draw-top">
         <TopBar back={`#${galleryRoute()}`}>
           {drawing.name ? (
-            <Name name={drawing.name} english={english} class="title" />
+            <Name name={drawing.name} vietnamese={vietnamese} class="title" />
           ) : (
-            <span class="name title">vẽ tự do</span>
+            <span class="name title">free drawing</span>
           )}
         </TopBar>
       </div>
@@ -90,7 +90,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
                 setAsking(true)
               }}
             >
-              Xóa
+              Delete
             </button>
             {note && <span role="status">{note}</span>}
             <button
@@ -99,7 +99,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
               disabled={busy || file === undefined}
               onClick={save}
             >
-              Lưu ảnh
+              Save image
             </button>
           </>
         )}

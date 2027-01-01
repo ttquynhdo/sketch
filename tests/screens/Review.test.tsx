@@ -30,7 +30,7 @@ test.each(['#/review', '#/review?x=1'])('%s hiện mọi món theo từng bướ
   render(<App />)
 
   for (const { name } of [...allObjects, ...allScenes]) {
-    expect(screen.getByRole('heading', { name: `${name.vi} · ${name.en}` })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: `${name.en} · ${name.vi}` })).toBeTruthy()
   }
   for (const step of allObjects.flatMap((o) => o.steps)) {
     expect(screen.getAllByText(step.hint, { exact: false }).length).toBeGreaterThan(0)

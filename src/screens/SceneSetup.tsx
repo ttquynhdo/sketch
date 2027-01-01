@@ -29,9 +29,9 @@ export function SceneSetup({ id, overrides }: { id: string; overrides?: Swaps })
   if (scene) return <Setup scene={scene} initial={overrides} />
   return (
     <main class="screen">
-      <p>Cảnh này chưa có ở đây. Mình chọn cảnh khác nhé?</p>
+      <p>This scene isn't here yet. Would you like to choose another one?</p>
       <a class="button" href="#/">
-        Về trang đầu
+        Back to Home
       </a>
     </main>
   )
@@ -68,7 +68,7 @@ const realSwaps = (scene: SceneDef, swaps: Swaps): Swaps =>
   )
 
 function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
-  const { english, level } = useSettings()
+  const { vietnamese, level } = useSettings()
   /** Slot ids to object ids, only for slots that differ from the scene's own. */
   const [overrides, setOverrides] = useState(() => realSwaps(scene, initial))
   const [openId, setOpenId] = useState<string | null>(null)
@@ -90,17 +90,17 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
 
   const resume = found && (
     <ResumeCard unfinished={found} class="main">
-      <strong>Vẽ tiếp bức đang dở</strong>
+      <strong>Keep drawing this one</strong>
     </ResumeCard>
   )
 
   return (
     <main class="screen setup">
       <TopBar back={allScenes.length > 1 ? '#/scene' : '#/'}>
-        <Name name={scene.name} english={english} class="title" />
+        <Name name={scene.name} vietnamese={vietnamese} class="title" />
       </TopBar>
 
-      <div class="setup-scene" role="group" aria-label="Các món trong cảnh">
+      <div class="setup-scene" role="group" aria-label="Things in this scene">
         <ModelPicture steps={steps} />
         {scene.slots.map((slot) => {
           const object = objectIn(slot)
@@ -119,7 +119,7 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
               onClick={() => setOpenId(slot.id === openId ? null : slot.id)}
             >
               <span class="slot-name">
-                {object ? <BiText name={object.name} english={english} /> : 'Chọn món'}
+                {object ? <BiText name={object.name} vietnamese={vietnamese} /> : 'Choose something'}
               </span>
             </button>
           )
@@ -129,32 +129,32 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
       {(late || found !== undefined) && (
         <div class="setup-side">
           {!late && resume}
-          {!late && resume && <h2>Bắt đầu bức mới:</h2>}
+          {!late && resume && <h2>Start a new drawing:</h2>}
           <p class="setup-length">
-            <span>Khoảng {steps.length} bước</span>, nghỉ giữa chừng cũng được.
+            <span>About {steps.length} steps</span>. You can take a break any time.
           </p>
           <div class="setup-start">
             <a class={`button ${found ? '' : 'main'}`} href={start(Math.min(level, 3) as Level)}>
-              Vẽ theo
-              <small>từng bước một</small>
+              Step by step
+              <small>with a guide</small>
             </a>
             <a class="button" href={start(4)}>
-              Tự vẽ
-              <small>nhìn hình nhỏ ở góc</small>
+              On your own
+              <small>with a small picture</small>
             </a>
           </div>
 
           {open ? (
             <section class="setup-swap">
               <div class="setup-swap-top">
-                <h2>Đổi thành món nào?</h2>
+                <h2>What would you like here?</h2>
                 {overrides[open.id] && (
                   <button type="button" class="tool" onClick={() => put(open, open.objectId)}>
-                    Về món ban đầu
+                    Change it back
                   </button>
                 )}
               </div>
-              <div class="cards small" role="group" aria-label="Chọn món">
+              <div class="cards small" role="group" aria-label="Choose something">
                 {allObjects.map((o) => (
                   <button
                     key={o.id}
@@ -163,13 +163,13 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
                     aria-pressed={o === objectIn(open)}
                     onClick={() => put(open, o.id)}
                   >
-                    <ObjectFace object={o} english={english} />
+                    <ObjectFace object={o} vietnamese={vietnamese} />
                   </button>
                 ))}
               </div>
             </section>
           ) : (
-            <p class="setup-hint">Muốn đổi món nào thì chạm vào món đó trong hình.</p>
+            <p class="setup-hint">To change something, tap it in the picture.</p>
           )}
           {late && resume}
         </div>

@@ -10,16 +10,16 @@ import { TopBar } from './TopBar'
 
 const setup = ({ id }: SceneDef) => `#${sceneRoute({ id })}`
 
-/** Where "Vẽ một cảnh" leads: with a single scene there is nothing to choose. */
+/** Where "Draw a scene" leads: with a single scene there is nothing to choose. */
 export const scenesLink = () => (allScenes.length === 1 ? setup(allScenes[0]) : '#/scene')
 
-function SceneCard({ scene, english }: { scene: SceneDef; english: boolean }) {
+function SceneCard({ scene, vietnamese }: { scene: SceneDef; vietnamese: boolean }) {
   const steps = useMemo(() => sceneGuide(scene, {}, getObject), [scene])
   return (
     <a class="card" href={setup(scene)}>
       <ModelPicture steps={steps} />
       <span class="card-name">
-        <BiText name={scene.name} english={english} />
+        <BiText name={scene.name} vietnamese={vietnamese} />
       </span>
     </a>
   )
@@ -27,17 +27,17 @@ function SceneCard({ scene, english }: { scene: SceneDef; english: boolean }) {
 
 /** The scenes to choose from. */
 export function Scenes() {
-  const { english } = useSettings()
+  const { vietnamese } = useSettings()
   useEffect(() => void loadSettings(), [])
 
   return (
     <main class="screen">
       <TopBar back="#/">
-        <h1>Vẽ một cảnh</h1>
+        <h1>Draw a scene</h1>
       </TopBar>
       <div class="cards large">
         {allScenes.map((s) => (
-          <SceneCard key={s.id} scene={s} english={english} />
+          <SceneCard key={s.id} scene={s} vietnamese={vietnamese} />
         ))}
       </div>
     </main>

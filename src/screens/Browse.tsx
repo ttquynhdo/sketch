@@ -10,22 +10,22 @@ const CATEGORIES = Object.keys(CATEGORY_NAMES) as CategoryId[]
 
 /** Everything in the library, by group. */
 export function Browse() {
-  const { english } = useSettings()
+  const { vietnamese } = useSettings()
   useEffect(() => void loadSettings(), [])
 
   return (
     <main class="screen">
       <TopBar back="#/">
-        <h1>Xem theo nhóm</h1>
+        <h1>Things to draw, by group</h1>
       </TopBar>
       {CATEGORIES.map((c) => ({ c, objects: objectsByCategory(c) }))
         .filter(({ objects }) => objects.length > 0)
         .map(({ c, objects }) => (
           <section key={c}>
             <h2>
-              <BiText name={CATEGORY_NAMES[c]} english={english} />
+              <BiText name={CATEGORY_NAMES[c]} vietnamese={vietnamese} />
             </h2>
-            <ObjectCards objects={objects} english={english} />
+            <ObjectCards objects={objects} vietnamese={vietnamese} />
           </section>
         ))}
     </main>

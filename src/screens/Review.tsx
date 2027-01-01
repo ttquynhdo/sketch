@@ -5,12 +5,13 @@ import { drawThumbnail } from '../drawing/render'
 import { stageRect } from '../drawing/surface'
 import { STAGE_ASPECT } from '../geometry/path'
 import { objectGuide, sceneGuide } from '../scene/compose'
+import { BiText } from './BiText'
 
 const STEP_WIDTH = 240
 const FINISHED_WIDTH = 640
 const NO_SLOTS: Slot[] = []
 
-const both = (b: Bi) => `${b.vi} · ${b.en}`
+const both = (b: Bi) => <BiText name={b} vietnamese />
 
 function Picture(props: { steps: Step[]; width: number; showConstruction?: boolean; slots?: Slot[] }) {
   const { steps, width, showConstruction = false, slots = NO_SLOTS } = props
@@ -76,7 +77,7 @@ function SceneRow({ scene }: { scene: SceneDef }) {
 export function Review() {
   return (
     <main class="review">
-      <h1>Duyệt hình</h1>
+      <h1>Review drawings</h1>
       {allObjects.map((o) => (
         <ObjectRow key={o.id} object={o} />
       ))}

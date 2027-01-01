@@ -18,14 +18,15 @@ export type Drawing = {
 
 export type Settings = {
   level: Level
-  english: boolean
+  /** Whether the Vietnamese meaning is shown after an English name. */
+  vietnamese: boolean
   compareOverlay: boolean
   attemptsSinceDismiss: number
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   level: 1,
-  english: true,
+  vietnamese: true,
   compareOverlay: false,
   attemptsSinceDismiss: 3,
 }

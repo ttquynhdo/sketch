@@ -38,7 +38,7 @@ function renewed(now: Shown, before: Shown | null): Shown {
 
 /** What is unfinished, and below it every finished picture, newest first. `id` is the one to show large, over the others. */
 export function Gallery({ id }: { id?: string }) {
-  const { english } = useSettings()
+  const { vietnamese } = useSettings()
   const [shown, setShown] = useState<Shown | null>(null)
 
   const [reading, setReading] = useState(false)
@@ -96,28 +96,28 @@ export function Gallery({ id }: { id?: string }) {
       {/* Stays below the large picture, so that closing that one leads back to the same place. */}
       <main class="screen gallery" inert={large !== undefined || asking !== null}>
         <TopBar back="#/">
-          <h1>Tranh của tôi</h1>
+          <h1>My drawings</h1>
         </TopBar>
         {unread && (
           <div class="unread">
-            <p role="status">Chưa mở được tranh lúc này.</p>
+            <p role="status">We can't open all your drawings right now.</p>
             <button type="button" class="tool" disabled={reading} onClick={read}>
-              {reading ? 'Đang mở…' : 'Thử lại'}
+              {reading ? 'Opening…' : 'Try again'}
             </button>
           </div>
         )}
         {shown && !unread && pictures.length + unfinished.length === 0 && (
           <>
-            <p>Chưa có bức nào. Vẽ một cái nhé?</p>
+            <p>No drawings yet. Would you like to draw something?</p>
             <a class="button" href="#/">
-              Về trang đầu
+              Back to Home
             </a>
           </>
         )}
         {unfinished.length > 0 && (
           <UnfinishedRow
             list={unfinished}
-            english={english}
+            vietnamese={vietnamese}
             note={note}
             onDelete={(u) => {
               setNote('')
@@ -125,14 +125,14 @@ export function Gallery({ id }: { id?: string }) {
             }}
           />
         )}
-        {unfinished.length > 0 && pictures.length > 0 && <h2>Đã vẽ xong</h2>}
+        {unfinished.length > 0 && pictures.length > 0 && <h2>Finished drawings</h2>}
         {pictures.length > 0 && (
           <div class="cards">
             {pictures.map((d) => (
               <a key={d.id} class="card" href={`#${galleryRoute(d.id)}`}>
                 <LazyPicture strokes={d.strokes} />
                 <span class="card-name">
-                  {d.name ? <BiText name={d.name} english={english} /> : 'vẽ tự do'}
+                  {d.name ? <BiText name={d.name} vietnamese={vietnamese} /> : 'free drawing'}
                 </span>
               </a>
             ))}
@@ -151,7 +151,7 @@ export function Gallery({ id }: { id?: string }) {
         <LargePicture
           key={large.id}
           drawing={large}
-          english={english}
+          vietnamese={vietnamese}
           onDeleted={(newer) => replace(large.id, newer)}
         />
       )}

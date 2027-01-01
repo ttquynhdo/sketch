@@ -16,9 +16,9 @@ import { sceneRoute } from './sceneRoute'
 
 /** By the level suggested. */
 const SUGGESTIONS: Partial<Record<Level, string>> = {
-  2: 'Lần tới thử bớt nét đứt nhé?',
-  3: 'Lần tới thử xem rồi vẽ nhé?',
-  4: 'Lần tới thử tự vẽ nhé?',
+  2: 'Next time, would you like to follow the dots?',
+  3: 'Next time, would you like to watch, then draw?',
+  4: 'Next time, would you like to draw on your own?',
 }
 
 function find({ kind, id, overrides = {} }: DrawTarget): { name: Bi; steps: GuideStep[] } | null {
@@ -36,16 +36,16 @@ export function Draw(props: DrawTarget): JSX.Element {
   if (found) return <Drawing target={props} {...found} />
   return (
     <main class="screen">
-      <p>Hình này chưa có ở đây. Mình chọn hình khác nhé?</p>
+      <p>This one isn't here yet. Would you like to choose another one?</p>
       <a class="button" href="#/">
-        Về trang đầu
+        Back to Home
       </a>
     </main>
   )
 }
 
 function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps: GuideStep[] }) {
-  const { english, compareOverlay } = useSettings()
+  const { vietnamese, compareOverlay } = useSettings()
   const drawing = useDrawing(target, name, steps)
   const { session, resting, finished, shownStep, act, reveal } = drawing
   const [replay, setReplay] = useState(0)
@@ -55,28 +55,28 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
   const empty = finished && picture(session).length === 0
   const undoButton = (
     <button type="button" class="tool" disabled={session.history.length === 0} onClick={() => act(undo)}>
-      Hoàn tác
+      Undo
     </button>
   )
   // A scene is entered through its setup, where its swaps are chosen.
   const back = target.kind === 'scene' ? `#${sceneRoute({ id: target.id, overrides: target.overrides })}` : '#/'
   const home = (
     <a class="tool" href="#/">
-      Về trang đầu
+      Back to Home
     </a>
   )
 
   return (
     <main class="draw">
       <header class="draw-top" {...palm.bar}>
-        <a class="tool quiet back" href={back} aria-label="Quay lại">
+        <a class="tool quiet back" href={back} aria-label="Back">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </a>
         {!finished && (
           <>
-            <Name name={name} english={english} class="title" />
+            <Name name={name} vietnamese={vietnamese} class="title" />
             {/* A scene is begun anew from its setup. */}
             {target.kind === 'object' && drawing.older === 'here' && (
               <button
@@ -85,18 +85,18 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
                 disabled={session.drawn.length === 0}
                 onClick={drawing.leaveOlder}
               >
-                Trang mới
+                New page
               </button>
             )}
             {drawing.older === 'left' && (
               <span class="draw-step" role="status">
-                Đã giữ bức kia
+                Your other drawing is saved
               </span>
             )}
             {/* A scene has so many steps that a count would only weigh on the person. */}
             {!alone && target.kind === 'object' && (
               <span class="draw-step">
-                Bước {shownStep + 1}/{session.steps.length}
+                Step {shownStep + 1} of {session.steps.length}
               </span>
             )}
             <LevelPicker level={session.level} onPick={drawing.pickLevel} />
@@ -115,7 +115,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           onBegin={palm.onBegin}
           onStroke={(pts, width) => act((s) => submitStroke(s, pts, width), true)}
         />
-        {empty && <p class="draw-empty">Trang đang trắng. Khi nào thích thì mình vẽ nhé.</p>}
+        {empty && <p class="draw-empty">Your page is still empty. Draw whenever you like.</p>}
       </div>
 
       <footer class="draw-bottom" {...palm.bar}>
@@ -123,42 +123,42 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           <>
             <div class="guidance">
               <div class="guidance-names">
-                <Name name={name} english={english} class="title" />
+                <Name name={name} vietnamese={vietnamese} class="title" />
                 {drawing.stored && (
                   <span class="draw-stored" role="status">
-                    Đã cất vào Tranh của tôi
+                    Saved in My drawings
                   </span>
                 )}
               </div>
               {drawing.unsaved ? (
                 <div class="draw-note" role="status">
-                  <span>Chưa cất được tranh, tranh vẫn ở đây.</span>
+                  <span>Your drawing isn't saved yet, but it's still here.</span>
                   <button
                     type="button"
                     class="tool"
                     disabled={drawing.unsaved.retrying}
                     onClick={drawing.retrySave}
                   >
-                    {drawing.unsaved.retrying ? 'Đang cất…' : 'Thử cất lại'}
+                    {drawing.unsaved.retrying ? 'Saving…' : 'Try saving again'}
                   </button>
                 </div>
               ) : drawing.suggestion === 'agreed' ? (
                 <div class="draw-note" role="status">
-                  Vậy lần tới mình thử nhé.
+                  OK, let's try that next time.
                 </div>
               ) : (
                 drawing.suggestion && (
                   <div class="draw-note">
                     <span>{SUGGESTIONS[drawing.suggestion]}</span>
                     <button type="button" class="tool" onClick={() => drawing.answerSuggestion(true)}>
-                      Ừ, thử xem
+                      Yes, let's try
                     </button>
                     <button
                       type="button"
                       class="tool quiet"
                       onClick={() => drawing.answerSuggestion(false)}
                     >
-                      Để sau
+                      Maybe later
                     </button>
                   </div>
                 )
@@ -167,7 +167,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             <div class="draw-actions">
               {undoButton}
               <button type="button" class="tool" onClick={drawing.startAgain}>
-                {empty ? 'Vẽ từ đầu' : 'Vẽ thêm một bức'}
+                {empty ? 'Start again' : 'Draw another one'}
               </button>
               {home}
             </div>
@@ -176,13 +176,13 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           <>
             {alone ? (
               <div class="guidance alone">
-                <p>Nhìn hình nhỏ ở góc rồi vẽ theo ý mình.</p>
+                <p>Look at the small picture in the corner, and draw it your way.</p>
               </div>
             ) : (
               <Guidance
                 key={shownStep}
                 step={session.steps[shownStep]}
-                english={english}
+                vietnamese={vietnamese}
                 onReplay={
                   session.level === 3
                     ? () => {
@@ -201,7 +201,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
                   disabled={restartStep(session, shownStep) === session}
                   onClick={() => act((s) => restartStep(s, shownStep))}
                 >
-                  Vẽ lại bước này
+                  Start this step again
                 </button>
               )}
               {undoButton}
@@ -210,7 +210,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
                 class="tool main"
                 onClick={() => (resting ? reveal() : act(alone ? finish : skipStep))}
               >
-                {alone ? 'Xong' : 'Tiếp'}
+                {alone ? 'Done' : 'Next'}
               </button>
             </div>
           </>

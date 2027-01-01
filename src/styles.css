@@ -604,8 +604,10 @@ h2 {
   font-weight: 600;
 }
 
-.name [lang='en'] {
+/* The meaning, quieter than the word itself. */
+[lang='vi'] {
   font-weight: 400;
+  opacity: 0.8;
 }
 
 span.name {

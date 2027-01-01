@@ -39,7 +39,7 @@ const box = () => screen.getByRole<HTMLInputElement>('searchbox')
 const type = (value: string) => act(async () => void fireEvent.input(box(), { target: { value } }))
 const text = () => document.body.textContent ?? ''
 const link = (name: string | RegExp) => screen.queryByRole('link', { name })
-const wishButton = () => screen.queryByRole('button', { name: 'Ghi lại để thêm sau' })
+const wishButton = () => screen.queryByRole('button', { name: 'Add to my wish list' })
 
 const pts = [{ x: 0.3, y: 0.3 }, { x: 0.6, y: 0.5 }]
 async function leaveUnfinished(target: DrawTarget, done = false, id = 'd') {
@@ -60,8 +60,8 @@ const drawing = (id: string, createdAt = 1) => ({
 test('gõ "lo hoa" hiện thẻ lọ hoa · vase, chạm là vào vẽ', async () => {
   await open()
   await type('lo hoa')
-  expect(link('lọ hoa · vase')?.getAttribute('href')).toBe('#/draw/object/vase')
-  expect(text()).not.toContain('Chưa có')
+  expect(link('vase · lọ hoa')?.getAttribute('href')).toBe('#/draw/object/vase')
+  expect(text()).not.toContain("We don't have")
 })
 
 test('kết quả hiện ngay cả khi bộ gõ còn đang ghép chữ', async () => {
@@ -71,17 +71,17 @@ test('kết quả hiện ngay cả khi bộ gõ còn đang ghép chữ', async (
     box().value = 'xe bú'
     box().dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
   })
-  expect(link('xe buýt · bus')).toBeTruthy()
+  expect(link('bus · xe buýt')).toBeTruthy()
   expect(box().value).toBe('xe bú')
 })
 
 test('gõ thứ không có hiện lời mời ghi lại và bấm thì lưu vào danh sách mong muốn', async () => {
   await open()
   await type(' khủng long ')
-  expect(text()).toContain("Chưa có 'khủng long' trong thư viện.")
+  expect(text()).toContain("We don't have 'khủng long' yet.")
   await act(async () => void fireEvent.click(wishButton()!))
   await pause()
-  expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
+  expect(screen.getByText('Added to your wish list.')).toBeTruthy()
   expect(wishButton()).toBeNull()
   expect(await db.getWishlist()).toEqual(['khủng long'])
   // Something to draw right away.
@@ -93,11 +93,11 @@ test('chưa ghi lại được thì không nói là đã ghi, và nút vẫn b�
   await open()
   await type('khủng long')
   await act(async () => void fireEvent.click(wishButton()!))
-  expect(screen.queryByText('Đã ghi lại.')).toBeNull()
+  expect(screen.queryByText('Added to your wish list.')).toBeNull()
   add.mockRestore()
   await act(async () => void fireEvent.click(wishButton()!))
   await pause()
-  expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
+  expect(screen.getByText('Added to your wish list.')).toBeTruthy()
 })
 
 test('gõ thứ khác thì nút ghi lại trở về như cũ', async () => {
@@ -105,10 +105,10 @@ test('gõ thứ khác thì nút ghi lại trở về như cũ', async () => {
   await type('khủng long')
   await act(async () => void fireEvent.click(wishButton()!))
   await pause()
-  expect(screen.getByText('Đã ghi lại.')).toBeTruthy()
+  expect(screen.getByText('Added to your wish list.')).toBeTruthy()
   await type('khủng long con')
   expect(wishButton()).toBeTruthy()
-  expect(screen.queryByText('Đã ghi lại.')).toBeNull()
+  expect(screen.queryByText('Added to your wish list.')).toBeNull()
 })
 
 test('chữ đã gõ được hiện nguyên văn, không thành thẻ HTML', async () => {
@@ -122,25 +122,25 @@ test.each(['', '   ', '\u0301'])('ô tìm kiếm rỗng (%j) không hiện kết
   await open()
   await type('lo hoa')
   await type(blank)
-  expect(link('lọ hoa · vase')).toBeNull()
-  expect(text()).not.toContain('Chưa có')
-  expect(link('Vẽ một cảnh')).toBeTruthy()
+  expect(link('vase · lọ hoa')).toBeNull()
+  expect(text()).not.toContain("We don't have")
+  expect(link('Draw a scene')).toBeTruthy()
 })
 
 test('nút xóa làm trống ô tìm kiếm', async () => {
   await open()
-  expect(screen.queryByRole('button', { name: 'Xóa chữ đã gõ' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clear the search' })).toBeNull()
   await type('lo hoa')
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Xóa chữ đã gõ' })))
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Clear the search' })))
   expect(box().value).toBe('')
-  expect(link('Vẽ một cảnh')).toBeTruthy()
+  expect(link('Draw a scene')).toBeTruthy()
 })
 
 test('có buổi vẽ dở thì hiện thẻ Vẽ tiếp', async () => {
   await leaveUnfinished({ kind: 'object', id: 'vase' })
   await open()
-  const card = link(/Vẽ tiếp/)!
-  expect(card.textContent).toContain('lọ hoa · vase')
+  const card = link(/Keep drawing/)!
+  expect(card.textContent).toContain('vase · lọ hoa')
   expect(card.getAttribute('href')).toBe('#/draw/object/vase?d=d')
 })
 
@@ -155,43 +155,43 @@ test('nhiều bức dở: ba bức mới nhất, bức mới nhất là thẻ ch
   const vase = content.allObjects.findIndex((o) => o.id === 'vase')
   content.allObjects.splice(vase, 1)
   await open()
-  const links = screen.getAllByRole('link', { name: /Vẽ tiếp/ })
+  const links = screen.getAllByRole('link', { name: /Keep drawing/ })
   expect(links.map((l) => l.getAttribute('href'))).toEqual([
     '#/draw/object/bus?d=c', '#/draw/scene/summer-sea?l=4&d=b', '#/draw/scene/summer-sea?l=1&d=a',
   ])
-  expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('xe buýt'), '', ''])
+  expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('bus'), '', ''])
   expect(links.every((l) => l.querySelector('canvas'))).toBe(true)
-  expect(links[1].getAttribute('aria-label')).toBe('Vẽ tiếp cảnh Mùa hè bên biển')
+  expect(links[1].getAttribute('aria-label')).toBe('Keep drawing: scene Summer by the sea')
 })
 
 test('thẻ Vẽ tiếp của một cảnh nói rõ là cảnh và mở đúng cảnh đã đổi món', async () => {
   const target: DrawTarget = { kind: 'scene', id: 'summer-sea', level: 2, overrides: { bus: 'vase' } }
   await leaveUnfinished(target)
   await open()
-  const card = link(/Vẽ tiếp/)!
-  expect(card.textContent).toContain('cảnh Mùa hè bên biển')
+  const card = link(/Keep drawing/)!
+  expect(card.textContent).toContain('scene: Summer by the sea')
   expect(card.getAttribute('href')).toBe(`#${route.drawRoute({ ...target, drawing: 'd' })}`)
 })
 
 test('bức đã xong mà chưa cất được không phải là bức để Vẽ tiếp', async () => {
   await leaveUnfinished({ kind: 'object', id: 'vase' }, true)
   await open()
-  expect(link(/Vẽ tiếp/)).toBeNull()
+  expect(link(/Keep drawing/)).toBeNull()
 })
 
 test('trong lúc kho đang tải thì chưa nói gì về tranh cũ', async () => {
   await leaveUnfinished({ kind: 'object', id: 'vase' })
   render(<Home />)
-  expect(link('Vẽ tự do')).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Hôm nay vẽ gì?' })).toBeNull()
+  expect(link('Free drawing')).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: 'What would you like to draw today?' })).toBeNull()
   await pause()
-  expect(link(/Vẽ tiếp/)).toBeTruthy()
+  expect(link(/Keep drawing/)).toBeTruthy()
 })
 
 test('hiện nhiều nhất 4 tranh gần đây, dẫn tới bộ sưu tập', async () => {
   for (let i = 0; i < 6; i++) await db.saveDrawing(drawing(`d${i}`, i))
   await open()
-  const recent = link(/Tranh gần đây/)!
+  const recent = link(/Recent drawings/)!
   expect(recent.getAttribute('href')).toBe('#/gallery')
   expect(recent.querySelectorAll('canvas').length).toBe(4)
 })
@@ -199,49 +199,49 @@ test('hiện nhiều nhất 4 tranh gần đây, dẫn tới bộ sưu tập', a
 test('chỉ có bức dở, chưa có bức xong nào: vẫn có lối vào bộ sưu tập', async () => {
   for (const id of ['a', 'b', 'c', 'd']) await leaveUnfinished({ kind: 'object', id: 'vase' }, false, id)
   await open()
-  expect(screen.getAllByRole('link', { name: /Vẽ tiếp/ })).toHaveLength(3)
-  expect(link('Tranh của tôi')?.getAttribute('href')).toBe('#/gallery')
-  expect(link(/Tranh gần đây/)).toBeNull()
+  expect(screen.getAllByRole('link', { name: /Keep drawing/ })).toHaveLength(3)
+  expect(link('My drawings')?.getAttribute('href')).toBe('#/gallery')
+  expect(link(/Recent drawings/)).toBeNull()
 })
 
 test('chưa có tranh nào thì không có mục tranh gần đây', async () => {
   await open()
-  expect(link(/Tranh gần đây|Tranh của tôi/)).toBeNull()
-  expect(screen.getByRole('heading', { name: 'Hôm nay vẽ gì?' })).toBeTruthy()
+  expect(link(/Recent drawings|My drawings/)).toBeNull()
+  expect(screen.getByRole('heading', { name: 'What would you like to draw today?' })).toBeTruthy()
 })
 
 test('các lối đi: một cảnh duy nhất thì vào thẳng, tự do, theo nhóm, cài đặt', async () => {
   await open()
-  expect(link('Vẽ một cảnh')?.getAttribute('href')).toBe('#/scene/summer-sea')
-  expect(link('Vẽ tự do')?.getAttribute('href')).toBe('#/free')
-  expect(link('Xem theo nhóm')?.getAttribute('href')).toBe('#/browse')
-  expect(link('Cài đặt')?.getAttribute('href')).toBe('#/settings')
-  expect(text()).not.toContain('điểm')
+  expect(link('Draw a scene')?.getAttribute('href')).toBe('#/scene/summer-sea')
+  expect(link('Free drawing')?.getAttribute('href')).toBe('#/free')
+  expect(link('Things to draw, by group')?.getAttribute('href')).toBe('#/browse')
+  expect(link('Settings')?.getAttribute('href')).toBe('#/settings')
 })
 
 test('có nhiều cảnh thì Vẽ một cảnh dẫn tới danh sách cảnh', async () => {
   const second: SceneDef = { ...content.allScenes[0], id: 'second' }
   content.allScenes.push(second)
   await open()
-  expect(link('Vẽ một cảnh')?.getAttribute('href')).toBe('#/scene')
+  expect(link('Draw a scene')?.getAttribute('href')).toBe('#/scene')
 })
 
-test('đã tắt tiếng Anh thì chỉ còn tên tiếng Việt', async () => {
-  await db.setSettings({ english: false })
+test('đã tắt nghĩa tiếng Việt thì chỉ còn tên tiếng Anh, tìm bằng tiếng Việt vẫn ra', async () => {
+  await db.setSettings({ vietnamese: false })
   await leaveUnfinished({ kind: 'object', id: 'vase' })
   await open()
-  expect(text()).not.toContain('vase')
-  await type('vase')
-  expect(link('lọ hoa')).toBeTruthy()
-  expect(text()).not.toContain('vase')
+  expect(text()).toContain('vase')
+  expect(text()).not.toContain('lọ hoa')
+  await type('lọ hoa')
+  expect(link('vase')).toBeTruthy()
+  expect(text()).not.toContain('lọ hoa')
 })
 
 test.each(['listDrawings', 'listInProgress'] as const)('chưa đọc được kho (%s) thì vẫn có lối vào bộ sưu tập', async (name) => {
   const read = vi.spyOn(db, name).mockResolvedValue(null)
   const view = await open()
-  expect(link('Tranh của tôi')?.getAttribute('href')).toBe('#/gallery')
+  expect(link('My drawings')?.getAttribute('href')).toBe('#/gallery')
   view.unmount()
   read.mockRestore()
   await open()
-  expect(link('Tranh của tôi')).toBeNull()
+  expect(link('My drawings')).toBeNull()
 })

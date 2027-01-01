@@ -1,7 +1,9 @@
 import { allObjects, allScenes, getObject, getScene, objectsByCategory } from '../../src/content'
+import { CATEGORY_NAMES } from '../../src/content/types'
 import { validateObject, validateScene } from '../../src/content/validate'
 import { STAGE_ASPECT, samplePath } from '../../src/geometry/path'
 import { normalize, search } from '../../src/library/search'
+import { GRADING, VIETNAMESE } from '../language'
 
 test.each(allObjects)('$id hợp lệ', (o) => expect(validateObject(o)).toEqual([]))
 test.each(allScenes)('$id hợp lệ', (s) => expect(validateScene(s, (id) => !!getObject(id))).toEqual([]))
@@ -64,10 +66,24 @@ const steps = [
   ...allScenes.flatMap((s) => s.background.map((step, i) => ({ at: `${s.id} ${i + 1}`, step }))),
 ]
 
-test.each(steps)('$at: có gợi ý, nét dựng có câu vì sao, không nhắc "điểm" hay tên nút', ({ step }) => {
+test.each(steps)('$at: có gợi ý, nét dựng có câu vì sao, không nhắc tên nút', ({ step }) => {
   expect(step.hint.trim()).not.toBe('')
-  expect(`${step.hint} ${step.why ?? ''}`).not.toMatch(/điểm/i)
-  // "Vẽ lại" is the name of a button.
-  expect(step.hint).not.toMatch(/vẽ lại/i)
+  // "Start this step again" is the name of a button.
+  expect(step.hint).not.toMatch(/again/i)
   if (step.strokes.some((s) => s.construction)) expect(step.why).toBeTruthy()
+})
+
+test.each(steps)('$at: lời hướng dẫn là tiếng Anh, không chấm điểm hay ra lệnh', ({ step }) => {
+  const words = `${step.hint} ${step.why ?? ''}`
+  expect(words).not.toMatch(VIETNAMESE)
+  expect(words).not.toMatch(GRADING)
+})
+
+test('tên món, bộ phận, cảnh và nhóm có chữ tiếng Anh thật sự là tiếng Anh', () => {
+  const names = [
+    ...[...allObjects, ...allScenes].map((x) => x.name),
+    ...steps.flatMap(({ step }) => step.part ?? []),
+    ...Object.values(CATEGORY_NAMES),
+  ]
+  for (const { en } of names) expect(en).not.toMatch(VIETNAMESE)
 })

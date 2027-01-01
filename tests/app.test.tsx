@@ -20,8 +20,8 @@ async function go(path: string) {
 test('mở ứng dụng thấy hai lối vào và ô tìm kiếm', () => {
   render(<App />)
   expect(screen.getByRole('searchbox')).toBeTruthy()
-  expect(screen.getByText('Vẽ một cảnh')).toBeTruthy()
-  expect(screen.getByText('Vẽ tự do')).toBeTruthy()
+  expect(screen.getByText('Draw a scene')).toBeTruthy()
+  expect(screen.getByText('Free drawing')).toBeTruthy()
 })
 
 test('useRoute trả về đường dẫn không có dấu #, giữ nguyên phần truy vấn', async () => {
@@ -43,7 +43,7 @@ test('sang màn khác rồi quay về trang đầu', async () => {
 
   await go('/chua-co')
   expect(screen.queryByRole('searchbox')).toBeNull()
-  expect(screen.getByText('Về trang đầu').getAttribute('href')).toBe('#/')
+  expect(screen.getByText('Back to Home').getAttribute('href')).toBe('#/')
 
   await go('#/')
   expect(screen.getByRole('searchbox')).toBeTruthy()
@@ -52,12 +52,12 @@ test('sang màn khác rồi quay về trang đầu', async () => {
 test('ba màn hình có đường dẫn riêng, và đều có lối về trang đầu', async () => {
   render(<App />)
   for (const [path, title] of [
-    ['/free', 'Vẽ tự do'],
-    ['/gallery', 'Tranh của tôi'],
-    ['/settings', 'Cài đặt'],
+    ['/free', 'Free drawing'],
+    ['/gallery', 'My drawings'],
+    ['/settings', 'Settings'],
   ]) {
     await go(path)
     expect(screen.getByRole('heading', { name: title, level: 1 })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Quay lại' }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: 'Back' }).getAttribute('href')).toBe('#/')
   }
 })

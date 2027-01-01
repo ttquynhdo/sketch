@@ -107,7 +107,7 @@ describe('settings', () => {
   test('are the defaults when nothing is stored', async () => {
     expect(DEFAULT_SETTINGS).toEqual({
       level: 1,
-      english: true,
+      vietnamese: true,
       compareOverlay: false,
       attemptsSinceDismiss: 3,
     })
@@ -116,8 +116,8 @@ describe('settings', () => {
 
   test('are changed one part at a time', async () => {
     await db.setSettings({ level: 2 })
-    await db.setSettings({ english: false })
-    expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 2, english: false })
+    await db.setSettings({ vietnamese: false })
+    expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 2, vietnamese: false })
   })
 
   test('changed at the same moment do not overwrite each other', async () => {
@@ -129,6 +129,20 @@ describe('settings', () => {
     const { createStore, set } = await import('idb-keyval')
     await set('settings', { level: 4 }, createStore('sketch', 'kv'))
     expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 4 })
+  })
+
+  test('from when English could be hidden keep everything but that', async () => {
+    const { createStore, set } = await import('idb-keyval')
+    const old = { level: 3, english: false, compareOverlay: true, attemptsSinceDismiss: 1 }
+    await set('settings', old, createStore('sketch', 'kv'))
+    expect(await db.readSettings()).toMatchObject({
+      level: 3,
+      vietnamese: true,
+      compareOverlay: true,
+      attemptsSinceDismiss: 1,
+    })
+    await db.setSettings({ vietnamese: false })
+    expect(await db.readSettings()).toMatchObject({ level: 3, vietnamese: false, compareOverlay: true })
   })
 
   test('returned to a caller can be changed without changing the defaults', async () => {
@@ -425,15 +439,15 @@ describe('what is stored is what was passed at the time of the call', () => {
 
   test('for an attempt, settings and work in progress', async () => {
     const a = attempt(1)
-    const settings = { level: 2 as const, english: false }
+    const settings = { level: 2 as const, vietnamese: false }
     const progress = { id: 'a', route: '#/draw/cup', session: submitStroke(createSession([], 4), [{ x: 0, y: 0 }]) }
     const saved = Promise.all([db.addAttempt(a), db.setSettings(settings), db.setInProgress(progress)])
     a.ok = 0
-    settings.english = true
+    settings.vietnamese = true
     progress.route = '#/changed'
     await saved
     expect(await db.listAttempts()).toEqual([attempt(1)])
-    expect((await db.readSettings())?.english).toBe(false)
+    expect((await db.readSettings())?.vietnamese).toBe(false)
     expect((await db.listInProgress())![0]?.route).toBe('#/draw/cup')
   })
 

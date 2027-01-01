@@ -3,10 +3,10 @@ import type { Level } from '../../guide/session'
 
 /** Named after what the person does; the picture shows how much is given. */
 export const LEVELS: { level: Level; name: string; icon: preact.JSX.Element }[] = [
-  { level: 1, name: 'Tô theo', icon: <path d="M3 17C7 5 17 5 21 17" stroke-dasharray="3 3.6" /> },
+  { level: 1, name: 'Trace the lines', icon: <path d="M3 17C7 5 17 5 21 17" stroke-dasharray="3 3.6" /> },
   {
     level: 2,
-    name: 'Chấm gợi ý',
+    name: 'Follow the dots',
     icon: (
       <>
         <circle cx="4" cy="16.5" r="2" />
@@ -17,7 +17,7 @@ export const LEVELS: { level: Level; name: string; icon: preact.JSX.Element }[] 
   },
   {
     level: 3,
-    name: 'Xem rồi vẽ',
+    name: 'Watch, then draw',
     icon: (
       <>
         <path d="M2.5 12C7 5 17 5 21.5 12 17 19 7 19 2.5 12z" />
@@ -25,7 +25,7 @@ export const LEVELS: { level: Level; name: string; icon: preact.JSX.Element }[] 
       </>
     ),
   },
-  { level: 4, name: 'Tự vẽ', icon: <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /> },
+  { level: 4, name: 'On your own', icon: <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5l3.5 3.5" /> },
 ]
 
 export const LevelIcon = ({ level }: { level: Level }) => (

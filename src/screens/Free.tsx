@@ -9,9 +9,9 @@ import { useOpen } from './useOpen'
 
 /** `width` as in render.ts; `line` is how thick the button shows it. */
 const PENS = [
-  { name: 'Nét mảnh', width: 1.5, line: 1.4 },
-  { name: 'Nét vừa', width: 3, line: 3 },
-  { name: 'Nét đậm', width: 7, line: 6 },
+  { name: 'Thin line', width: 1.5, line: 1.4 },
+  { name: 'Medium line', width: 3, line: 3 },
+  { name: 'Thick line', width: 7, line: 6 },
 ]
 const DEFAULT_PEN = 1
 
@@ -32,11 +32,11 @@ export function Free({ id }: { id?: string }) {
     <main class="draw free">
       <div class="draw-top" {...palm.bar}>
         <TopBar back="#/">
-          <h1>Vẽ tự do</h1>
+          <h1>Free drawing</h1>
         </TopBar>
         {unsaved && (
           <span class="free-note" role="status">
-            Chưa cất được tranh, tranh vẫn ở đây.
+            Your drawing isn't saved yet, but it's still here.
           </span>
         )}
       </div>
@@ -54,7 +54,7 @@ export function Free({ id }: { id?: string }) {
       </div>
 
       <footer class="draw-bottom" {...palm.bar}>
-        <div class="tools" role="group" aria-label="Bút và tẩy">
+        <div class="tools" role="group" aria-label="Pens and eraser">
           {PENS.map(({ name, line }, i) => (
             <button
               key={name}
@@ -81,7 +81,7 @@ export function Free({ id }: { id?: string }) {
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8.5 19.5l-4.3-4.3a1.5 1.5 0 0 1 0-2.100l8.900-8.900a1.5 1.5 0 0 1 2.100 0l4.600 4.600a1.5 1.5 0 0 1 0 2.100l-8.600 8.600zM8.5 8.800l6.700 6.700M8.5 19.5h11" />
             </svg>
-            Tẩy
+            Eraser
           </button>
         </div>
         <div class="draw-actions">
@@ -91,7 +91,7 @@ export function Free({ id }: { id?: string }) {
             disabled={saving || !canUndo(page)}
             onClick={() => change(undo)}
           >
-            Hoàn tác
+            Undo
           </button>
           <button
             type="button"
@@ -99,7 +99,7 @@ export function Free({ id }: { id?: string }) {
             disabled={saving || page.strokes.length === 0}
             onClick={finish}
           >
-            {saving ? 'Đang cất…' : unsaved ? 'Thử cất lại' : 'Xong'}
+            {saving ? 'Saving…' : unsaved ? 'Try saving again' : 'Done'}
           </button>
         </div>
       </footer>

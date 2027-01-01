@@ -2,14 +2,14 @@ import { BiText } from '../BiText'
 import type { LeftOff } from '../leftOff'
 import { LazyPicture } from './LazyPicture'
 
-type Props = { list: LeftOff[]; english: boolean; note: string; onDelete(drawing: LeftOff): void }
+type Props = { list: LeftOff[]; vietnamese: boolean; note: string; onDelete(drawing: LeftOff): void }
 
 /** Every drawing left unfinished, in a row that scrolls sideways. Tapping one goes on with it. */
-export function UnfinishedRow({ list, english, note, onDelete }: Props) {
+export function UnfinishedRow({ list, vietnamese, note, onDelete }: Props) {
   return (
     <section>
       <div class="left-off-top">
-        <h2>Đang vẽ dở</h2>
+        <h2>Keep drawing</h2>
         {note && <span role="status">{note}</span>}
       </div>
       <div class="left-off">
@@ -24,17 +24,17 @@ export function UnfinishedRow({ list, english, note, onDelete }: Props) {
               <a class="card" href={`#${u.route}`}>
                 <LazyPicture strokes={u.strokes} />
                 <span class="card-name">
-                  {u.name ? <BiText name={u.name} english={english} /> : 'vẽ tự do'}
+                  {u.name ? <BiText name={u.name} vietnamese={vietnamese} /> : 'free drawing'}
                 </span>
               </a>
             )}
             <button
               type="button"
               class="tool quiet"
-              aria-label={`Xóa ${u.name?.vi ?? (u.route === null ? 'bức này' : 'vẽ tự do')}`}
+              aria-label={`Delete ${u.name?.en ?? (u.route === null ? 'this drawing' : 'free drawing')}`}
               onClick={() => onDelete(u)}
             >
-              Xóa
+              Delete
             </button>
           </div>
         ))}

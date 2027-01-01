@@ -44,15 +44,15 @@ function Wishes() {
 
   if (!wishes) return null
   if (wishes.length === 0) {
-    return <p>Chưa có món nào. Tìm món gì mà chưa thấy, mình ghi lại vào đây được.</p>
+    return <p>Nothing here yet. When you search for something we don't have, you can add it to this list.</p>
   }
   return (
     <ul class="wishes">
       {wishes.map((w) => (
         <li key={w}>
           <span>{w}</span>
-          <button type="button" class="tool quiet" aria-label={`Xóa ${w}`} onClick={() => remove(w)}>
-            Xóa
+          <button type="button" class="tool quiet" aria-label={`Delete ${w}`} onClick={() => remove(w)}>
+            Delete
           </button>
         </li>
       ))}
@@ -61,18 +61,18 @@ function Wishes() {
 }
 
 export function Settings() {
-  const { level, english, compareOverlay } = useSettings()
+  const { level, vietnamese, compareOverlay } = useSettings()
   const [fingers, setFingers] = useState(fingersDraw)
   useEffect(() => void loadSettings(), [])
 
   return (
     <main class="screen settings">
       <TopBar back="#/">
-        <h1>Cài đặt</h1>
+        <h1>Settings</h1>
       </TopBar>
 
       <section>
-        <h2 id="level">Mức hỗ trợ khi bắt đầu vẽ</h2>
+        <h2 id="level">How much help would you like?</h2>
         <div class="setting-levels" role="radiogroup" aria-labelledby="level">
           {LEVELS.map((l) => (
             <button
@@ -92,19 +92,19 @@ export function Settings() {
 
       <section class="setting-list">
         <Switch
-          name="Hiện tiếng Anh"
-          on={english}
-          onChange={(on) => changeSettings({ english: on })}
+          name="Show Vietnamese meanings"
+          on={vietnamese}
+          onChange={(on) => changeSettings({ vietnamese: on })}
         />
         <Switch
-          name="So nét của tôi với nét mẫu"
-          note="Vẽ xong một nét thì nét mẫu hiện mờ bên cạnh."
+          name="Show the guide next to my lines"
+          note="After you draw a line, the guide line shows lightly next to it."
           on={compareOverlay}
           onChange={(on) => changeSettings({ compareOverlay: on })}
         />
         <Switch
-          name="Vẽ bằng ngón tay"
-          note="Khi dùng bút, mục này tự tắt để tay tì lên không thành nét."
+          name="Draw with a finger"
+          note="This turns off when you use a pencil, so your resting hand leaves no marks."
           on={fingers}
           onChange={(on) => {
             setFingersDraw(on)
@@ -114,7 +114,7 @@ export function Settings() {
       </section>
 
       <section>
-        <h2>Món mong muốn</h2>
+        <h2>My wish list</h2>
         <Wishes />
       </section>
     </main>

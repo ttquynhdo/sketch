@@ -29,7 +29,7 @@ async function loadPast(): Promise<Past> {
 
 /** The first page: everything that leads to drawing. */
 export function Home() {
-  const { english } = useSettings()
+  const { vietnamese } = useSettings()
   const [query, setQuery] = useState('')
   const [past, setPast] = useState<Past | null>(null)
   // The box keeps its own text, so that nothing disturbs a letter still being composed.
@@ -56,10 +56,10 @@ export function Home() {
       {/* Always the same height, so that nothing below moves when the past has been loaded. */}
       <header class="home-top">
         {past && past.unfinished.length > 0 && (
-          <ResumeCards unfinished={past.unfinished} english={english} />
+          <ResumeCards unfinished={past.unfinished} vietnamese={vietnamese} />
         )}
-        {past?.unfinished.length === 0 && <h1>Hôm nay vẽ gì?</h1>}
-        <a class="tool quiet home-settings" href="#/settings" aria-label="Cài đặt">
+        {past?.unfinished.length === 0 && <h1>What would you like to draw today?</h1>}
+        <a class="tool quiet home-settings" href="#/settings" aria-label="Settings">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
             <circle cx="16" cy="7" r="2.6" />
@@ -73,8 +73,8 @@ export function Home() {
           ref={box}
           class="search"
           type="search"
-          aria-label="Tìm món để vẽ"
-          placeholder="Tìm món để vẽ: lọ hoa, xe buýt…"
+          aria-label="Find something to draw"
+          placeholder="Find something to draw: vase, xe buýt…"
           maxLength={60}
           autocomplete="off"
           autocorrect="off"
@@ -87,7 +87,7 @@ export function Home() {
           }}
         />
         {query && (
-          <button type="button" class="tool quiet search-clear" aria-label="Xóa chữ đã gõ" onClick={clear}>
+          <button type="button" class="tool quiet search-clear" aria-label="Clear the search" onClick={clear}>
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
             </svg>
@@ -96,31 +96,31 @@ export function Home() {
       </div>
 
       {normalize(query) ? (
-        <SearchResults text={query.trim()} found={search(query, allObjects)} english={english} />
+        <SearchResults text={query.trim()} found={search(query, allObjects)} vietnamese={vietnamese} />
       ) : (
         <>
           <nav class="entrances">
             <a class="button" href={scenesLink()}>
-              Vẽ một cảnh
+              Draw a scene
             </a>
             <a class="button" href="#/free">
-              Vẽ tự do
+              Free drawing
             </a>
           </nav>
           <a class="row" href="#/browse">
-            Xem theo nhóm
+            Things to draw, by group
             <Forward />
           </a>
           {past?.any && past.recent.length === 0 && (
             <a class="row" href="#/gallery">
-              Tranh của tôi
+              My drawings
               <Forward />
             </a>
           )}
           {past && past.recent.length > 0 && (
             <a class="recent" href="#/gallery">
               <span class="recent-title">
-                Tranh gần đây
+                Recent drawings
                 <Forward />
               </span>
               <span class="recent-pictures">

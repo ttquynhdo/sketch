@@ -4,7 +4,7 @@ import type { ComponentChildren } from 'preact'
 export function TopBar({ back, children }: { back: string; children: ComponentChildren }) {
   return (
     <header class="top-bar">
-      <a class="tool quiet back" href={back} aria-label="Quay lại">
+      <a class="tool quiet back" href={back} aria-label="Back">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M15 5l-7 7 7 7" />
         </svg>
