@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks'
-import { useNoZoom } from './draw/useNoZoom'
 import { usePalmGuard } from './draw/usePalmGuard'
 import { FreePaper } from './free/FreePaper'
 import { addStroke, canUndo, erase, undo } from './free/page'
@@ -22,7 +21,6 @@ export function Free({ id }: { id?: string }) {
   const [pen, setPen] = useState(DEFAULT_PEN)
   const [eraser, setEraser] = useState(false)
   const palm = usePalmGuard()
-  useNoZoom()
   const open = useOpen()
 
   async function finish() {

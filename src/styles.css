@@ -15,9 +15,13 @@
   box-sizing: border-box;
 }
 
-/* On the root: the one place where it stops the page from bouncing or reloading when pulled. */
+/*
+ * On the root, where it holds for everything. Without bouncing or reloading when pulled. Lists scroll,
+ * but nothing zooms: a page zoomed on one screen would stay so on the drawing screen.
+ */
 html {
   overscroll-behavior: none;
+  touch-action: pan-x pan-y;
 }
 
 body {
@@ -750,8 +754,6 @@ span.name {
   inset: 0;
   z-index: 1;
   background: var(--paper);
-  /* Nothing is drawn on it, so it can be pinched to look closer, and back. */
-  touch-action: manipulation;
 }
 
 .large-picture .picture {

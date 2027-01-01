@@ -11,7 +11,6 @@ import { Name } from './draw/Name'
 import { Paper, Sample } from './draw/Paper'
 import type { DrawTarget } from './draw/route'
 import { picture, useDrawing } from './draw/useDrawing'
-import { useNoZoom } from './draw/useNoZoom'
 import { usePalmGuard } from './draw/usePalmGuard'
 import { sceneRoute } from './sceneRoute'
 
@@ -51,7 +50,6 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
   const { session, resting, finished, shownStep, act, reveal } = drawing
   const [replay, setReplay] = useState(0)
   const palm = usePalmGuard()
-  useNoZoom()
 
   const alone = session.level === 4
   const empty = finished && picture(session).length === 0
