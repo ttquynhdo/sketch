@@ -21,7 +21,7 @@ const CURVE_DENSITY = 150
 // A dark warm pencil for the person; a quiet blue-grey for the guides, which also differ in form:
 // broken lines, hollow dots, a broad soft band.
 const INK = '#3b352c'
-const GUIDE = '#5f8ba3'
+export const GUIDE = '#5f8ba3'
 const GUIDE_CONSTRUCTION = '#8fb0c0'
 const GHOST = '#a9c6d4'
 const GHOST_CONSTRUCTION = '#c6d9e2'

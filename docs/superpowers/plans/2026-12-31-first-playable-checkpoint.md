@@ -1,6 +1,6 @@
 # Điểm dừng: bản chạy được đầu tiên
 
-Bản này có 6 món (lọ hoa, người đứng, xe buýt, cây cầu, cây dừa, mặt trời), 1 cảnh "Mùa hè bên biển", 4 mức hỗ trợ, vẽ tự do, bộ sưu tập và phần từ tiếng Anh. Mục đích của điểm dừng: bạn vẽ thử trên iPad thật, rồi mới soạn tiếp nội dung còn lại.
+Bản này có vài món và cảnh đầu tiên, 4 mức hỗ trợ, vẽ tự do, bộ sưu tập và phần từ tiếng Anh. Mục đích của điểm dừng: bạn vẽ thử trên iPad thật, rồi mới soạn tiếp nội dung còn lại.
 
 ## 1. Mở trên iPad
 
@@ -27,6 +27,11 @@ Cứ vẽ cho vui trước đã. Sau đó, nếu tiện, để ý giúp mấy đ
 - Lời gợi ý thử mức khó hơn có đến đúng lúc không, hay quá sớm?
 - Vẽ hết một cảnh mất bao lâu, và có mệt không?
 
+**Chú chim**
+
+- Lúc mở ứng dụng, chim ở trang đầu tự vẽ ra có mượt không? Nhịp vẫy cánh có vừa không?
+- Sau khi cập nhật, biểu tượng ngoài màn hình chính có đổi theo không? Đừng xóa ứng dụng để lấy biểu tượng mới: tranh có thể mất theo.
+
 **Khi bị ngắt quãng**
 
 - Xoay iPad giữa chừng, chuyển sang ứng dụng khác, tắt hẳn Safari rồi mở lại: nét đã vẽ có còn đủ không?
@@ -35,7 +40,7 @@ Cứ vẽ cho vui trước đã. Sau đó, nếu tiện, để ý giúp mấy đ
 
 ## 3. Câu hỏi về sở thích
 
-1. Sáu món này có đúng kiểu hình bạn muốn vẽ không? Món nào cần sửa?
+1. Các món này có đúng kiểu hình bạn muốn vẽ không? Món nào cần sửa?
 2. Trong cảnh biển: cây cầu đứng trên đường chân trời có ổn không? Xe buýt có cần một con đường bên dưới không?
 3. Khi đổi món trong cảnh, kích thước có thể lạ (ví dụ người cao hơn xe buýt). Nên chỉ cho chọn những món hợp từng chỗ, hay cứ để tự do?
 4. Trang đầu có nên đặt sẵn vài hình gợi ý cho lúc chưa nghĩ ra vẽ gì không?

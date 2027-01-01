@@ -217,6 +217,17 @@ test('các lối đi: cảnh, tự do, theo nhóm, cài đặt', async () => {
   expect(link('Settings')?.getAttribute('href')).toBe('#/settings')
 })
 
+test('chú chim tự vẽ ra khi mở app, quay lại trang chủ thì đứng yên, và máy đọc màn hình bỏ qua', async () => {
+  const bird = () => document.querySelector('.bird')
+  const { unmount } = await open()
+  expect(bird()?.classList.contains('drawing')).toBe(true)
+  expect(bird()?.closest('[aria-hidden="true"]')).toBeTruthy()
+  unmount()
+  await open()
+  expect(bird()).toBeTruthy()
+  expect(bird()?.classList.contains('drawing')).toBe(false)
+})
+
 test('đã tắt nghĩa tiếng Việt thì chỉ còn tên tiếng Anh, tìm bằng tiếng Việt vẫn ra', async () => {
   await db.setSettings({ vietnamese: false })
   await leaveUnfinished({ kind: 'object', id: 'vase' })

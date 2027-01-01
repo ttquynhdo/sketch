@@ -4,6 +4,7 @@ import { normalize, search } from '../library/search'
 import type { Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
 import { listPictures } from '../storage/unfinished'
+import { Bird } from './home/Bird'
 import { SearchResults } from './home/SearchResults'
 import { DrawingPicture } from './DrawingPicture'
 import { canGoOn, listLeftOff, type Unfinished } from './leftOff'
@@ -129,6 +130,8 @@ export function Home() {
               </span>
             </a>
           )}
+          {/* Waits for the past, so that the bird does not jump when the recent drawings appear. */}
+          {past && <Bird />}
         </>
       )}
     </main>

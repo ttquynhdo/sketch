@@ -20,6 +20,7 @@ Each fact is written in one place, and everything else points there. Before writ
 | Level names | `src/screens/draw/LevelPicker.tsx` |
 | Words the app never uses | `tests/language.ts` |
 | Stage size | `STAGE_ASPECT` in `src/geometry/path.ts` |
+| The bird of the logo | `src/screens/home/Bird.tsx`. The icons in `public/` are drawn from it by `npm run icons` |
 | Interface colors | the variables at the top of `src/styles.css` |
 | Releasing | the end of this file |
 
