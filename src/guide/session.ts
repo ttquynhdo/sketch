@@ -1,5 +1,5 @@
 import type { Pt, Stroke } from '../content/types'
-import { pathLength, strokeLength } from '../geometry/path'
+import { isClosed, pathLength, strokeLength } from '../geometry/path'
 import type { GuideStep } from '../scene/compose'
 import { grade, piecesDeviation, type Grade } from '../scoring/score'
 
@@ -10,11 +10,17 @@ export type Level = 1 | 2 | 3 | 4
  * target itself is short, the limit is half its length instead.
  */
 export const MIN_STROKE = 0.01
-/**
- * A target may be drawn in several pieces. It is done once they add up to this share of its length,
- * wherever they lie. To be tuned on the iPad.
- */
-export const TARGET_SHARE = 0.6
+
+// A target may be drawn in several pieces. It is done once they add up to a share of its length,
+// wherever they lie. To be tuned on the iPad.
+export const OPEN_SHARE = 0.6
+// A closed target needs nearly all of it, or the last side of a box would be taken for the next target.
+export const CLOSED_SHARE = 0.9
+// Unless the whole shape was drawn in one go, only smaller: one piece of at least this share of the
+// target, whose ends are no further apart than this share of its own length. Three sides of the bus
+// box in one stroke leave a gap of 0.17, and are not yet the whole box.
+export const LOOP_SHARE = 0.6
+export const LOOP_GAP = 0.15
 
 /**
  * One stroke of the pen. `stepIndex` and `strokeIndex` name the target it was drawn for, which several
@@ -89,6 +95,19 @@ function nextStep(s: Session): Session {
 const piecesOf = (s: Session, { stepIndex, strokeIndex }: { stepIndex: number; strokeIndex: number }) =>
   s.drawn.filter((d) => d.stepIndex === stepIndex && d.strokeIndex === strokeIndex)
 
+/** Whether these pieces, the newest last, are enough for the target. Where they lie does not matter. */
+function completes(pieces: Pt[][], target: Stroke): boolean {
+  const whole = strokeLength(target)
+  const drawn = pieces.reduce((sum, p) => sum + pathLength(p), 0)
+  if (!isClosed(target)) return drawn >= OPEN_SHARE * whole
+  if (drawn >= CLOSED_SHARE * whole) return true
+
+  const piece = pieces[pieces.length - 1]
+  const length = pathLength(piece)
+  const gap = pathLength([piece[0], piece[piece.length - 1]])
+  return length >= LOOP_SHARE * whole && gap <= LOOP_GAP * length
+}
+
 export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   if (s.done || pts.length === 0) return s
 
@@ -103,8 +122,7 @@ export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   if (pathLength(pts) < Math.min(MIN_STROKE, pathLength(target.pts) / 2)) return s
 
   const pieces = [...piecesOf(s, s).map((d) => d.pts), pts]
-  const length = pieces.reduce((sum, p) => sum + pathLength(p), 0)
-  const complete = length >= TARGET_SHARE * strokeLength(target)
+  const complete = completes(pieces, target)
 
   const drawn: DrawnStroke = {
     pts,
@@ -146,25 +164,21 @@ export function undo(s: Session): Session {
 }
 
 /**
- * Clears the current step and goes to its first stroke. When nothing has been drawn in it, goes
- * back to the step passed most recently instead, and clears that one. Strokes drawn on one's own
- * stay, and at level 4 there is nothing to restart.
+ * Clears a step and goes to its first stroke: the current step, or the one just passed while it is
+ * still on screen. Anything drawn since for the steps after it goes too. Strokes drawn on one's own
+ * stay. Nothing to do at level 4, or at the start of a step with nothing drawn in it.
  */
-export function restartStep(s: Session): Session {
+export function restartStep(s: Session, step = s.stepIndex): Session {
   if (s.level === 4) return s
 
-  // Steps are passed in order, so that is the one before; or this one, if it was the last.
-  const lastPassed = s.done && s.history.at(-1)?.kind !== 'finish'
-  const hasStrokes = s.drawn.some((d) => d.stepIndex === s.stepIndex)
-  const step = hasStrokes || lastPassed ? s.stepIndex : s.stepIndex - 1
-  if (step < 0) return s
+  const cleared = (d: DrawnStroke) => d.stepIndex >= step && d.stepIndex <= s.stepIndex
+  const passed = step < s.stepIndex || (s.done && s.history.at(-1)?.kind !== 'finish')
+  if (!passed && !s.drawn.some(cleared)) return s
 
-  const removed = s.drawn.flatMap((stroke, index) =>
-    stroke.stepIndex === step ? [{ index, stroke }] : [],
-  )
+  const removed = s.drawn.flatMap((stroke, index) => (cleared(stroke) ? [{ index, stroke }] : []))
   return {
     ...s,
-    drawn: s.drawn.filter((d) => d.stepIndex !== step),
+    drawn: s.drawn.filter((d) => !cleared(d)),
     stepIndex: step,
     strokeIndex: 0,
     done: false,

@@ -184,8 +184,8 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
                 <button
                   type="button"
                   class="tool quiet"
-                  disabled={restartStep(session) === session}
-                  onClick={() => act(restartStep)}
+                  disabled={restartStep(session, shownStep) === session}
+                  onClick={() => act((s) => restartStep(s, shownStep))}
                 >
                   Vẽ lại bước này
                 </button>

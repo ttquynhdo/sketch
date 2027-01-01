@@ -1,9 +1,9 @@
-import { ellipse, line, poly } from '../../src/content/shapes'
+import { curve, ellipse, line, poly } from '../../src/content/shapes'
 import type { Pt, Stroke } from '../../src/content/types'
 import { samplePath } from '../../src/geometry/path'
 import {
   MIN_STROKE,
-  TARGET_SHARE,
+  OPEN_SHARE,
   createSession,
   currentTarget,
   finish,
@@ -257,17 +257,21 @@ test('Vẽ lại bỏ mọi nét của bước hiện tại, giữ nét của b�
   expect(cursor(s)).toEqual([1, 0, false])
 })
 
-test('Vẽ lại khi bước hiện tại chưa có nét thì vẽ lại bước có nét gần nhất', () => {
-  let s = draw(createSession(steps, 1), top, bottom, middle)
-  s = submitStroke(setLevel(s, 4), scribble)
-  s = restartStep(setLevel(s, 1))
+test('Vẽ lại ở đầu một bước chưa có gì thì không làm gì, kể cả khi vừa vẽ xong hay bỏ qua bước trước', () => {
+  const drawn = draw(createSession(steps, 1), top, bottom)
+  const skipped = skipStep(createSession(steps, 1))
+  const free = setLevel(submitStroke(setLevel(drawn, 4), scribble), 1)
 
-  expect(places(s)).toEqual([
-    [0, 0],
-    [0, 1],
-    [-1, -1],
-  ])
-  expect(cursor(s)).toEqual([1, 0, false])
+  for (const s of [drawn, skipped, free]) expect(restartStep(s)).toBe(s)
+})
+
+test('Vẽ lại bước vừa xong khi nó còn trên màn hình: xóa cả nét lỡ vẽ cho bước sau', () => {
+  const s = draw(createSession([steps[0], steps[0]], 1), top, bottom, top)
+  const restarted = restartStep(s, 0)
+
+  expect(restarted.drawn).toEqual([])
+  expect(cursor(restarted)).toEqual([0, 0, false])
+  expect(undo(restarted)).toEqual(s)
 })
 
 test('Vẽ lại sau khi đã xong vẽ lại bước cuối', () => {
@@ -293,15 +297,6 @@ test('Vẽ lại ở mức 4 không làm gì', () => {
   expect(restartStep(s)).toBe(s)
 })
 
-test('Vẽ lại sau khi bỏ qua thì quay về bước vừa bỏ qua, không xóa bước xa hơn', () => {
-  const skipped = skipStep(draw(createSession(steps, 1), top, bottom))
-  const s = restartStep(skipped)
-
-  expect(cursor(s)).toEqual([1, 0, false])
-  expect(s.drawn).toEqual(skipped.drawn)
-  expect(undo(s)).toEqual(skipped)
-})
-
 test('Vẽ lại sau khi bỏ qua bước cuối thì quay lại chính bước cuối', () => {
   const skipped = skipStep(draw(createSession(steps, 1), top, bottom, middle))
   const s = restartStep(skipped)
@@ -315,9 +310,8 @@ test('vẽ, Vẽ lại, Hoàn tác: nét bị xóa trở về đúng chỗ, xen 
   let drawn = draw(createSession(steps, 1), top)
   drawn = setLevel(submitStroke(setLevel(drawn, 4), scribble), 1)
   drawn = draw(drawn, bottom)
-  const restarted = restartStep(setLevel(submitStroke(setLevel(drawn, 4), scribble), 1))
+  const restarted = restartStep(setLevel(submitStroke(setLevel(drawn, 4), scribble), 1), 0)
 
-  // Step 0 was just completed, so it is the one drawn again.
   expect(places(restarted)).toEqual([
     [-1, -1],
     [-1, -1],
@@ -441,7 +435,8 @@ test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác t
     (s) => submitStroke(s, [{ x: 0.5, y: 0.5 }]),
     skipStep,
     finish,
-    restartStep,
+    (s) => restartStep(s),
+    (s) => restartStep(s, Math.max(0, s.stepIndex - 1)),
     undo,
     undo,
     (s, pick) => setLevel(s, ([1, 2, 3, 4] as const)[pick(4)]),
@@ -506,18 +501,54 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
   const submit = (s: Session, ...pieces: Pt[][]) => pieces.reduce((acc, p) => submitStroke(acc, p), s)
   const grades = (s: Session) => s.drawn.map((d) => d.grade)
 
-  test('hộp kẻ từng cạnh: các cạnh đều thuộc cái hộp, đủ dài mới sang bước', () => {
+  test('hộp kẻ từng cạnh, bắt đầu từ cạnh nào: cả bốn cạnh đều thuộc cái hộp', () => {
     for (const level of [1, 2, 3] as const) {
-      const one = submit(start(level), side(0))
-      expect(cursor(one)).toEqual([0, 0, false])
-      expect(currentTarget(one)).toBe(box)
-      const half = submit(one, side(1))
-      expect(cursor(half)).toEqual([0, 0, false])
-      const enough = submit(half, side(2))
-      expect(cursor(enough)).toEqual([1, 0, false])
-      expect(places(enough)).toEqual([[0, 0], [0, 0], [0, 0]])
-      expect(enough.drawn.every((d) => isConstruction(enough, d))).toBe(true)
+      for (const order of [[0, 1, 2, 3], [0, 2, 1, 3], [3, 2, 1, 0], [1, 3, 0, 2]]) {
+        const three = submit(start(level), ...order.slice(0, 3).map(side))
+        expect(cursor(three)).toEqual([0, 0, false])
+        expect(currentTarget(three)).toBe(box)
+        const s = submit(three, side(order[3]))
+        expect(cursor(s)).toEqual([1, 0, false])
+        expect(places(s)).toEqual([[0, 0], [0, 0], [0, 0], [0, 0]])
+        expect(s.drawn.every((d) => isConstruction(s, d))).toBe(true)
+      }
     }
+  })
+
+  test('ba cạnh rồi Tiếp thì sang bước', () => {
+    const s = skipStep(submit(start(), side(0), side(1), side(2)))
+    expect(cursor(s)).toEqual([1, 0, false])
+    expect(summary(s).total).toBe(0)
+  })
+
+  test('ba cạnh trong một nét chưa phải là vòng khép', () => {
+    expect(cursor(submit(start(), box.pts.slice(0, 4)))).toEqual([0, 0, false])
+  })
+
+  test('vòng tròn 65% rồi 35%: cả hai thuộc vòng tròn', () => {
+    const most = submit(atCircle(), part(circle, 0, 0.65))
+    expect(cursor(most)).toEqual([1, 0, false])
+    const s = submit(most, part(circle, 0.65, 1))
+    expect(cursor(s)).toEqual([1, 1, false])
+    expect(places(s)).toEqual([[1, 0], [1, 0]])
+  })
+
+  test('hộp khép kín vẽ một nét, nhỏ hơn mẫu, thì xong', () => {
+    const small = box.pts.map((p) => ({ x: 0.6 + (p.x - 0.6) * 0.75, y: 0.4 + (p.y - 0.4) * 0.75 }))
+    expect(cursor(submit(start(), small))).toEqual([1, 0, false])
+    // Also when a stray mark came first.
+    expect(cursor(submit(start(), mark, small))).toEqual([1, 0, false])
+  })
+
+  test('một vòng hở chút ít thì xong', () => {
+    expect(cursor(submit(atCircle(), part(circle, 0, 0.88)))).toEqual([1, 1, false])
+  })
+
+  test('một vệt khép kín ngắn không làm xong nét đích', () => {
+    const squiggle = ellipse(0.6, 0.5, 0.03, 0.03).pts
+    const s = submit(atCircle(), squiggle)
+    expect(s.drawn).toHaveLength(1)
+    expect(cursor(s)).toEqual([1, 0, false])
   })
 
   test('vòng tròn hai cung là một nét', () => {
@@ -528,11 +559,12 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
     expect(places(s)).toEqual([[1, 0], [1, 0]])
   })
 
-  test('đủ TARGET_SHARE chiều dài, đo theo đường cong, thì xong, thiếu một chút thì chưa', () => {
-    for (const [k, target] of [top, circle].entries()) {
+  test('nét hở: đủ OPEN_SHARE chiều dài, đo theo đường cong, thì xong, thiếu một chút thì chưa', () => {
+    const bow = curve([[0.2, 0.5], [0.5, 0.1], [0.8, 0.5]])
+    for (const target of [top, bow]) {
       const s = createSession([{ hint: 'x', strokes: [target, slant] }], 1)
-      expect(submit(s, part(target, 0, TARGET_SHARE - 0.01)).strokeIndex, `${k}`).toBe(0)
-      expect(submit(s, part(target, 0, TARGET_SHARE + 0.01)).strokeIndex, `${k}`).toBe(1)
+      expect(submit(s, part(target, 0, OPEN_SHARE - 0.01)).strokeIndex).toBe(0)
+      expect(submit(s, part(target, 0, OPEN_SHARE + 0.01)).strokeIndex).toBe(1)
     }
   })
 
@@ -557,7 +589,7 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
     const free = submitStroke(setLevel(one, 4), scribble)
     const back = submit(setLevel(free, 2), side(1))
     const skipped = skipStep(back)
-    const restarted = restartStep(skipped)
+    const restarted = restartStep(skipped, 0)
     expect(places(restarted)).toEqual([[-1, -1]])
     expect(cursor(restarted)).toEqual([0, 0, false])
 
@@ -569,8 +601,8 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
   })
 
   test('Hoàn tác mẩu vừa làm xong nét đích thì trở lại nét đích đó, còn các mẩu trước', () => {
-    const half = submit(start(), side(0), side(1))
-    expect(undo(submit(half, side(2)))).toEqual(half)
+    const most = submit(start(), side(0), side(1), side(2))
+    expect(undo(submit(most, side(3)))).toEqual(most)
   })
 
   test('nét tự vẽ không cộng vào nét đích', () => {
@@ -587,7 +619,7 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
 
   test('mở lại giữa chừng một nét đích thì các mẩu cộng tiếp', () => {
     const back: Session = JSON.parse(JSON.stringify(submit(start(), side(0), side(1))))
-    expect(cursor(submit(back, side(2)))).toEqual([1, 0, false])
+    expect(cursor(submit(back, side(2), side(3)))).toEqual([1, 0, false])
   })
 
   test('buổi vẽ lưu trước đây, mỗi nét một đích dù ngắn, vẫn đi tiếp và hoàn tác được', () => {
@@ -606,27 +638,27 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
 
   test('các mẩu được đo chung, không kể thứ tự và chiều', () => {
     const quarter = (i: number) => part(circle, i / 4, (i + 1) / 4)
-    const s = submit(atCircle(), quarter(2).reverse(), quarter(0), quarter(1).reverse())
-    expect(grades(s)).toEqual([null, null, 'match'])
+    const s = submit(atCircle(), quarter(2).reverse(), quarter(0), quarter(3), quarter(1).reverse())
+    expect(grades(s)).toEqual([null, null, null, 'match'])
     expect(summary(s)).toEqual({ total: 1, ok: 1 })
     const far = quarter(1).map((p) => ({ x: p.x + 0.5, y: p.y + 0.3 }))
-    expect(summary(submit(atCircle(), quarter(0), far, far)).ok).toBe(0)
+    expect(summary(submit(atCircle(), quarter(0), far, far, far)).ok).toBe(0)
   })
 
   test('các mẩu của một nét đích vẽ ở hai mức thì không tính là cùng mức', () => {
     const half = submit(start(2), side(0), side(1))
-    expect(sameLevelThroughout(submit(setLevel(half, 1), side(2)))).toBe(false)
+    expect(sameLevelThroughout(submit(setLevel(half, 1), side(2), side(3)))).toBe(false)
     // Left partial, it is as good as skipped.
     expect(sameLevelThroughout(submit(skipStep(setLevel(half, 1)), trace(circle)))).toBe(true)
   })
 
   test('takeUp: nét sớm cho đúng nét đích đang dở thì cộng vào đó', () => {
     const saved = submit(start(2), side(0))
-    const early = submit(start(), side(1), side(2))
+    const early = submit(start(), side(1), side(2), side(3))
     const whole = takeUp(saved, early)
     expect(cursor(whole)).toEqual([1, 0, false])
     expect(whole.level).toBe(2)
-    expect(whole.drawn.map((d) => d.pts)).toEqual([side(0), side(1), side(2)])
-    expect(undo(undo(whole))).toEqual(saved)
+    expect(whole.drawn.map((d) => d.pts)).toEqual([side(0), side(1), side(2), side(3)])
+    expect(undo(undo(undo(whole)))).toEqual(saved)
   })
 })

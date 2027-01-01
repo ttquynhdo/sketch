@@ -199,6 +199,21 @@ test('Vẽ lại bước này chỉ bấm được khi có gì để vẽ lại'
   expect(button('Vẽ lại bước này').disabled).toBe(true)
 })
 
+test('Vẽ lại bước này: ở đầu bước mới thì không bấm được; trong lúc nghỉ thì vẽ lại bước còn hiện', async () => {
+  await open()
+  await draw(steps()[0].strokes[0].pts)
+  await press('Vẽ lại bước này')
+  expect(frame.ink).toEqual([])
+  expect(screen.getByText('Bước 1/9')).toBeTruthy()
+
+  await draw(steps()[0].strokes[0].pts)
+  await pause(450)
+  expect(screen.getByText('Bước 2/9')).toBeTruthy()
+  expect(button('Vẽ lại bước này').disabled).toBe(true)
+  await press('Tiếp')
+  expect(button('Vẽ lại bước này').disabled).toBe(true)
+})
+
 test('id không có thì hiện một câu nhẹ và đường về', async () => {
   await open({ id: 'nope' })
   expect(screen.getByText('Về trang đầu').getAttribute('href')).toBe('#/')
@@ -296,7 +311,7 @@ describe('buổi vẽ dở', () => {
 
   test('đường dẫn có hai bức thì trang đầu và trang vẽ chọn cùng một bức, bức có nét', async () => {
     const route = '/draw/object/vase'
-    const blank = guide.restartStep(begun())
+    const blank = guide.restartStep(begun(), 0)
     expect(blank.drawn).toEqual([])
     await db.setInProgress({ id: 'older', route, session: guide.submitStroke(begun(), steps()[1].strokes[0].pts) })
     await db.setInProgress({ id: 'newer', route, session: begun() })
@@ -402,7 +417,7 @@ describe('một nét đích vẽ bằng nhiều nét', () => {
     cleanup()
     await open()
     expect(frame.ink).toHaveLength(1)
-    await draw(part(egg(), 0.4, 0.7))
+    await draw(part(egg(), 0.4, 1))
     await pause(450)
     expect(screen.getByText('Bước 2/9')).toBeTruthy()
   })
