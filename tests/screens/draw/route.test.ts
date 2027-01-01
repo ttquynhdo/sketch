@@ -33,4 +33,6 @@ test('đường dẫn viết ra thì đọc lại được, và không phụ thu
   const [path, query] = route.split('?')
   expect(parseDrawRoute(path, query)).toEqual(target)
   expect(drawRoute({ kind: 'object', id: 'vase' })).toBe('/draw/object/vase')
+  const left = { kind: 'object', id: 'vase', level: 2, drawing: 'a&b' } as const
+  expect(parseDrawRoute('/draw/object/vase', drawRoute(left).split('?')[1])).toEqual(left)
 })

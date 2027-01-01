@@ -41,9 +41,9 @@ test('danh sách cảnh và màn chọn cảnh có đường dẫn riêng', () =
   expect(card.getAttribute('href')).toBe(`#/scene/${scene.id}`)
 })
 
-test('đường dẫn của một cảnh mở màn chọn cảnh', () => {
+test('đường dẫn của một cảnh mở màn chọn cảnh', async () => {
   at('#/scene/summer-sea')
-  expect(screen.getByRole('link', { name: /^Vẽ theo/ })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: /^Vẽ theo/ })).toBeTruthy()
 })
 
 test('món đã đổi còn nguyên khi bắt đầu vẽ rồi quay lại, và không thêm bước lùi nào', async () => {
@@ -74,12 +74,12 @@ test('món đã đổi còn nguyên khi bắt đầu vẽ rồi quay lại, và 
   expect(window.location.hash).toBe('#/scene/summer-sea')
 })
 
-test('món hoặc ô không có trong đường dẫn thì bỏ qua', () => {
+test('món hoặc ô không có trong đường dẫn thì bỏ qua', async () => {
   at('#/scene/summer-sea?o=bus:nope,nope:vase,sun:sun,bridge:vase')
   for (const { objectId, id } of getScene('summer-sea')!.slots) {
     const name = everything.find((o) => o.id === (id === 'bridge' ? 'vase' : objectId))!.name
     expect(screen.getByRole('button', { name: `${name.vi} · ${name.en}` })).toBeTruthy()
   }
-  const start = screen.getByRole('link', { name: /^Vẽ theo/ })
+  const start = await screen.findByRole('link', { name: /^Vẽ theo/ })
   expect(start.getAttribute('href')).toBe('#/draw/scene/summer-sea?o=bridge:vase&l=1')
 })

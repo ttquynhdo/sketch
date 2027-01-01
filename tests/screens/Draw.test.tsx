@@ -235,16 +235,103 @@ describe('buổi vẽ dở', () => {
     expect(frame.ink).toHaveLength(1)
   })
 
-  test('của đường dẫn khác thì để yên', async () => {
-    await db.setInProgress({ id: 'old', route: '/draw/object/vase?l=2', session: begun() })
+  test.each(['/draw/object/vase?l=4', '/draw/object/vase'])(
+    'món để dở ở mức nào (%s) cũng được vẽ tiếp, đúng mức đang dở, không đổi mức đã chọn',
+    async (route) => {
+      await db.setSettings({ level: 3 })
+      await db.setInProgress({ id: 'old', route, session: begun() })
+      await open()
+      expect(screen.getByText('Bước 2/9')).toBeTruthy()
+      expect(button('Chấm gợi ý')).toBeTruthy()
+      expect((await db.getSettings()).level).toBe(3)
+      await draw(line)
+      expect(await db.listInProgress()).toMatchObject([{ id: 'old' }])
+    },
+  )
+
+  test('bức dở của món khác, hay của cảnh, thì để yên', async () => {
+    await db.setInProgress({ id: 'scene', route: '/draw/scene/vase?l=1', session: begun() })
+    await db.setInProgress({ id: 'sun', route: '/draw/object/sun', session: begun() })
     await open()
-    expect(screen.getByText('Bước 1/9')).toBeTruthy()
-    await press('Tiếp')
-    expect((await stored())?.route).toBe('/draw/object/vase?l=2')
+    expect(frame.ink).toEqual([])
     await draw(line)
-    expect((await stored())?.route).toBe('/draw/object/vase')
-    // The other one is still there to go on with.
-    expect(await db.listInProgress('/draw/object/vase?l=2')).toMatchObject([{ session: begun() }])
+    expect(await db.listInProgress()).toHaveLength(3)
+  })
+
+  test('không có gì dở thì không có nút Trang mới', async () => {
+    await open()
+    await draw(line)
+    expect(screen.queryByRole('button', { name: 'Trang mới' })).toBeNull()
+  })
+
+  test('Trang mới mở trang trắng ở mức đang chọn; bức cũ còn nguyên và vẫn mở lại được', async () => {
+    await db.setSettings({ level: 3 })
+    await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: begun() })
+    window.location.hash = '#/draw/object/vase'
+    await open()
+    await press('Trang mới')
+    expect(frame.ink).toEqual([])
+    // No longer that of the old one, even before the first stroke.
+    expect(window.location.hash).toMatch(/^#\/draw\/object\/vase\?d=(?!old$).+/)
+    expect(screen.getByText('Bước 1/9')).toBeTruthy()
+    expect(button('Xem rồi vẽ')).toBeTruthy()
+    expect(screen.getByText('Đã giữ bức kia')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Trang mới' })).toBeNull()
+    await draw(line)
+    const all = await db.listInProgress()
+    expect(all.map((p) => p.session.drawn.length)).toEqual([1, 1])
+    const [fresh, old] = all
+    expect(old).toMatchObject({ id: 'old', session: begun() })
+    // A reload stays with the fresh one.
+    expect(window.location.hash).toBe(`#/draw/object/vase?d=${fresh.id}`)
+    await press('Hoàn tác')
+    cleanup()
+    await open({ drawing: 'old' })
+    expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
+  })
+
+  test('cảnh: bắt đầu từ chỗ chọn món luôn là bức mới, dù cùng địa chỉ với bức dở', async () => {
+    const scene = { kind: 'scene', id: 'summer-sea', level: 1 } as const
+    const route = '/draw/scene/summer-sea?l=1'
+    window.location.hash = `#${route}`
+    await open(scene)
+    await draw(line)
+    const [first] = await db.listInProgress()
+    expect(window.location.hash).toBe(`#${route}&d=${first.id}`)
+    cleanup()
+
+    window.location.hash = `#${route}`
+    await open(scene)
+    expect(frame.ink).toEqual([])
+    await draw(line)
+    await draw(line)
+    expect((await db.listInProgress(route)).map((p) => p.session.drawn.length)).toEqual([2, 1])
+    cleanup()
+    // Each by its own address, not just the latest.
+    await open({ ...scene, drawing: first.id })
+    expect(frame.ink).toHaveLength(1)
+  })
+
+  test('địa chỉ của bức đã xong mở trang mới, không đụng tới bức đó', async () => {
+    await open({ level: 4 })
+    await draw(line)
+    const { id } = (await stored())!
+    await press('Xong')
+    await pause(450)
+    cleanup()
+    await open({ level: 4, drawing: id })
+    expect(frame.ink).toEqual([])
+    await draw(line)
+    expect((await stored())!.id).not.toBe(id)
+    expect((await db.listDrawings()).map((d) => d.id)).toEqual([id])
+  })
+
+  test('đang rời trang thì bức dở đến muộn không kéo địa chỉ về', async () => {
+    await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: begun() })
+    window.location.hash = '#/'
+    await open()
+    expect(frame.ink).toHaveLength(1)
+    expect(window.location.hash).toBe('#/')
   })
 
   describe('đọc ra chậm', () => {
@@ -320,7 +407,7 @@ describe('buổi vẽ dở', () => {
     expect(first.id).toBe('newer')
     render(<Home />)
     await pause(0)
-    expect(screen.getByRole('link', { name: /Vẽ tiếp/ }).getAttribute('href')).toBe(`#${route}`)
+    expect(screen.getAllByRole('link', { name: /Vẽ tiếp/ })[0].getAttribute('href')).toBe(`#${route}?d=newer`)
     cleanup()
     await open()
     expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
@@ -812,6 +899,17 @@ describe('vẽ xong', () => {
       await unfinished.retryUnsaved()
       expect((await db.listDrawings()).map((d) => d.strokes.length)).toEqual([2])
     })
+  })
+
+  test('Vẽ từ đầu, khi chỉ có nét dựng, không để lại bức dở nào', async () => {
+    await open()
+    await draw(steps()[0].strokes[0].pts)
+    await pause(450)
+    expect(await stored()).not.toBeNull()
+    for (let i = 1; i < steps().length; i++) await press('Tiếp')
+    await pause(450)
+    await press('Vẽ từ đầu')
+    expect(await db.listInProgress()).toEqual([])
   })
 
   test('Vẽ thêm một bức bắt đầu bức mới', async () => {

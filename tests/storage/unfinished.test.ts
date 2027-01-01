@@ -136,7 +136,7 @@ describe('xóa tranh', () => {
 
   test('bức và buổi dở từ trước khi có dấu thời gian: bức vẫn xóa được', async () => {
     await db.saveDrawing(picture(1))
-    vi.spyOn(db, 'readUnfinished').mockResolvedValue({ id: 'x', route, session })
+    vi.spyOn(db, 'readUnfinished').mockResolvedValue(begun(0))
     expect(await unfinished.deletePicture('x')).toBe(true)
     expect(await gallery()).toEqual([])
     expect(await unfinished.listResumable()).toHaveLength(1)

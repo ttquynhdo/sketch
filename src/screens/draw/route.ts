@@ -6,16 +6,19 @@ export type DrawTarget = {
   id: string
   level?: Level
   overrides?: Record<string, string>
+  /** The id of the unfinished drawing to go on with. */
+  drawing?: string
 }
 
 /** The path that opens this drawing. The same drawing always gives the same path. */
-export function drawRoute({ kind, id, level, overrides = {} }: DrawTarget): string {
+export function drawRoute({ kind, id, level, overrides = {}, drawing }: DrawTarget): string {
   const swaps = Object.entries(overrides)
     .map(([slot, object]) => `${slot}:${object}`)
     .sort()
   const query = [
     ...(swaps.length > 0 ? [`o=${swaps.join(',')}`] : []),
     ...(level === undefined ? [] : [`l=${level}`]),
+    ...(drawing ? [`d=${encodeURIComponent(drawing)}`] : []),
   ]
   return `/draw/${kind}/${id}${query.length > 0 ? `?${query.join('&')}` : ''}`
 }
@@ -35,5 +38,7 @@ export function parseDrawRoute(path: string, query = ''): DrawTarget | null {
     .map((swap) => swap.split(':'))
     .filter((parts) => parts.length === 2 && parts.every(Boolean))
   if (swaps.length > 0) target.overrides = Object.fromEntries(swaps)
+  const drawing = params.get('d')
+  if (drawing) target.drawing = drawing
   return target
 }

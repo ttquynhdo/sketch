@@ -3,20 +3,22 @@ import { allObjects } from '../content'
 import { normalize, search } from '../library/search'
 import type { Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
-import { listPictures, listResumable } from '../storage/unfinished'
-import { findUnfinished, ResumeCard, type Unfinished } from './home/ResumeCard'
+import { listPictures } from '../storage/unfinished'
 import { SearchResults } from './home/SearchResults'
 import { DrawingPicture } from './DrawingPicture'
+import { listUnfinished, type Unfinished } from './leftOff'
+import { ResumeCards } from './ResumeCard'
 import { scenesLink } from './Scenes'
 
 const RECENT = 4
+const UNFINISHED = 3
 
 /** What the person left here before. */
-type Past = { recent: Drawing[]; unfinished: Unfinished | null }
+type Past = { recent: Drawing[]; unfinished: Unfinished[] }
 
 async function loadPast(): Promise<Past> {
-  const [drawings, [progress]] = await Promise.all([listPictures(), listResumable(), loadSettings()])
-  return { recent: drawings.slice(0, RECENT), unfinished: findUnfinished(progress) }
+  const [drawings, unfinished] = await Promise.all([listPictures(), listUnfinished(), loadSettings()])
+  return { recent: drawings.slice(0, RECENT), unfinished: unfinished.slice(0, UNFINISHED) }
 }
 
 /** The first page: everything that leads to drawing. */
@@ -47,8 +49,10 @@ export function Home() {
     <main class="screen home">
       {/* Always the same height, so that nothing below moves when the past has been loaded. */}
       <header class="home-top">
-        {past?.unfinished && <ResumeCard unfinished={past.unfinished} english={english} />}
-        {past && !past.unfinished && <h1>Hôm nay vẽ gì?</h1>}
+        {past && past.unfinished.length > 0 && (
+          <ResumeCards unfinished={past.unfinished} english={english} />
+        )}
+        {past?.unfinished.length === 0 && <h1>Hôm nay vẽ gì?</h1>}
         <a class="tool quiet home-settings" href="#/settings" aria-label="Cài đặt">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />

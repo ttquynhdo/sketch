@@ -77,6 +77,22 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
         {!finished && (
           <>
             <Name name={name} english={english} class="title" />
+            {/* A scene is begun anew from its setup. */}
+            {target.kind === 'object' && drawing.older === 'here' && (
+              <button
+                type="button"
+                class="tool quiet"
+                disabled={session.drawn.length === 0}
+                onClick={drawing.leaveOlder}
+              >
+                Trang mới
+              </button>
+            )}
+            {drawing.older === 'left' && (
+              <span class="draw-step" role="status">
+                Đã giữ bức kia
+              </span>
+            )}
             {/* A scene has so many steps that a count would only weigh on the person. */}
             {!alone && target.kind === 'object' && (
               <span class="draw-step">

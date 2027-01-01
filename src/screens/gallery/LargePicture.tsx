@@ -6,6 +6,7 @@ import { Name } from '../draw/Name'
 import { DrawingPicture } from '../DrawingPicture'
 import { TopBar } from '../TopBar'
 import { useOpen } from '../useOpen'
+import { DeleteQuestion, NOT_DELETED } from './DeleteQuestion'
 import { galleryRoute } from './route'
 import { saveImage } from './saveImage'
 
@@ -53,7 +54,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
     }
     setBusy(false)
     setAsking(false)
-    setNote('Chưa xóa được, lát nữa mình thử lại nhé.')
+    setNote(NOT_DELETED)
   }
 
   return (
@@ -74,17 +75,7 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
 
       <div class="draw-bottom">
         {asking ? (
-          <>
-            <span>Xóa bức này nhé? Xóa rồi thì không lấy lại được.</span>
-            <div class="draw-actions">
-              <button type="button" class="tool" disabled={busy} onClick={remove}>
-                Xóa tranh
-              </button>
-              <button type="button" class="tool main" disabled={busy} onClick={() => setAsking(false)}>
-                Giữ lại
-              </button>
-            </div>
-          </>
+          <DeleteQuestion busy={busy} onDelete={remove} onKeep={() => setAsking(false)} />
         ) : (
           <>
             <button

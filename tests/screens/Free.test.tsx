@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
+import { options } from 'preact'
 import type { Pt } from '../../src/content/types'
 import type { Ink } from '../../src/drawing/render'
 
@@ -338,6 +339,28 @@ test('chưa lưu được bức gộp thì nét sớm vẫn còn bản riêng, c
   const left = await db.listInProgress()
   expect(left.map((p) => p.id)).toEqual(['old'])
   expect(heights(left[0].session.drawn)).toEqual([0.3, 0.7, 0.8])
+})
+
+test('nét sớm chưa ghi được, rời trang ngay lúc bức dở vừa tới: bức dở không bị nét sớm thay mất', async () => {
+  const { unfinishedFree } = await import('../../src/screens/free/entry')
+  const old = unfinishedFree('old', [{ pts: line(0.3), width: 3 }])
+  await db.setInProgress(old)
+  let answer: (p: [typeof old]) => void = () => {}
+  vi.spyOn(db, 'listInProgress').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+  const view = await open('old')
+  const keep = vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+  await draw(line(0.7))
+  keep.mockRestore()
+  // Nothing is rendered between the arrival and the leaving.
+  const render = options.debounceRendering
+  options.debounceRendering = () => {}
+  answer([old])
+  await wait(30)
+  options.debounceRendering = render
+  view.unmount()
+  await pause()
+  const left = await db.listInProgress()
+  expect(left.find((p) => p.id === 'old')!.session.drawn.map((d) => d.pts[0].y)).toEqual([0.3])
 })
 
 async function startAppWithCanvas() {

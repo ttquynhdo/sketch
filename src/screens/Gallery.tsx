@@ -6,27 +6,34 @@ import { BiText } from './BiText'
 import { LargePicture } from './gallery/LargePicture'
 import { LazyPicture } from './gallery/LazyPicture'
 import { galleryRoute } from './gallery/route'
+import { UnfinishedRow } from './gallery/UnfinishedRow'
+import { listUnfinished, type Unfinished } from './leftOff'
 import { TopBar } from './TopBar'
 
-async function load(): Promise<Drawing[]> {
-  const [pictures] = await Promise.all([listPictures(), loadSettings()])
-  return pictures
+type Shown = { pictures: Drawing[]; unfinished: Unfinished[] }
+
+async function load(): Promise<Shown> {
+  const [pictures, unfinished] = await Promise.all([listPictures(), listUnfinished(), loadSettings()])
+  return { pictures, unfinished }
 }
 
-/** Every finished picture, newest first. `id` is the one to show large, over the others. */
+/** What is unfinished, and below it every finished picture, newest first. `id` is the one to show large, over the others. */
 export function Gallery({ id }: { id?: string }) {
   const { english } = useSettings()
-  const [pictures, setPictures] = useState<Drawing[] | null>(null)
+  const [shown, setShown] = useState<Shown | null>(null)
 
   useEffect(() => {
     let here = true
-    void load().then((p) => here && setPictures(p))
+    void load().then((p) => here && setShown(p))
     return () => {
       here = false
     }
   }, [])
 
-  const large = pictures?.find((d) => d.id === id)
+  const { pictures = [], unfinished = [] } = shown ?? {}
+  const large = pictures.find((d) => d.id === id)
+  const forget = (list: 'pictures' | 'unfinished', gone: string) =>
+    setShown((s) => s && { ...s, [list]: s[list].filter((d) => d.id !== gone) })
 
   return (
     <>
@@ -35,7 +42,7 @@ export function Gallery({ id }: { id?: string }) {
         <TopBar back="#/">
           <h1>Tranh của tôi</h1>
         </TopBar>
-        {pictures?.length === 0 && (
+        {shown && pictures.length + unfinished.length === 0 && (
           <>
             <p>Chưa có bức nào. Vẽ một cái nhé?</p>
             <a class="button" href="#/">
@@ -43,7 +50,15 @@ export function Gallery({ id }: { id?: string }) {
             </a>
           </>
         )}
-        {pictures && pictures.length > 0 && (
+        {unfinished.length > 0 && (
+          <UnfinishedRow
+            unfinished={unfinished}
+            english={english}
+            onDeleted={(gone) => forget('unfinished', gone)}
+          />
+        )}
+        {unfinished.length > 0 && pictures.length > 0 && <h2>Đã vẽ xong</h2>}
+        {pictures.length > 0 && (
           <div class="cards">
             {pictures.map((d) => (
               <a key={d.id} class="card" href={`#${galleryRoute(d.id)}`}>
@@ -61,7 +76,7 @@ export function Gallery({ id }: { id?: string }) {
           key={large.id}
           drawing={large}
           english={english}
-          onDeleted={() => setPictures((all) => all && all.filter((d) => d.id !== large.id))}
+          onDeleted={() => forget('pictures', large.id)}
         />
       )}
     </>

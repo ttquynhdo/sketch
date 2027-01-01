@@ -144,6 +144,57 @@ test('bức chưa cất được cũng có mặt', async () => {
   expect(cards()).toEqual(['vẽ tự do'])
 })
 
+describe('đang vẽ dở', () => {
+  const begun = { steps: [], level: 4, stepIndex: 0, strokeIndex: 0, done: false, history: [] } as const
+  const drawn = strokes.map((s) => ({ ...s, stepIndex: -1, strokeIndex: -1, grade: null, level: 4 as const }))
+  beforeEach(async () => {
+    await db.setInProgress({
+      id: 'u', route: '/draw/object/sun?l=2', session: { ...begun, steps: [], history: [], drawn },
+    })
+    await db.setInProgress(entry.unfinishedFree('cut', strokes))
+  })
+  const row = () =>
+    [...document.querySelectorAll('.left-off a')].map((a) => [a.textContent, a.getAttribute('href')])
+  const both = [['vẽ tự do', '#/free?d=cut'], ['mặt trời · sun', '#/draw/object/sun?l=2&d=u']]
+
+  test('mọi bức dở nằm trên các bức đã xong, chạm là vẽ tiếp', async () => {
+    await db.saveDrawing(vase)
+    await open()
+    expect(screen.getByRole('heading', { name: 'Đang vẽ dở' })).toBeTruthy()
+    expect(row()).toEqual(both)
+    const links = screen.getAllByRole('link').map((l) => l.getAttribute('href'))
+    expect(links.slice(-3)).toEqual([both[0][1], both[1][1], '#/gallery/v'])
+  })
+
+  test('chưa có bức nào xong thì vẫn có hàng đang dở, không nói là chưa có bức nào', async () => {
+    await open()
+    expect(row()).toEqual(both)
+    expect(document.body.textContent).not.toContain('Chưa có bức nào')
+  })
+
+  test('bỏ một bức cũng hỏi lại một lần; giữ lại thì còn nguyên', async () => {
+    await open()
+    await press('Xóa vẽ tự do')
+    expect(screen.getByText('Xóa bức này nhé? Xóa rồi thì không lấy lại được.')).toBeTruthy()
+    await press('Giữ lại')
+    expect(row()).toEqual(both)
+    expect(await db.listInProgress()).toHaveLength(2)
+    await press('Xóa vẽ tự do')
+    await press('Xóa tranh')
+    expect(row()).toEqual(both.slice(1))
+    expect((await db.listInProgress()).map((p) => p.id)).toEqual(['u'])
+  })
+
+  test('chưa bỏ được thì nói nhẹ và bức vẫn ở đó', async () => {
+    await open()
+    vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
+    await press('Xóa vẽ tự do')
+    await press('Xóa tranh')
+    expect(screen.getByRole('status').textContent).toBe('Chưa xóa được, lát nữa mình thử lại nhé.')
+    expect(row()).toEqual(both)
+  })
+})
+
 test('xóa xong khi người xem đã sang chỗ khác thì không kéo họ về', async () => {
   for (const d of [vase, sun]) await db.saveDrawing(d)
   const view = await open('v')

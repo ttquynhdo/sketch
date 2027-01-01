@@ -42,7 +42,7 @@ const link = (name: string | RegExp) => screen.queryByRole('link', { name })
 const wishButton = () => screen.queryByRole('button', { name: 'Ghi lại để thêm sau' })
 
 const pts = [{ x: 0.3, y: 0.3 }, { x: 0.6, y: 0.5 }]
-async function leaveUnfinished(target: DrawTarget, done = false) {
+async function leaveUnfinished(target: DrawTarget, done = false, id = 'd') {
   const steps =
     target.kind === 'object'
       ? compose.objectGuide(content.getObject(target.id)!)
@@ -50,7 +50,7 @@ async function leaveUnfinished(target: DrawTarget, done = false) {
   let session = guide.submitStroke(guide.createSession(steps, 1), pts, 3)
   if (done) session = guide.finish(session)
   await db.setInProgress({
-    id: 'd', route: route.drawRoute(target), session, picture: done ? drawing('d') : undefined,
+    id, route: route.drawRoute(target), session, picture: done ? drawing(id) : undefined,
   })
 }
 const drawing = (id: string, createdAt = 1) => ({
@@ -141,7 +141,27 @@ test('có buổi vẽ dở thì hiện thẻ Vẽ tiếp', async () => {
   await open()
   const card = link(/Vẽ tiếp/)!
   expect(card.textContent).toContain('lọ hoa · vase')
-  expect(card.getAttribute('href')).toBe('#/draw/object/vase')
+  expect(card.getAttribute('href')).toBe('#/draw/object/vase?d=d')
+})
+
+test('nhiều bức dở: ba bức mới nhất, bức mới nhất là thẻ chính, mỗi hình dẫn tới đúng bức của nó', async () => {
+  const scene: DrawTarget = { kind: 'scene', id: 'summer-sea', level: 1 }
+  await leaveUnfinished({ kind: 'object', id: 'sun' }, false, 'oldest')
+  await leaveUnfinished(scene, false, 'a')
+  await leaveUnfinished({ ...scene, level: 4 }, false, 'b')
+  await leaveUnfinished({ kind: 'object', id: 'bus' }, false, 'c')
+  // No longer in the library: not offered, and not in the way of the others.
+  await leaveUnfinished({ kind: 'object', id: 'vase' }, false, 'gone')
+  const vase = content.allObjects.findIndex((o) => o.id === 'vase')
+  content.allObjects.splice(vase, 1)
+  await open()
+  const links = screen.getAllByRole('link', { name: /Vẽ tiếp/ })
+  expect(links.map((l) => l.getAttribute('href'))).toEqual([
+    '#/draw/object/bus?d=c', '#/draw/scene/summer-sea?l=4&d=b', '#/draw/scene/summer-sea?l=1&d=a',
+  ])
+  expect(links.map((l) => l.textContent)).toEqual([expect.stringContaining('xe buýt'), '', ''])
+  expect(links.every((l) => l.querySelector('canvas'))).toBe(true)
+  expect(links[1].getAttribute('aria-label')).toBe('Vẽ tiếp cảnh Mùa hè bên biển')
 })
 
 test('thẻ Vẽ tiếp của một cảnh nói rõ là cảnh và mở đúng cảnh đã đổi món', async () => {
@@ -150,7 +170,7 @@ test('thẻ Vẽ tiếp của một cảnh nói rõ là cảnh và mở đúng c
   await open()
   const card = link(/Vẽ tiếp/)!
   expect(card.textContent).toContain('cảnh Mùa hè bên biển')
-  expect(card.getAttribute('href')).toBe(`#${route.drawRoute(target)}`)
+  expect(card.getAttribute('href')).toBe(`#${route.drawRoute({ ...target, drawing: 'd' })}`)
 })
 
 test('bức đã xong mà chưa cất được không phải là bức để Vẽ tiếp', async () => {

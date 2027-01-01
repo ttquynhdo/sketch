@@ -16,7 +16,9 @@ import { shouldSuggestLevelUp } from '../../scoring/score'
 import { db, type InProgress } from '../../storage/db'
 import { newId } from '../../storage/newId'
 import { changeSettings, currentSettings, loadSettings } from '../../storage/settings'
-import { dropUnfinished, keepUnfinished, listResumable, saveFinished } from '../../storage/unfinished'
+import { dropUnfinished, keepUnfinished, saveFinished } from '../../storage/unfinished'
+import { replaceAddress } from '../address'
+import { findLeftOff } from '../leftOff'
 import { drawRoute, type DrawTarget } from './route'
 
 /** How long the page rests after a step before showing what comes next. */
@@ -47,10 +49,14 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
   // The level to suggest, or that the person has agreed to one.
   const [suggestion, setSuggestion] = useState<Level | 'agreed' | null>(null)
 
+  // Whether this page goes on with an older drawing, or has left that one for a fresh page.
+  const [older, setOlder] = useState<'here' | 'left' | null>(null)
+
   const { session, resting } = state
   const live = useRef(session)
   live.current = session
-  const route = drawRoute(target)
+  // What is drawn. Which drawing of it this is, the entry's id tells.
+  const route = drawRoute({ ...target, drawing: undefined })
   const id = useRef('')
   id.current ||= newId()
   // Whether an entry for this drawing is stored among the unfinished ones.
@@ -70,8 +76,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       if (!open || target.level !== undefined || picked.current || settled.current) return
       setState((s) => ({ ...s, session: setLevel(s.session, level) }))
     })
-    void listResumable(route).then((list) => {
-      const saved = list.find((p) => p.id !== id.current)
+    void findLeftOff(target, id.current).then((saved) => {
       const early = live.current
       if (!open || !saved || settled.current || early.done) return
       settled.current = true
@@ -79,6 +84,8 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       id.current = saved.id
       kept.current = true
       finishedBefore.current = saved.finishedBefore === true
+      setOlder('here')
+      // At the level it was left at. The level chosen for new drawings stays what it is.
       const whole = takeUp(saved.session, early)
       setState(start(picked.current ? setLevel(whole, picked.current) : whole))
     })
@@ -111,6 +118,8 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     } else if (session.drawn.length > 0 || kept.current) {
       kept.current = true
       void releaseAbsorbed(keepUnfinished(entry()))
+      // So that a reload goes on with this one.
+      nameInAddress()
     }
   }, [session])
 
@@ -120,6 +129,22 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     if (!old || !(await stored)) return
     dropUnfinished(old)
     if (absorbed.current === old) absorbed.current = null
+  }
+
+  const nameInAddress = () => replaceAddress(drawRoute({ ...target, drawing: id.current }))
+
+  /** A blank page. With `keep`, what was on it stays as it was stored last; otherwise it is begun anew. */
+  function begin(level: Level, keep: boolean) {
+    settled.current = true
+    if (keep) {
+      id.current = newId()
+      absorbed.current = null
+      kept.current = false
+      finishedBefore.current = false
+    }
+    setSuggestion(null)
+    setUnsaved(null)
+    setState(start(createSession(steps, level)))
   }
 
   const entry = (): InProgress => ({
@@ -210,18 +235,18 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     },
     /** A new drawing of the same thing. The one just finished stays as it is, saved or not. */
     startAgain() {
-      settled.current = true
-      // A page left blank is simply begun anew.
-      if (finishedBefore.current) {
-        id.current = newId()
-        absorbed.current = null
-        kept.current = false
-        finishedBefore.current = false
-      }
-      setSuggestion(null)
-      setUnsaved(null)
-      setState(start(createSession(steps, nextLevel.current ?? session.level)))
+      // Without a picture there is nothing to keep.
+      begin(nextLevel.current ?? session.level, finishedBefore.current)
       nextLevel.current = null
+      setOlder(null)
+    },
+    older,
+    /** A fresh page in place of the older drawing, which stays among the unfinished ones. */
+    leaveOlder() {
+      begin(target.level ?? currentSettings().level, true)
+      // At once: the address may still name the older one.
+      nameInAddress()
+      setOlder('left')
     },
   }
 }
