@@ -12,6 +12,13 @@
   font-size: 18px;
 }
 
+/* For the greeting only. Basic Latin letters, from Google Fonts, under the SIL Open Font License. */
+@font-face {
+  font-family: Delius;
+  src: url('./fonts/delius.woff2') format('woff2');
+  font-display: block;
+}
+
 *,
 *::before,
 *::after {
@@ -160,7 +167,8 @@ h2 {
 
 /* An invitation, not a title. */
 .home h1 {
-  font-size: 1.25rem;
+  font-family: Delius, system-ui, sans-serif;
+  font-size: 1.4rem;
   font-weight: 400;
   opacity: 0.8;
 }

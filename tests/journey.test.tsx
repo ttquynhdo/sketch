@@ -76,6 +76,6 @@ test('từ trang đầu: tìm một món, vẽ xong, thấy nó trong bộ sưu 
   expect(screen.queryByRole('heading', { name: 'Keep drawing' })).toBeNull()
 
   await follow('Back')
-  expect(await screen.findByRole('heading', { name: 'Ease into a little peace.' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Ease into a little peace' })).toBeTruthy()
   expect(await screen.findByRole('link', { name: 'My drawings' })).toBeTruthy()
 })

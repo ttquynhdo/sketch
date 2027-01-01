@@ -35,7 +35,7 @@ export default defineConfig({
       // The icons are matched below, and the plugin adds the manifest itself.
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['**/*.{html,js,css,png,svg}'],
+        globPatterns: ['**/*.{html,js,css,png,svg,woff2}'],
       },
     }),
   ],

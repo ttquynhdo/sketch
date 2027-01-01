@@ -53,7 +53,7 @@ const drawing = (id: string, createdAt = 1) => ({
   id, kind: 'free' as const, strokes: [{ pts, width: 3 }], createdAt,
 })
 
-const GREETING = 'Ease into a little peace.'
+const GREETING = 'Ease into a little peace'
 const still = () => screen.queryAllByRole('link', { name: /still here/ })
 const picked = () => link(/Pick for me/)!.getAttribute('href')
 
