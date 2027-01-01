@@ -306,7 +306,7 @@ describe('buổi vẽ dở', () => {
     expect(window.location.hash).toMatch(/^#\/draw\/object\/vase\?d=(?!old$).+/)
     expect(screen.getByText('Step 1 of 9')).toBeTruthy()
     expect(button('Watch, then draw')).toBeTruthy()
-    expect(screen.getByText('Your other drawing is saved')).toBeTruthy()
+    expect(screen.getByText('Other one saved')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'New page' })).toBeNull()
     await draw(line)
     const all = (await db.listInProgress())!
@@ -838,14 +838,14 @@ describe('vẽ xong', () => {
     const save = vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
     await press('Done')
     await pause(450)
-    expect(screen.getByText(/Your drawing isn't saved yet/)).toBeTruthy()
+    expect(screen.getByText(/Not saved yet/)).toBeTruthy()
     expect(screen.queryByText(STORED)).toBeNull()
     expect(frame.ink).toHaveLength(1)
     expect(await db.listUnsaved()).toHaveLength(1)
 
     save.mockRestore()
-    await press('Try saving again')
-    expect(screen.queryByText(/Your drawing isn't saved yet/)).toBeNull()
+    await press('Try again')
+    expect(screen.queryByText(/Not saved yet/)).toBeNull()
     expect(screen.getByText(STORED)).toBeTruthy()
     expect(await db.listDrawings()).toHaveLength(1)
     expect(await db.listUnsaved()).toEqual([])
@@ -993,7 +993,7 @@ describe('vẽ xong', () => {
   })
 
   describe('gợi ý bớt nét đứt', () => {
-    const suggestion = /Next time, would you like to follow the dots/
+    const suggestion = /Follow the dots next time/
     const good = async () => {
       for (const at of [1, 2]) await db.addAttempt({ level: 1, total: 5, ok: 5, at })
     }
@@ -1022,8 +1022,8 @@ describe('vẽ xong', () => {
     })
 
     test.each([
-      [2, 'Next time, would you like to watch, then draw?'],
-      [3, 'Next time, would you like to draw on your own?'],
+      [2, 'Watch, then draw next time?'],
+      [3, 'Draw on your own next time?'],
     ] as [Level, string][])('ở mức %i nói đúng mức kế', async (level, words) => {
       for (const at of [1, 2]) await db.addAttempt({ level, total: 5, ok: 5, at })
       await open({ id: 'sun', level })

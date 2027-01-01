@@ -36,7 +36,7 @@ export function Free({ id }: { id?: string }) {
         </TopBar>
         {unsaved && (
           <span class="free-note" role="status">
-            Your drawing isn't saved yet, but it's still here.
+            Not saved yet. Your drawing is still here.
           </span>
         )}
       </div>
@@ -99,7 +99,7 @@ export function Free({ id }: { id?: string }) {
             disabled={saving || page.strokes.length === 0}
             onClick={finish}
           >
-            {saving ? 'Saving…' : unsaved ? 'Try saving again' : 'Done'}
+            {saving ? 'Saving…' : unsaved ? 'Try again' : 'Done'}
           </button>
         </div>
       </footer>

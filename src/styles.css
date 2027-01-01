@@ -197,6 +197,11 @@ h2 {
   min-width: 0;
 }
 
+/* So that a name breaks before its meaning, and not within. */
+.resume-words > span {
+  text-wrap: wrap;
+}
+
 .resume strong {
   font-size: 1.25rem;
   font-weight: 600;
@@ -532,6 +537,11 @@ h2 {
   opacity: 0.8;
 }
 
+/* The count stays on one line; a note beside it may take two. */
+.draw-step:not([role]) {
+  white-space: nowrap;
+}
+
 .icon {
   flex: none;
   width: 1.4em;
@@ -604,8 +614,9 @@ h2 {
   font-weight: 600;
 }
 
-/* The meaning, quieter than the word itself. */
+/* The meaning, quieter than the word itself. It goes to the next line whole. */
 [lang='vi'] {
+  display: inline-block;
   font-weight: 400;
   opacity: 0.8;
 }

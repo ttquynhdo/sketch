@@ -147,7 +147,7 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
           {open ? (
             <section class="setup-swap">
               <div class="setup-swap-top">
-                <h2>What would you like here?</h2>
+                <h2>What goes here?</h2>
                 {overrides[open.id] && (
                   <button type="button" class="tool" onClick={() => put(open, open.objectId)}>
                     Change it back

@@ -16,9 +16,9 @@ import { sceneRoute } from './sceneRoute'
 
 /** By the level suggested. */
 const SUGGESTIONS: Partial<Record<Level, string>> = {
-  2: 'Next time, would you like to follow the dots?',
-  3: 'Next time, would you like to watch, then draw?',
-  4: 'Next time, would you like to draw on your own?',
+  2: 'Follow the dots next time?',
+  3: 'Watch, then draw next time?',
+  4: 'Draw on your own next time?',
 }
 
 function find({ kind, id, overrides = {} }: DrawTarget): { name: Bi; steps: GuideStep[] } | null {
@@ -90,7 +90,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             )}
             {drawing.older === 'left' && (
               <span class="draw-step" role="status">
-                Your other drawing is saved
+                Other one saved
               </span>
             )}
             {/* A scene has so many steps that a count would only weigh on the person. */}
@@ -132,14 +132,14 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
               </div>
               {drawing.unsaved ? (
                 <div class="draw-note" role="status">
-                  <span>Your drawing isn't saved yet, but it's still here.</span>
+                  <span>Not saved yet. Your drawing is still here.</span>
                   <button
                     type="button"
                     class="tool"
                     disabled={drawing.unsaved.retrying}
                     onClick={drawing.retrySave}
                   >
-                    {drawing.unsaved.retrying ? 'Saving…' : 'Try saving again'}
+                    {drawing.unsaved.retrying ? 'Saving…' : 'Try again'}
                   </button>
                 </div>
               ) : drawing.suggestion === 'agreed' ? (
