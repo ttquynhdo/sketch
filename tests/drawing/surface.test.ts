@@ -208,6 +208,21 @@ describe('createSurface', () => {
     expect(strokes[0].pts[0].y).toBeCloseTo(0.5)
   })
 
+  test('lần nhấc bút không được báo: nét sau vẫn vẽ được, nét bỏ dở không lẫn vào', async () => {
+    await start()
+    const pen = { pointerType: 'pen', pressure: 0.5 }
+    fire('pointerdown', { ...pen, pointerId: 1, clientX: 10, clientY: 20 })
+    fire('pointermove', { ...pen, pointerId: 1, clientX: 60, clientY: 20 })
+    fire('pointerdown', { ...pen, pointerId: 2, clientX: 410, clientY: 320 })
+    fire('lostpointercapture', { ...pen, pointerId: 1 })
+    fire('pointermove', { ...pen, pointerId: 2, clientX: 460, clientY: 320 })
+    runFrames()
+    expect(painted.at(-1)!.live).toHaveLength(2)
+    fire('pointerup', { ...pen, pointerId: 2, clientX: 510, clientY: 320 })
+    expect(strokes).toHaveLength(1)
+    expect(strokes[0].pts.map((p) => p.y)).toEqual([0.5, 0.5, 0.5])
+  })
+
   test('đã thấy bút thì vùng vẽ sau, kể cả sau khi mở lại app, vẫn bỏ qua tay', async () => {
     await start()
     fire('pointerdown', { pointerType: 'pen', clientX: 10, clientY: 20 })

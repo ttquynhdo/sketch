@@ -37,10 +37,17 @@ test('bút giành quyền vẽ khi tay đang vẽ', () => {
   expect(f.owns(2)).toBe(true)
 })
 
-test('bút không giành quyền của bút hay chuột', () => {
+test('bút chạm lại với số mới luôn được vẽ, dù lần nhấc trước không được báo', () => {
   const f = new PointerFilter()
   f.down(pen(1))
-  expect(f.down(pen(2))).toBe(false)
+  expect(f.down(pen(2))).toBe(true)
+  expect(f.owns(1)).toBe(false)
+  // The late lift of the earlier one leaves the stroke alone.
+  f.up(1)
+  expect(f.owns(2)).toBe(true)
+})
+
+test('bút không giành quyền của chuột', () => {
   const g = new PointerFilter()
   g.down(mouse(1))
   expect(g.down(pen(2))).toBe(false)

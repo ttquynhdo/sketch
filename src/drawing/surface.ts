@@ -161,7 +161,7 @@ export function createSurface(
     const sameAgain = filter.owns(e.pointerId)
     if (!filter.down(e)) return
     if (filter.penSeen) rememberPen()
-    // Whatever another pointer was drawing was the palm: drop it.
+    // Whatever another pointer was drawing was the palm, or was never ended: drop it.
     if (sameAgain) finish()
     live = { pts: [], toolWidth: o.tool?.().width ?? DEFAULT_WIDTH, pressure: 0, samples: 0 }
     try {
