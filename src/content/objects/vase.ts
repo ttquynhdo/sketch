@@ -51,12 +51,13 @@ export const vase: ObjectDef = {
       strokes: [ellipse(0.5, 0.47, 0.133, 0.022)],
     },
     {
-      hint: 'From the rim, draw two stems that curve up',
+      hint: 'Draw two stems up from the rim, then a short one off the taller stem',
       part: { vi: 'cành', en: 'stem' },
       why: 'A gentle curve makes a stem look soft and fresh.',
       strokes: [
         curve([[0.517, 0.49], [0.517, 0.37], [0.583, 0.225]]),
-        curve([[0.483, 0.49], [0.417, 0.4], [0.267, 0.33]]),
+        curve([[0.483, 0.49], [0.413, 0.405], [0.285, 0.345], [0.14, 0.29]]),
+        curve([[0.511, 0.415], [0.64, 0.385], [0.79, 0.358]]),
       ],
     },
     {
@@ -76,13 +77,13 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw two leaves, each with two curves that meet',
+      hint: 'Draw a leaf around the end of each side stem, with two curves that meet',
       part: { vi: 'lá', en: 'leaf' },
       strokes: [
-        curve([[0.267, 0.33], [0.117, 0.31], [0.05, 0.2]]),
-        curve([[0.267, 0.33], [0.233, 0.23], [0.05, 0.2]]),
-        curve([[0.515, 0.42], [0.633, 0.358], [0.817, 0.38]]),
-        curve([[0.515, 0.42], [0.683, 0.442], [0.817, 0.38]]),
+        curve([[0.285, 0.345], [0.222, 0.264], [0.05, 0.245]]),
+        curve([[0.285, 0.345], [0.137, 0.335], [0.05, 0.245]]),
+        curve([[0.64, 0.385], [0.742, 0.338], [0.9, 0.345]]),
+        curve([[0.64, 0.385], [0.773, 0.404], [0.9, 0.345]]),
       ],
     },
     {
