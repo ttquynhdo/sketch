@@ -7,6 +7,8 @@ import { isClosed, pathLength, strokeLength } from '../geometry/path'
 
 /** One stroke of this share of the target is enough, if it has the target's form: open, or closed in itself. */
 export const ONE_STROKE_SHARE = 0.6
+/** The same for an open target with corners, where one long side alone can be more than that. */
+export const ONE_STROKE_CORNERED_SHARE = 0.7
 /** Several pieces have to add up to this share of a curve. */
 export const OPEN_SHARE = 0.6
 export const CLOSED_SHARE = 0.9
@@ -36,8 +38,10 @@ export function completes(pieces: Pt[][], target: Stroke): boolean {
 
   const piece = pieces[pieces.length - 1]
   const length = pathLength(piece)
+  if (!closed) {
+    return length >= (side === null ? ONE_STROKE_SHARE : ONE_STROKE_CORNERED_SHARE) * whole
+  }
   if (length < ONE_STROKE_SHARE * whole) return false
-  if (!closed) return true
   // All sides but the shortest, in one stroke, leave twice this gap. That is not yet the whole shape.
   const gapMax = side === null ? LOOP_GAP_MAX : Math.min(LOOP_GAP_MAX, side / (whole - side) / 2)
   return pathLength([piece[0], piece[piece.length - 1]]) <= gapMax * length

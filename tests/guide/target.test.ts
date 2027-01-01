@@ -33,8 +33,7 @@ const shapes = [
 )
 const closed = shapes.filter(({ target }) => isClosed(target))
 
-// The bus's left wall: its long side is 66% of it, which for one stroke on an open target is enough.
-const ONE_SIDE_IS_ENOUGH = ['bus 3.1', 'summer-sea 24.1']
+const open = shapes.filter(({ target }) => !isClosed(target))
 
 describe('mọi hình có góc trong kho hình', () => {
   test('có hình để thử, cả trong cảnh', () => {
@@ -47,8 +46,18 @@ describe('mọi hình có góc trong kho hình', () => {
       const sides = sidesOf(target)
       return sides.some((_, i) => done(target, ...without(sides, i)))
     })
-    expect(leaks.map(({ name }) => name)).toEqual(ONE_SIDE_IS_ENOUGH)
+    expect(leaks.map(({ name }) => name)).toEqual([])
     for (const { name, target } of shapes) expect(done(target, ...sidesOf(target)), name).toBe(true)
+  })
+
+  test('hình hở: một nét đi hết các cạnh trừ cạnh cuối thì chưa xong, trọn cả hình thì xong', () => {
+    expect(open.length).toBeGreaterThan(0)
+    const leaks = open.flatMap(({ name, target }) => {
+      const first = target.pts.slice(0, -1)
+      expect(done(target, target.pts), name).toBe(true)
+      return done(target, first) ? [`${name}: ${(pathLength(first) / pathLength(target.pts)).toFixed(3)}`] : []
+    })
+    expect(leaks).toEqual([])
   })
 
   test.each(closed)('$name: một nét thiếu một cạnh thì chưa, cả vòng hở chút ít thì xong', ({ target }) => {
@@ -80,13 +89,14 @@ test('cạnh rất ngắn không đòi vẽ gần như trọn vẹn', () => {
   expect(completes(halves(CORNERED_SHARE_MAX - 0.001), target)).toBe(false)
 })
 
-test('hình hở có góc: một nét liền từ 0,6 thì xong, nhiều mẩu thì phải gần đủ', () => {
+test('hình hở có góc: một nét liền từ 0,7 thì xong, nhiều mẩu thì phải gần đủ', () => {
   const door: Stroke = {
     pts: [[0.3, 0.8], [0.3, 0.3], [0.5, 0.3], [0.5, 0.8]].map(([x, y]) => ({ x, y })),
     smooth: false,
   }
   const all = samplePath(door, 101)
-  expect(done(door, all.slice(0, 63))).toBe(true)
+  expect(done(door, all.slice(0, 72))).toBe(true)
+  expect(done(door, all.slice(0, 69))).toBe(false)
   expect(done(door, all.slice(0, 41), all.slice(40, 81))).toBe(false)
 })
 
@@ -95,6 +105,7 @@ test('nét cong giữ các mức cũ', () => {
   const bow = curve([[0.2, 0.5], [0.5, 0.1], [0.8, 0.5]])
   expect(done(bow, part(bow, 0, 30), part(bow, 30, 61))).toBe(true)
   expect(done(bow, part(bow, 0, 30), part(bow, 30, 59))).toBe(false)
+  expect(done(bow, part(bow, 0, 61))).toBe(true)
   const circle = ellipse(0.6, 0.5, 0.2, 0.2)
   expect(done(circle, part(circle, 0, 50), part(circle, 50, 91))).toBe(true)
   expect(done(circle, part(circle, 0, 50), part(circle, 50, 89))).toBe(false)
