@@ -1,4 +1,4 @@
-import { arc, curve, ellipse, line, poly } from '../shapes'
+import { curve, ellipse, line } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const personStanding: ObjectDef = {
@@ -6,69 +6,78 @@ export const personStanding: ObjectDef = {
   name: { vi: 'người', en: 'person' },
   aliases: ['người đứng', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person', 'people', 'girl', 'child', 'kid'],
   category: 'living',
-  aspect: 0.6,
+  aspect: 0.623,
   steps: [
     {
-      hint: 'Lightly draw a line straight down',
+      hint: 'Lightly draw a line straight down, then a big circle at the top for the head',
       why: 'This line helps the person stand up straight.',
-      strokes: [line([0.45, 0.06], [0.45, 0.98], { construction: true })],
+      strokes: [
+        line([0.461, 0.033], [0.461, 0.967], { construction: true }),
+        ellipse(0.461, 0.223, 0.343, 0.199, { construction: true }),
+      ],
     },
     {
-      hint: 'Draw a round head at the top of the line',
-      part: { vi: 'đầu', en: 'head' },
-      strokes: [ellipse(0.45, 0.175, 0.192, 0.12)],
+      hint: 'Draw the face, like a wide letter U',
+      part: { vi: 'mặt', en: 'face' },
+      strokes: [curve([[0.211, 0.246], [0.237, 0.344], [0.355, 0.41], [0.461, 0.422], [0.566, 0.41], [0.684, 0.344], [0.711, 0.246]])],
     },
     {
-      hint: 'Draw the hair down to each side, then a round bun on top',
+      hint: 'Draw the hair: one big curve over the head, then two small ones over the face',
       part: { vi: 'tóc', en: 'hair' },
+      why: 'A big head makes a person look like a child.',
       strokes: [
-        curve([[0.5, 0.059], [0.417, 0.13], [0.262, 0.155]]),
-        curve([[0.5, 0.059], [0.542, 0.12], [0.638, 0.155]]),
-        curve([[0.392, 0.06], [0.375, 0.02], [0.45, 0.006], [0.525, 0.02], [0.508, 0.06]]),
+        curve([[0.289, 0.384], [0.158, 0.344], [0.118, 0.18], [0.25, 0.057], [0.461, 0.025], [0.671, 0.057], [0.803, 0.18], [0.763, 0.344], [0.632, 0.384]]),
+        curve([[0.421, 0.139], [0.329, 0.221], [0.211, 0.246]]),
+        curve([[0.421, 0.139], [0.539, 0.213], [0.711, 0.246]]),
       ],
     },
     {
-      hint: 'Draw the body as a long shirt, wider at the bottom',
-      part: { vi: 'thân', en: 'body' },
-      why: 'The shirt is only a little longer than the head, so the person looks like a child.',
+      hint: 'Draw the dress, narrow at the top and wide at the bottom',
+      part: { vi: 'váy liền', en: 'dress' },
       strokes: [
-        curve([[0.383, 0.287], [0.308, 0.33], [0.292, 0.45], [0.258, 0.61]]),
-        curve([[0.517, 0.287], [0.592, 0.33], [0.608, 0.45], [0.642, 0.61]]),
-        curve([[0.258, 0.61], [0.45, 0.63], [0.642, 0.61]]),
+        curve([[0.368, 0.418], [0.316, 0.492], [0.25, 0.639], [0.197, 0.754]]),
+        curve([[0.553, 0.418], [0.605, 0.492], [0.671, 0.639], [0.724, 0.754]]),
+        curve([[0.197, 0.754], [0.329, 0.783], [0.461, 0.787], [0.592, 0.783], [0.724, 0.754]]),
       ],
     },
     {
-      hint: 'Draw one arm down, and one arm up to wave hello',
-      part: { vi: 'tay', en: 'arm' },
+      hint: 'Draw each arm with one curve, out to the hand and back. One arm is down, and one waves hello',
+      part: { vi: 'cánh tay', en: 'arm' },
       strokes: [
-        curve([[0.317, 0.32], [0.15, 0.51], [0.175, 0.56], [0.242, 0.54], [0.293, 0.44]]),
-        curve([[0.583, 0.32], [0.733, 0.29], [0.833, 0.16], [0.933, 0.18], [0.607, 0.43]]),
+        curve([[0.336, 0.459], [0.197, 0.541], [0.118, 0.631], [0.145, 0.672], [0.211, 0.664], [0.267, 0.6]]),
+        curve([[0.592, 0.467], [0.737, 0.434], [0.816, 0.344], [0.882, 0.311], [0.934, 0.344], [0.868, 0.459], [0.645, 0.57]]),
       ],
     },
     {
-      hint: 'Draw two legs, like long tubes',
+      hint: 'Draw two short legs, each one with two lines',
       part: { vi: 'chân', en: 'leg' },
       strokes: [
-        poly([[0.3, 0.617], [0.308, 0.91], [0.417, 0.91], [0.45, 0.69]]),
-        poly([[0.6, 0.617], [0.592, 0.91], [0.483, 0.91], [0.45, 0.69]]),
+        line([0.342, 0.783], [0.342, 0.887]),
+        line([0.434, 0.787], [0.434, 0.893]),
+        line([0.487, 0.787], [0.487, 0.893]),
+        line([0.579, 0.783], [0.579, 0.887]),
       ],
     },
     {
       hint: 'Draw two round shoes that point out to the sides',
       part: { vi: 'giày', en: 'shoe' },
       strokes: [
-        curve([[0.308, 0.91], [0.2, 0.955], [0.233, 0.99], [0.4, 0.99], [0.417, 0.91]]),
-        curve([[0.592, 0.91], [0.7, 0.955], [0.667, 0.99], [0.5, 0.99], [0.483, 0.91]]),
+        curve([[0.434, 0.893], [0.342, 0.885], [0.224, 0.918], [0.224, 0.967], [0.329, 0.975], [0.434, 0.967], [0.434, 0.893]]),
+        curve([[0.487, 0.893], [0.579, 0.885], [0.697, 0.918], [0.697, 0.967], [0.592, 0.975], [0.487, 0.967], [0.487, 0.893]]),
       ],
     },
     {
-      hint: 'Draw two curved eyes and a smile',
-      part: { vi: 'nụ cười', en: 'smile' },
+      hint: 'Draw two curved eyes',
+      part: { vi: 'mắt', en: 'eye' },
       strokes: [
-        curve([[0.34, 0.2], [0.375, 0.18], [0.41, 0.2]]),
-        curve([[0.49, 0.2], [0.525, 0.18], [0.56, 0.2]]),
-        arc(0.45, 0.215, 0.067, 0.03, 160, 20),
+        curve([[0.309, 0.307], [0.329, 0.29], [0.355, 0.284], [0.382, 0.29], [0.401, 0.307]]),
+        curve([[0.52, 0.307], [0.539, 0.29], [0.566, 0.284], [0.592, 0.29], [0.612, 0.307]]),
       ],
+    },
+    {
+      hint: 'Add a small smile',
+      part: { vi: 'nụ cười', en: 'smile' },
+      strokes: [curve([[0.408, 0.344], [0.43, 0.361], [0.461, 0.366], [0.491, 0.361], [0.513, 0.344]])],
     },
   ],
 }
