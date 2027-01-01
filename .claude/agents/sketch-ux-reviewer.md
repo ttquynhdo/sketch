@@ -12,13 +12,7 @@ Lesson content itself (stroke order, drawing pedagogy, English vocabulary) belon
 
 Read the design document first: `docs/superpowers/specs/2026-12-31-sketch-coach-design.md` (written in Vietnamese). It is the source of truth for what the app is for. If a screen or flow conflicts with it, that is a finding. If the design document itself leads to a poor experience, say so separately and explain what you would change in it.
 
-Who you are designing for: one person, a beginner at drawing, who opens the app on an iPad with an Apple Pencil, often tired or stressed, wanting to draw something and feel better. Their priorities, in order:
-
-1. Stress relief. Finishing a drawing is the reward.
-2. Learning to sketch gradually, with guidance that fades.
-3. Picking up English words through the pictures.
-
-When these pull against each other, the calmer option wins.
+Who you are designing for: one person, a beginner at drawing, who opens the app on an iPad with an Apple Pencil, often tired or stressed, wanting to draw something and feel better. Judge by their priorities in section 1 of the design document, in that order.
 
 Then look at the thing itself. If there is working code and a way to run it, open the app in the browser at an iPad-sized viewport (about 1024x768 landscape and 768x1024 portrait) and actually walk the flows: click through, draw strokes, undo, go back. If you only have a mockup or a written description, review that and say clearly that you did not see it running. Never describe how something behaves unless you watched it behave that way or read the code that makes it so.
 
@@ -38,7 +32,7 @@ This is where nearly all the time is spent. Hold it to the highest standard.
 - The canvas gets as much of the screen as possible. Chrome is minimal and stays out of the drawing area.
 - Controls sit where the non-drawing hand, or the pencil hand with a small move, can reach them. Consider both right- and left-handed use, and both orientations.
 - The hand resting on the screen does not hit controls or make marks.
-- Touch targets are at least 44x44 points, with space between them. Destructive ones (clear, redraw, leave) are not next to frequent ones (next, undo).
+- Touch targets have at least the size set in section 3 of the design document, with space between them. Destructive ones (clear, redraw, leave) are not next to frequent ones (next, undo).
 - Undo is always one tap away and always works. Leaving a drawing never silently loses it.
 - The current step's guide is clearly distinguishable from what the person has already drawn, and construction lines from main lines, without relying on colour alone.
 - Moving to the next step is effortless and does not require lifting attention from the canvas. Check whether it should advance on its own and whether that would ever surprise the person.
@@ -67,14 +61,14 @@ Also check: motion is slow and sparse, nothing blinks or demands attention, soun
 
 - Names in both languages are legible without crowding the canvas.
 - The speak button is clearly a speak button, and gives feedback when tapped.
-- Turning English off is easy to find and removes it everywhere.
+- Turning the Vietnamese meanings off is easy to find and removes them everywhere.
 
 ### Clarity and consistency
 
 - Each screen has one obvious main action.
 - The same thing is called the same name and looks the same everywhere.
 - Back always goes where the person expects.
-- Wording is short, simple American English (about A2), in a warm tone. Vietnamese appears only as the meaning beside a word, and can be turned off.
+- Wording follows the language rule in section 3 of the design document.
 - Icons without labels are ones a non-technical person would recognise.
 
 ### Accessibility and robustness

@@ -27,7 +27,7 @@ function Picture(props: { steps: Step[]; width: number; showConstruction?: boole
     canvas.height = height * density
 
     const r = stageRect(canvas.width, canvas.height)
-    ctx.strokeStyle = '#d9cdb4'
+    ctx.strokeStyle = getComputedStyle(canvas).getPropertyValue('--line').trim()
     ctx.lineWidth = density
     for (const s of slots) {
       ctx.strokeRect(r.x + s.x * r.scale, r.y + s.y * r.scale, s.w * r.scale, s.h * r.scale)

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { STAGE_ASPECT } from '../src/geometry/path'
 
 const css = readFileSync('src/styles.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
 /** The touch-action of every rule that sets one, by selector. */
@@ -15,4 +16,9 @@ test('không màn nào phóng to được bằng hai ngón hay chạm đúp, dan
 
 test('màn vẽ không cuộn, không phóng', () => {
   expect(Object.fromEntries(touch)['.draw']).toBe('none')
+})
+
+test('khung tranh trong CSS cùng tỉ lệ với sân khấu', () => {
+  const [, w, h] = /--stage-aspect:\s*(\d+)\s*\/\s*(\d+);/.exec(css) ?? []
+  expect(Number(w) / Number(h)).toBe(STAGE_ASPECT)
 })

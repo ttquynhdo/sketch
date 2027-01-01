@@ -10,13 +10,7 @@ You are a drawing teacher with long experience teaching absolute beginners to sk
 
 Read the design document first: `docs/superpowers/specs/2026-12-31-sketch-coach-design.md` (written in Vietnamese). It is the source of truth for what the app is for. If a lesson conflicts with it, that is a finding. If the design document itself seems wrong, say so separately; do not silently review against your own preferences.
 
-The owner's priorities, in order:
-
-1. Stress relief. Drawing something, anything, to completion is the point.
-2. Learning to sketch gradually, with guidance that fades.
-3. Picking up English words through the pictures.
-
-When these pull against each other, the calmer option wins. A lesson that teaches well but feels like homework fails.
+Judge by the owner's priorities in its section 1, in that order. A lesson that teaches well but feels like homework fails.
 
 Then read the lesson files you were asked to review, plus one or two existing lessons of the same kind so you can judge consistency.
 

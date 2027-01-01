@@ -3,6 +3,9 @@
   --card: #fffaf0;
   --ink: #3b352c;
   --line: #d9cdb4;
+  --line-strong: #a8987a;
+  /* STAGE_ASPECT in geometry/path.ts; a test compares them. */
+  --stage-aspect: 4 / 3;
 
   color-scheme: light;
   font-family: system-ui, -apple-system, sans-serif;
@@ -135,7 +138,7 @@ h2 {
 .picture {
   display: block;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--stage-aspect);
 }
 
 .home-top {
@@ -348,7 +351,7 @@ h2 {
   min-height: 44px;
   padding: 0;
   transform: translate(-50%, -50%);
-  border: 1.5px dashed #a8987a;
+  border: 1.5px dashed var(--line-strong);
   border-radius: 0.75rem;
   background: none;
   color: inherit;
@@ -433,7 +436,7 @@ h2 {
   display: block;
   max-width: 100%;
   height: auto;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: var(--stage-aspect);
   border: 1px solid var(--line);
   border-radius: 0.5rem;
   background: var(--card);
@@ -935,7 +938,7 @@ span.name {
   flex: none;
   width: 3.2rem;
   height: 1.9rem;
-  border: 1.5px solid #a8987a;
+  border: 1.5px solid var(--line-strong);
   border-radius: 1rem;
   background: var(--paper);
 }
@@ -949,7 +952,7 @@ span.name {
   height: 1.3rem;
   transform: translateY(-50%);
   border-radius: 50%;
-  background: #a8987a;
+  background: var(--line-strong);
 }
 
 .setting[aria-checked='true'] .switch {

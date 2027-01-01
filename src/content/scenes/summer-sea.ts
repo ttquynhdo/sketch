@@ -1,3 +1,4 @@
+import { STAGE_ASPECT } from '../../geometry/path'
 import { curve, line } from '../shapes'
 import type { SceneDef } from '../types'
 
@@ -10,13 +11,13 @@ export const summerSea: SceneDef = {
       hint: 'Draw the horizon, one long line across the page',
       part: { vi: 'đường chân trời', en: 'horizon' },
       why: 'The horizon is as high as your eyes. It shows where the sky meets the sea.',
-      strokes: [line([0, 0.42], [4 / 3, 0.42])],
+      strokes: [line([0, 0.42], [STAGE_ASPECT, 0.42])],
     },
     {
       hint: 'Draw the shore with one soft curve',
       part: { vi: 'bờ biển', en: 'shore' },
       why: 'The shore is closer to us, so it is lower on the page.',
-      strokes: [curve([[0, 0.535], [0.35, 0.54], [0.7, 0.6], [1, 0.635], [4 / 3, 0.615]])],
+      strokes: [curve([[0, 0.535], [0.35, 0.54], [0.7, 0.6], [1, 0.635], [STAGE_ASPECT, 0.615]])],
     },
     {
       hint: 'Add two waves, and make the closer one bigger',

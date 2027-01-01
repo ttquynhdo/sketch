@@ -1,6 +1,6 @@
 # Bản thiết kế: ứng dụng vẽ theo để thư giãn, học sketch và học từ tiếng Anh
 
-Ngày: 2026-12-31 · Trạng thái: chờ duyệt · Bản 2 (thay hoàn toàn bản 1, vốn xoay quanh lộ trình "căn phòng một điểm tụ")
+Ngày: 2026-12-31 · Trạng thái: đã duyệt · Bản 2 (thay hoàn toàn bản 1, vốn xoay quanh lộ trình "căn phòng một điểm tụ")
 
 Mục nào ghi **(tôi quyết)** là lựa chọn của người viết thiết kế, chủ dự án chưa xác nhận riêng và có thể đổi.
 
@@ -57,8 +57,9 @@ Khung thiết kế giảng dạy đã chốt là **4C/ID**.
 - Safari trên iPad, dạng PWA; vẽ bằng Apple Pencil, ngón tay cũng dùng được.
 - Vùng vẽ không cuộn, không phóng to, không bật menu chọn chữ khi đang vẽ. Khi đang dùng bút, bàn tay tì lên màn hình không tạo nét.
 - Dữ liệu lưu trên máy. Safari có thể xóa dữ liệu của trang lâu không mở, nên phải xuất và nhập lại được tranh và tiến độ bằng file. **(tôi quyết)**
-- Giao diện và lời hướng dẫn bằng tiếng Anh đơn giản (chủ dự án chốt ngày 2027-01-01). Nghĩa tiếng Việt đứng sau mỗi từ, tắt được trong Cài đặt. Tìm kiếm nhận cả hai tiếng. Những câu giao diện tiếng Việt trích trong tài liệu này là bản nháp cũ.
-- Đưa lên Vercel dưới tên miền con của `quynhdo.me` (đề xuất `sketch.quynhdo.me`). Mọi lần đưa lên, kể cả bản thử, phải hỏi chủ dự án trước; họ chưa trả lời có cho phép đưa bản thử tự do hay không.
+- Giao diện và lời hướng dẫn bằng tiếng Anh Mỹ đơn giản, cỡ A2, giọng ấm (chủ dự án chốt ngày 2027-01-01). Nghĩa tiếng Việt đứng sau mỗi từ, tắt được trong Cài đặt. Tìm kiếm nhận cả hai tiếng. Những câu giao diện tiếng Việt trích trong tài liệu này là bản nháp cũ.
+- Nút bấm và chỗ chạm tối thiểu 44x44 điểm.
+- Chạy trên Vercel dưới tên miền con của `quynhdo.me`. Địa chỉ và cách đưa lên: mục "Releasing" trong `CLAUDE.md`.
 - Chỉ kiểm được cảm giác bút, chống tì tay và ngưỡng đo nét trên iPad thật của chủ dự án, nên kế hoạch dựng phải có các điểm dừng để họ thử.
 
 ## 4. Các cách dựng đã cân nhắc
@@ -146,7 +147,7 @@ Vẽ xong bước cuối thì nét đứt và nét dựng biến mất, chỉ c�
   - Tự vẽ: chỉ có hình nhỏ của cảnh hoàn chỉnh ở góc.
 - Món ở xa được đặt nhỏ hơn và cao hơn trên trang; đó là cách khung cảnh dạy ngầm về chiều sâu.
 - Bản đầu, các ô trong một khung không chồng lên nhau, để không phải xử lý nét bị che. **(tôi quyết)**
-- Mỗi món trong cảnh có nhãn tiếng Anh nhỏ, tắt được.
+- Mỗi món trong cảnh có nhãn tên nhỏ, theo cách hiện tên ở mục 3.
 
 ```
 ┌──────────────────────────────────────────┐

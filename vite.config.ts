@@ -1,13 +1,16 @@
+import { readFileSync } from 'node:fs'
 import preact from '@preact/preset-vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
-// The same as --paper in styles.css and theme-color in index.html.
-const PAPER = '#f7f1e3'
+// Read from the styles, for the manifest and for theme-color in index.html.
+const PAPER = /--paper:\s*(#[0-9a-f]{6});/i.exec(readFileSync('src/styles.css', 'utf8'))?.[1]
+if (!PAPER) throw new Error('No --paper color in src/styles.css')
 
 export default defineConfig({
   plugins: [
     preact(),
+    { name: 'paper-color', transformIndexHtml: (html) => html.replace('%PAPER%', PAPER) },
     VitePWA({
       // Not 'autoUpdate', which reloads the open page and would cut a stroke under way. A new
       // version waits until the app has been closed, and the old files stay until then.
