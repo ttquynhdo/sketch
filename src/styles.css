@@ -166,7 +166,7 @@ h2 {
   width: 100%;
   height: calc(100% - 1.5rem);
   /* None at all when there is no room for more than a blot. */
-  max-height: clamp(0rem, (100% - 5rem) * 999, 9rem);
+  max-height: clamp(0rem, (100% - 5rem) * 999, 5.5rem);
   margin: auto;
   overflow: visible;
   fill: none;
