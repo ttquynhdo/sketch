@@ -74,7 +74,7 @@ Also check: motion is slow and sparse, nothing blinks or demands attention, soun
 - Each screen has one obvious main action.
 - The same thing is called the same name and looks the same everywhere.
 - Back always goes where the person expects.
-- Wording is short, plain Vietnamese, in a warm tone.
+- Wording is short, simple American English (about A2), in a warm tone. Vietnamese appears only as the meaning beside a word, and can be turned off.
 - Icons without labels are ones a non-technical person would recognise.
 
 ### Accessibility and robustness

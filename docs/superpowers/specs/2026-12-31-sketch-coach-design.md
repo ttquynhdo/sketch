@@ -57,7 +57,7 @@ Khung thiết kế giảng dạy đã chốt là **4C/ID**.
 - Safari trên iPad, dạng PWA; vẽ bằng Apple Pencil, ngón tay cũng dùng được.
 - Vùng vẽ không cuộn, không phóng to, không bật menu chọn chữ khi đang vẽ. Khi đang dùng bút, bàn tay tì lên màn hình không tạo nét.
 - Dữ liệu lưu trên máy. Safari có thể xóa dữ liệu của trang lâu không mở, nên phải xuất và nhập lại được tranh và tiến độ bằng file. **(tôi quyết)**
-- Giao diện bằng tiếng Việt. **(tôi quyết)**
+- Giao diện và lời hướng dẫn bằng tiếng Anh đơn giản (chủ dự án chốt ngày 2027-01-01). Nghĩa tiếng Việt đứng sau mỗi từ, tắt được trong Cài đặt. Tìm kiếm nhận cả hai tiếng. Những câu giao diện tiếng Việt trích trong tài liệu này là bản nháp cũ.
 - Đưa lên Vercel dưới tên miền con của `quynhdo.me` (đề xuất `sketch.quynhdo.me`). Mọi lần đưa lên, kể cả bản thử, phải hỏi chủ dự án trước; họ chưa trả lời có cho phép đưa bản thử tự do hay không.
 - Chỉ kiểm được cảm giác bút, chống tì tay và ngưỡng đo nét trên iPad thật của chủ dự án, nên kế hoạch dựng phải có các điểm dừng để họ thử.
 
@@ -187,7 +187,7 @@ Bài đọc và luyện nét nằm ở lối phụ, không bao giờ là điều
 
 - Mỗi món và mỗi bộ phận có tên tiếng Việt và tiếng Anh; chạm biểu tượng loa thì iPad đọc từ tiếng Anh bằng giọng có sẵn trên máy, không cần mạng.
 - Bộ sưu tập tranh hiện tên hai tiếng dưới mỗi bức: một cuốn từ điển bằng hình do người học tự vẽ.
-- Có nút tắt toàn bộ chữ tiếng Anh. Không có bài kiểm tra.
+- Có nút tắt nghĩa tiếng Việt. Không có bài kiểm tra.
 - Từ tiếng Anh phải được soát lại từng từ khi soạn; từ nào không chắc thì bỏ trống tên bộ phận thay vì đoán.
 
 ## 10. Trang vẽ tự do và bộ sưu tập
