@@ -52,3 +52,27 @@ export function arc(
   )
   return stroke(pts, true, o)
 }
+
+/**
+ * A closed shape with straight sides and round corners, through the corner points given. `rx` and `ry` are
+ * the size of a corner. It is smooth, because it has no corners to stop at. It starts at the first point,
+ * which may also lie along a side: the hint dots are spread evenly from there.
+ */
+export function rounded(pts: XY[], rx: number, ry: number): Stroke {
+  const corner = (at: XY, before: XY, after: XY): XY[] => {
+    const towards = (to: XY): XY => [
+      at[0] + Math.sign(to[0] - at[0]) * Math.min(rx, Math.abs(to[0] - at[0])),
+      at[1] + Math.sign(to[1] - at[1]) * Math.min(ry, Math.abs(to[1] - at[1])),
+    ]
+    const [a, b] = [towards(before), towards(after)]
+    return Array.from({ length: 9 }, (_, k): XY => {
+      const t = k / 8
+      const mix = (n: 0 | 1) => (1 - t) ** 2 * a[n] + 2 * t * (1 - t) * at[n] + t ** 2 * b[n]
+      return [mix(0), mix(1)]
+    })
+  }
+  const [first, ...others] = pts.map((at, i) =>
+    corner(at, pts[(i + pts.length - 1) % pts.length], pts[(i + 1) % pts.length]),
+  )
+  return stroke([...first.slice(4), ...others.flat(), ...first.slice(0, 5)], true)
+}

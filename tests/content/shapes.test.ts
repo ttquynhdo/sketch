@@ -1,4 +1,4 @@
-import { arc, curve, ellipse, line, poly } from '../../src/content/shapes'
+import { arc, curve, ellipse, line, poly, rounded } from '../../src/content/shapes'
 import { samplePath } from '../../src/geometry/path'
 
 test('line là đoạn thẳng hai điểm', () => {
@@ -73,4 +73,22 @@ test('construction chỉ được gắn khi yêu cầu', () => {
   ]
   for (const s of strokes) expect(s.construction).toBe(true)
   expect(line([0, 0], [1, 1])).not.toHaveProperty('construction')
+})
+
+test('rounded khép kín đúng tuyệt đối, chạm đủ bốn cạnh nhưng không tới góc nhọn', () => {
+  const { pts, smooth } = rounded([[0, 0], [1, 0], [1, 0.5], [0, 0.5]], 0.1, 0.05)
+  // Each point counted as a corner would make the app wait for every tiny side.
+  expect(smooth).toBe(true)
+  expect(pts[pts.length - 1]).toEqual(pts[0])
+  const xs = pts.map((p) => p.x)
+  const ys = pts.map((p) => p.y)
+  expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([0, 1, 0, 0.5])
+  for (const [x, y] of [[0, 0], [1, 0], [1, 0.5], [0, 0.5]]) {
+    expect(pts.some((p) => p.x === x && p.y === y)).toBe(false)
+  }
+})
+
+test('rounded bắt đầu đúng ở điểm đầu khi điểm đó nằm giữa một cạnh', () => {
+  const { pts } = rounded([[0, 0.5], [0, 0], [1, 0], [1, 1], [0, 1]], 0.1, 0.1)
+  expect(pts[0]).toEqual({ x: 0, y: 0.5 })
 })
