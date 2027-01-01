@@ -4,6 +4,8 @@ import { askToPersist } from './persist'
 // What this run of the app last did with each drawing: its newest state, or null once it has been
 // let go. It goes before what is read from storage, which may be older, or never have been written.
 const newest = new Map<string, InProgress | null>()
+// The drawings, by id, whose newest state may not be stored: a write of it or of an earlier one failed.
+const unwritten = new Set<string>()
 let retrying = false
 
 /** The newest state of a stored entry, or null when it has been let go. */
@@ -17,13 +19,44 @@ function keep(p: InProgress): Promise<boolean> {
   newest.set(p.id, p)
   const stored = db.setInProgress(p)
   // On the side, so that nothing waits for it.
-  void stored.then((ok) => ok && askToPersist())
+  void stored.then((ok) => {
+    if (ok) {
+      askToPersist()
+      rewrite()
+    } else unwritten.add(p.id)
+  })
   return stored
+}
+
+/**
+ * Stores again what could not be stored before. It is always the newest state, and what has been let
+ * go meanwhile is passed over. Writes run in the order they are asked for, so later ones win.
+ */
+function rewrite(): void {
+  const ids = [...unwritten]
+  unwritten.clear()
+  for (const id of ids) {
+    const p = newest.get(id)
+    if (p) void keep(p)
+  }
+}
+
+/** After a deletion that failed. A retry may have passed it over meanwhile, so it is due another. */
+function putBack(p: InProgress): void {
+  newest.set(p.id, p)
+  unwritten.add(p.id)
+}
+
+/** True only when the entry is gone. */
+async function drop(id: string): Promise<boolean> {
+  const gone = await db.dropInProgress(id)
+  if (gone) rewrite()
+  return gone
 }
 
 export function dropUnfinished(id: string): void {
   newest.set(id, null)
-  void db.dropInProgress(id)
+  void drop(id)
 }
 
 /** Puts the picture among the finished drawings, and only then lets go of the stored session. */
@@ -123,10 +156,10 @@ export async function deletePicture(id: string): Promise<boolean> {
   // Before anything is written, so that no retry under way saves it again.
   newest.set(id, null)
   const restore = () => {
-    if (before && newest.get(id) === null) newest.set(id, before)
+    if (before && newest.get(id) === null) putBack(before)
   }
   // The entry goes first: one left alone would be taken for a picture still to be saved.
-  if (!(await db.dropInProgress(id))) {
+  if (!(await drop(id))) {
     restore()
     return false
   }
@@ -149,16 +182,17 @@ export async function deleteUnfinished(id: string): Promise<boolean> {
   if (before?.picture) return false
 
   newest.set(id, null)
-  if (await db.dropInProgress(id)) return true
+  if (await drop(id)) return true
   if (newest.get(id) === null) {
-    if (known) newest.set(id, before)
-    else newest.delete(id)
+    if (!known) newest.delete(id)
+    else if (before) putBack(before)
   }
   return false
 }
 
-/** Tries again to save the finished pictures that could not be saved before. */
+/** Tries again to store the drawings and the finished pictures that could not be stored before. */
 export async function retryUnsaved(): Promise<void> {
+  rewrite()
   if (retrying) return
   retrying = true
   for (const stored of (await listWaiting()).values()) {
@@ -167,4 +201,11 @@ export async function retryUnsaved(): Promise<void> {
     if (p) await deliver(p)
   }
   retrying = false
+}
+
+/** Also tries again when the app comes back, and when it goes away, which may be the last chance. */
+export function retryWhenShownOrHidden(): () => void {
+  const retry = () => void retryUnsaved()
+  document.addEventListener('visibilitychange', retry)
+  return () => document.removeEventListener('visibilitychange', retry)
 }

@@ -146,14 +146,22 @@ test('mũi tên quay lại giữ trang ở chỗ vẽ dở, không tính là xon
   expect(await db.listDrawings()).toEqual([])
 })
 
-test('nét cuối chưa ghi được thì lúc rời trang ghi lại lần nữa', async () => {
+test('rời trang trong lúc nét cuối còn đang ghi, rồi lần ghi đó hỏng: mở lại app vẫn đủ các nét', async () => {
   const view = await open()
   await draw(line(0.3))
-  const keep = vi.spyOn(db, 'setInProgress').mockResolvedValue(false)
+  let answer: (stored: boolean) => void = () => {}
+  vi.spyOn(db, 'setInProgress').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
   await draw(line(0.6))
-  keep.mockRestore()
   view.unmount()
+  answer(false)
   await pause()
+  expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3]])
+  // The app goes to the background before it is closed.
+  const stop = unfinished.retryWhenShownOrHidden()
+  document.dispatchEvent(new Event('visibilitychange'))
+  await pause()
+  stop()
+  await startApp()
   expect((await db.listInProgress()).map((p) => heights(p.session.drawn))).toEqual([[0.3, 0.6]])
 })
 

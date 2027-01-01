@@ -213,6 +213,121 @@ describe('xóa tranh', () => {
   })
 })
 
+describe('bức chưa ghi được vào kho thì được ghi lại sau', () => {
+  const more = (n: number): InProgress => {
+    let s = session
+    for (let i = 1; i < n; i++) s = submitStroke(s, pts)
+    return { ...begun(0), session: s }
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
+  const inStore = async () => (await db.listInProgress()).map((p) => [p.id, p.session.drawn.length])
+  let stop: () => void = () => {}
+  afterEach(() => stop())
+
+  /** A write that was under way, and then failed. Storage works again after it. */
+  async function failing(p: InProgress) {
+    vi.spyOn(db, 'setInProgress').mockResolvedValueOnce(false)
+    await unfinished.keepUnfinished(p)
+  }
+
+  test.each(['visible', 'hidden'] as const)('khi app thành %s', async (state) => {
+    await unfinished.keepUnfinished(more(1))
+    await failing(more(3))
+    expect(await inStore()).toEqual([['x', 1]])
+    stop = unfinished.retryWhenShownOrHidden()
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    await reopen()
+    expect(await inStore()).toEqual([['x', 3]])
+  })
+
+  test('sau lần ghi được kế tiếp, của bức khác', async () => {
+    await failing(more(3))
+    await unfinished.keepUnfinished({ ...begun(0), id: 'y' })
+    await settle()
+    expect((await inStore()).sort()).toEqual([['x', 3], ['y', 1]])
+  })
+
+  test('sau khi một bức khác được xóa khỏi kho', async () => {
+    await unfinished.keepUnfinished({ ...begun(0), id: 'y' })
+    await failing(more(3))
+    expect(await unfinished.deleteUnfinished('y')).toBe(true)
+    await settle()
+    expect(await inStore()).toEqual([['x', 3]])
+  })
+
+  test('hỏng lần nữa thì vẫn còn được ghi lại', async () => {
+    await failing(more(3))
+    vi.mocked(db.setInProgress).mockResolvedValueOnce(false)
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(await inStore()).toEqual([])
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(await inStore()).toEqual([['x', 3]])
+  })
+
+  test('đã ghi được bản mới hơn, hoặc đã bỏ, thì không ghi lại bản cũ', async () => {
+    await failing(more(2))
+    await unfinished.keepUnfinished(more(4))
+    await failing({ ...more(2), id: 'gone' })
+    unfinished.dropUnfinished('gone')
+    await settle()
+    const writes = vi.spyOn(db, 'setInProgress').mockClear()
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(writes).not.toHaveBeenCalled()
+    expect(await inStore()).toEqual([['x', 4]])
+  })
+
+  test('kết quả hỏng của bản cũ đến sau khi bức đã bỏ: không đưa bức đó về', async () => {
+    let fail: (ok: boolean) => void = () => {}
+    vi.spyOn(db, 'setInProgress').mockReturnValueOnce(new Promise((resolve) => (fail = resolve)))
+    const keeping = unfinished.keepUnfinished(more(2))
+    expect(await unfinished.deleteUnfinished('x')).toBe(true)
+    fail(false)
+    await keeping
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(await inStore()).toEqual([])
+    expect(await unfinished.listResumable()).toEqual([])
+  })
+
+  test('xóa không được, mà lần ghi lại rơi đúng lúc đang xóa: bức được trả lại vẫn được ghi sau', async () => {
+    await failing(more(3))
+    let fail: (ok: boolean) => void = () => {}
+    vi.spyOn(db, 'dropInProgress').mockReturnValueOnce(new Promise((resolve) => (fail = resolve)))
+    const deleting = unfinished.deleteUnfinished('x')
+    await unfinished.retryUnsaved()
+    fail(false)
+    expect(await deleting).toBe(false)
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(await inStore()).toEqual([['x', 3]])
+  })
+
+  test('trong kho đã có bản mới hơn, như từ một cửa sổ khác: giữ bản đó', async () => {
+    await failing(more(2))
+    const later = Date.now() + 1000
+    await db.setInProgress({ ...more(5), touchedAt: later })
+    await unfinished.retryUnsaved()
+    await settle()
+    expect(await inStore()).toEqual([['x', 5]])
+  })
+
+  test('bức đã xong mà cả hai kho đều chưa ghi được cũng được ghi lại', async () => {
+    vi.spyOn(db, 'saveDrawing').mockResolvedValueOnce(false)
+    vi.spyOn(db, 'setInProgress').mockResolvedValueOnce(false)
+    await unfinished.saveFinished(waiting(2, 0))
+    await unfinished.retryUnsaved()
+    await settle()
+    await reopen()
+    expect(await gallery()).toEqual([2])
+    expect(await db.listUnsaved()).toEqual([])
+  })
+})
+
 describe('bỏ một bức đang dở', () => {
   const resumable = async () => (await unfinished.listResumable()).map((p) => p.id)
 

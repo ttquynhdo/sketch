@@ -1,4 +1,4 @@
-import { del, get, promisifyRequest, set, update, values } from 'idb-keyval'
+import { del, get, promisifyRequest, update, values } from 'idb-keyval'
 import type { Bi, Pt } from '../content/types'
 import type { Level, Session } from '../guide/session'
 import type { Attempt } from '../scoring/score'
@@ -238,13 +238,20 @@ export const db = {
       undefined,
     ),
 
-  /** Replaces the entry with the same id, and no other. True only when it is stored. */
+  /**
+   * Replaces the entry with the same id, and no other. True only when it is stored, or one touched
+   * later already was.
+   */
   setInProgress(p: InProgress): Promise<boolean> {
     const copy = snapshot(p)
     const touchedAt = p.touchedAt ?? touch()
     return unfinished.write(async (store) => {
       const progress = copy()
-      await set(progress.id, { ...progress, touchedAt }, store)
+      await update<InProgress>(
+        progress.id,
+        (old) => (old && (old.touchedAt ?? 0) > touchedAt ? old : { ...progress, touchedAt }),
+        store,
+      )
     })
   },
 

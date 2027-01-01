@@ -23,10 +23,8 @@ export function useFreePage(wanted?: string) {
   const kept = useRef(false)
   // The entry of strokes that have moved into an older page. It goes once that one is stored.
   const absorbed = useRef<string | null>(null)
-  // The page whose picture could not be saved, and the one that could not be stored as unfinished.
-  // Leaving tries once more.
+  // The page whose picture could not be saved. Leaving tries once more.
   const failed = useRef<Page | null>(null)
-  const unwritten = useRef<Page | null>(null)
   // The page as it was last put among the finished drawings.
   const finished = useRef<Page | null>(null)
 
@@ -38,8 +36,6 @@ export function useFreePage(wanted?: string) {
         if (!open || !older || finished.current) return
         if (kept.current) absorbed.current = id.current
         id.current = wanted
-        // At once, so that leaving before the next render cannot store the early strokes alone.
-        live.current = takeUp(older, live.current)
         setPage((now) => takeUp(older, now))
       })
     }
@@ -51,10 +47,7 @@ export function useFreePage(wanted?: string) {
   // A layout effect, whose end does not wait for the next page to be on screen.
   useLayoutEffect(
     () => () => {
-      // Finished, or about to be: nothing may bring it back as unfinished.
-      if (finished.current === live.current) return
       if (failed.current === live.current) void retryUnsaved()
-      else if (unwritten.current === live.current) void keep(live.current)
     },
     [],
   )
@@ -69,15 +62,9 @@ export function useFreePage(wanted?: string) {
       return
     }
     kept.current = true
-    void releaseAbsorbed(keep(page))
+    void releaseAbsorbed(keepUnfinished(unfinishedFree(id.current, page.strokes)))
     replaceAddress(freeRoute(id.current))
   }, [page])
-
-  async function keep(now: Page): Promise<boolean> {
-    const stored = await keepUnfinished(unfinishedFree(id.current, now.strokes))
-    if (!stored) unwritten.current = now
-    return stored
-  }
 
   /** Lets go of the moved strokes' own entry, once what they are now part of is stored. */
   async function releaseAbsorbed(stored: Promise<boolean>) {
