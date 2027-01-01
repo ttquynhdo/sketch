@@ -52,9 +52,9 @@ Drawings exist only on the iPad (IndexedDB), with no backup. Losing one is the w
 
 ## Releasing
 
-Live at https://sketch.quynhdo.me, on Vercel (team `4me`, project `sketch`). GitHub and Vercel are not connected, so a push does not update the app.
+Live at https://sketch.quynhdo.me, on Vercel (team `4me`, project `sketch`). Vercel is connected to the GitHub repository: a push to `main` builds the app and puts it live. Nothing else is needed, and no `vercel deploy`.
 
-- Ask the owner before every deploy and every push.
-- Deploy only the built files: run `vercel deploy --prod --scope 4me` in a copy of `dist/` linked to the project, never in the repository root. Then compare the live files with `dist/`.
+- A push to `main` is a release. Ask the owner before every push.
+- Before it, the tests and the build pass. After it, wait for the deployment to be ready, then compare the live files with `dist/`.
 
 The browser pane is not an iPad. Say what was not tried on a real one.
