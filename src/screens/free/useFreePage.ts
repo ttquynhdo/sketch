@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
+import type { Ink } from '../../drawing/render'
 import { newId } from '../../storage/newId'
 import { dropUnfinished, keepUnfinished, retryUnsaved, saveFinished } from '../../storage/unfinished'
 import { replaceAddress } from '../address'
@@ -11,6 +12,8 @@ import { blank, takeUp, type Page } from './page'
  */
 export function useFreePage(wanted?: string) {
   const [page, setPage] = useState<Page>(blank)
+  // The strokes of the older page this one goes on with.
+  const [older, setOlder] = useState<Ink[] | null>(null)
   const [saving, setSaving] = useState(false)
   // The page that could not be saved. The note about it goes once something has changed.
   const [unsaved, setUnsaved] = useState<Page | null>(null)
@@ -37,6 +40,7 @@ export function useFreePage(wanted?: string) {
         if (kept.current) absorbed.current = id.current
         id.current = wanted
         setPage((now) => takeUp(older, now))
+        setOlder(older)
       })
     }
     return () => {
@@ -83,6 +87,7 @@ export function useFreePage(wanted?: string) {
 
   return {
     page,
+    older,
     change: setPage,
     saving,
     unsaved: unsaved === page,

@@ -19,7 +19,12 @@ export function toCanvas(p: Pt, r: StageRect): { x: number; y: number } {
   return { x: r.x + p.x * r.scale, y: r.y + p.y * r.scale }
 }
 
-export type Surface = { redraw(): void; destroy(): void }
+export type Surface = {
+  redraw(): void
+  /** Asks `rect` again where the stage lies. A stroke under way is finished first. */
+  refit(): void
+  destroy(): void
+}
 
 const DEFAULT_WIDTH = 3
 // CSS pixels. Closer points add no shape, only hand tremor and work for every repaint.
@@ -73,6 +78,10 @@ export function setFingersDraw(on: boolean): void {
  * `onBegin` tells that a stroke has begun, and is not called for touches that do not draw.
  * `onStroke` receives points in stage units and one width for the whole stroke (see render.ts).
  * Its stroke must be part of what `paint` draws by the next frame.
+ *
+ * `rect` tells where the stage lies on a canvas of this size, both for the pointer and for `paint`. It is
+ * asked only when the size changes and after `refit`, so that the page never moves under the pen. A
+ * stroke that is then being drawn is passed along.
  */
 export function createSurface(
   canvas: HTMLCanvasElement,
@@ -81,6 +90,7 @@ export function createSurface(
     onStroke(pts: Pt[], width: number): void
     paint(ctx: CanvasRenderingContext2D, r: StageRect, live: Pt[] | null, liveWidth: number): void
     tool?: () => { width: number; eraser: boolean }
+    rect?(w: number, h: number, live: Pt[] | null): StageRect
   },
 ): Surface {
   const ctx = canvas.getContext('2d')
@@ -88,12 +98,13 @@ export function createSurface(
   const listeners = new AbortController()
 
   // The canvas in CSS pixels, relative to the window. Null until it has a size.
-  let place: { left: number; top: number; r: StageRect } | null = null
+  let place: { left: number; top: number; width: number; height: number; r: StageRect } | null = null
   let hidden = true
   // Whether the canvas shows the latest state, apart from a redraw already asked for.
   let painted = false
   let live: { pts: Pt[]; toolWidth: number; pressure: number; samples: number } | null = null
   let frame = 0
+  let refitDue = false
 
   const strokeWidth = () => (live ? live.toolWidth * (live.pressure / live.samples) : 0)
 
@@ -101,9 +112,12 @@ export function createSurface(
     cancelAnimationFrame(frame)
     frame = 0
     painted = !hidden
-    if (!ctx || hidden) return
+    if (!ctx || hidden || !place) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    o.paint(ctx, stageRect(canvas.width, canvas.height), live && live.pts, strokeWidth())
+    const { r, width } = place
+    const density = canvas.width / width
+    const onCanvas = { x: r.x * density, y: r.y * density, scale: r.scale * density }
+    o.paint(ctx, onCanvas, live && live.pts, strokeWidth())
   }
 
   const redraw = () => {
@@ -111,20 +125,34 @@ export function createSurface(
     frame = requestAnimationFrame(paintNow)
   }
 
+  const fit = (width: number, height: number) =>
+    (o.rect ?? stageRect)(width, height, live && live.pts)
+
+  const refit = () => {
+    refitDue = live !== null
+    if (refitDue || !place) return
+    place.r = fit(place.width, place.height)
+    redraw()
+  }
+
   /** Reads where the canvas is now. A zero size, as during layout, keeps the last known place. */
   const locate = () => {
     const box = canvas.getBoundingClientRect()
     hidden = !(box.width > 0 && box.height > 0)
-    if (!hidden) place = { left: box.left, top: box.top, r: stageRect(box.width, box.height) }
+    if (hidden) return box
+    const { left, top, width, height } = box
+    const sameSize = place?.width === width && place.height === height
+    place = { left, top, width, height, r: sameSize ? place!.r : fit(width, height) }
     return box
   }
 
   const resize = () => {
+    const before = place?.r
     const box = locate()
     if (hidden) return
     const w = Math.max(1, Math.round(box.width * devicePixelRatio))
     const h = Math.max(1, Math.round(box.height * devicePixelRatio))
-    if (canvas.width === w && canvas.height === h && painted) return
+    if (canvas.width === w && canvas.height === h && painted && place?.r === before) return
     canvas.width = w
     canvas.height = h
     // Setting the size clears the canvas, so waiting for the next frame would show it blank.
@@ -148,6 +176,9 @@ export function createSurface(
     if (!live) return
     const { pts } = live
     const width = strokeWidth()
+    // With this stroke, which the caller does not have yet.
+    if (refitDue && place) place.r = fit(place.width, place.height)
+    refitDue = false
     live = null
     redraw()
     o.onStroke(pts, width)
@@ -155,8 +186,8 @@ export function createSurface(
 
   const onDown = (e: PointerEvent) => {
     if (e.button !== 0) return
-    // The page may have moved the canvas without resizing it.
-    locate()
+    // The page may have moved the canvas, or resized it just now.
+    resize()
     if (hidden) return
     const sameAgain = filter.owns(e.pointerId)
     if (!filter.down(e)) return
@@ -194,6 +225,7 @@ export function createSurface(
     if (!filter.owns(e.pointerId)) return
     filter.up(e.pointerId)
     live = null
+    if (refitDue) refit()
     redraw()
   }
 
@@ -230,6 +262,7 @@ export function createSurface(
 
   return {
     redraw,
+    refit,
     destroy() {
       listeners.abort()
       observer.disconnect()

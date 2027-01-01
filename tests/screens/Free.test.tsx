@@ -3,18 +3,28 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { IDBFactory } from 'fake-indexeddb'
 import { options } from 'preact'
 import type { Pt } from '../../src/content/types'
+import { toCanvas, type StageRect } from '../../src/drawing/surface'
 import type { Ink } from '../../src/drawing/render'
 
-/** What the latest frame put on the page. */
-let frame: { ink: Ink[]; live: Pt[][]; faded: Ink[]; eraser: Pt[] }
-const emptyFrame = () => ({ ink: [], live: [], faded: [], eraser: [] })
+/** What the latest frame put on the page, and where on it the stage lay. */
+let frame: { ink: Ink[]; live: Pt[][]; faded: Ink[]; eraser: Pt[]; at: StageRect[] }
+const emptyFrame = () => ({ ink: [], live: [], faded: [], eraser: [], at: [] })
 
 vi.mock('../../src/drawing/render', async (original) => ({
   ...(await original<object>()),
-  createInk: () => (_ctx: unknown, _r: unknown, ink: Ink[]) => void (frame.ink = ink),
-  drawUserStroke: (_ctx: unknown, _r: unknown, pts: Pt[]) => void frame.live.push(pts),
+  createInk: () => (_ctx: unknown, r: StageRect, ink: Ink[]) => {
+    frame.ink = ink
+    frame.at.push(r)
+  },
+  drawUserStroke: (_ctx: unknown, r: StageRect, pts: Pt[]) => {
+    frame.live.push(pts)
+    frame.at.push(r)
+  },
   fadeStrokes: (_ctx: unknown, _r: unknown, strokes: Ink[]) => void frame.faded.push(...strokes),
-  drawEraser: (_ctx: unknown, _r: unknown, p: Pt) => void frame.eraser.push(p),
+  drawEraser: (_ctx: unknown, r: StageRect, p: Pt) => {
+    frame.eraser.push(p)
+    frame.at.push(r)
+  },
 }))
 
 let db: typeof import('../../src/storage/db').db
@@ -452,4 +462,125 @@ test('cất xong khi người vẽ đã rời trang thì không kéo họ sang b
   answer(true)
   await pause()
   expect(window.location.hash).toBe('#/')
+})
+
+describe('xoay iPad', () => {
+  const PORTRAIT = [768, 1024]
+  const LANDSCAPE = [1024, 768]
+  let size: number[]
+  let resized: Set<() => void>
+  beforeEach(async () => {
+    size = PORTRAIT
+    resized = new Set()
+    vi.stubGlobal('devicePixelRatio', 1)
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private callback: () => void) {}
+        observe = () => void resized.add(this.callback)
+        disconnect = () => void resized.delete(this.callback)
+      },
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(
+      () => ({ left: 0, top: 0, width: size[0], height: size[1] }) as DOMRect,
+    )
+  })
+  async function turn(to: number[]) {
+    size = to
+    await act(async () => resized.forEach((callback) => callback()))
+    await pause()
+  }
+  /** In pixels of the sheet, which here are also those of the window. */
+  const at = (x: number, y: number) => ({ x: x / SCALE, y: y / SCALE })
+  const view = () => frame.at.at(-1)!
+  const onSheet = () => frame.ink.flatMap((s) => s.pts.map((p) => toCanvas(p, view())))
+  function expectWhole() {
+    for (const { x, y } of onSheet()) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x).toBeLessThanOrEqual(size[0])
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThanOrEqual(size[1])
+    }
+  }
+  const expectAt = (p: { x: number; y: number }, x: number, y: number) => {
+    expect(p.x).toBeCloseTo(x)
+    expect(p.y).toBeCloseTo(y)
+  }
+  // The stage is 576 tall on the upright sheet and begins at 224: this is 0.3 above it.
+  const HIGH = 224 - 0.3 * 576
+  const high = [at(300, HIGH), at(500, HIGH)]
+
+  test('nét ở trên khung vẽ vẫn hiện khi xoay ngang, nét mới nằm đúng dưới bút, xoay lại thì như cũ', async () => {
+    await open()
+    await draw(high)
+    expect(heights(frame.ink)).toEqual([-0.3])
+    const upright = view()
+    await turn(LANDSCAPE)
+    expectWhole()
+    expect(view().scale).toBeLessThan(768)
+
+    await draw([at(400, 300), at(600, 500)])
+    const [, , a, b] = onSheet()
+    expectAt(a, 400, 300)
+    expectAt(b, 600, 500)
+
+    await turn(PORTRAIT)
+    expect(view()).toEqual(upright)
+    expectAt(onSheet()[0], 300, HIGH)
+    expectWhole()
+  })
+
+  test('nét đang vẽ và tẩy cũng theo khung đã thu', async () => {
+    await open()
+    await draw(high)
+    await turn(LANDSCAPE)
+    expectWhole()
+    const [start, end] = onSheet()
+    await act(async () => {
+      fire('pointerdown', at(400, 300))
+      fire('pointermove', at(450, 300))
+    })
+    await pause()
+    expect(frame.at).toHaveLength(2)
+    expect(frame.at[0]).toEqual(frame.at[1])
+    expectAt(toCanvas(frame.live[0][0], view()), 400, 300)
+    await act(async () => void fire('pointerup', at(450, 300)))
+    await press('Tẩy')
+    const middle = (start.x + end.x) / 2
+    await draw([at(middle, start.y - 10), at(middle, start.y + 10)])
+    expect(frame.ink).toHaveLength(1)
+    expectAt(onSheet()[0], 400, 300)
+  })
+
+  test('vẽ lố ra ngoài mép không làm trang đổi cỡ', async () => {
+    await open()
+    await draw(high)
+    await turn(LANDSCAPE)
+    expectWhole()
+    const before = view()
+    await draw([at(300, 300), at(300, -80)])
+    await draw([at(300, 300), at(500, 300)])
+    expect(view()).toEqual(before)
+  })
+
+  test('xoay giữa nét: phần đã vẽ vẫn nằm trên trang', async () => {
+    await open()
+    await act(async () => void fire('pointerdown', high[0]))
+    await turn(LANDSCAPE)
+    await act(async () => void fire('pointerup', at(500, 400)))
+    await pause()
+    expect(frame.ink).toHaveLength(1)
+    expectWhole()
+  })
+
+  test('Vẽ tiếp khi iPad nằm ngang một bức vẽ lúc dựng đứng: thấy đủ các nét', async () => {
+    const { unfinishedFree } = await import('../../src/screens/free/entry')
+    await db.setInProgress(unfinishedFree('old', [{ pts: [{ x: 0.5, y: -0.3 }, { x: 0.6, y: 1.3 }], width: 3 }]))
+    size = LANDSCAPE
+    await open('old')
+    expect(frame.ink).toHaveLength(1)
+    expectWhole()
+    await draw([at(400, 300), at(600, 500)])
+    expectAt(onSheet()[2], 400, 300)
+  })
 })

@@ -49,12 +49,14 @@ describe('createSurface', () => {
     })
     canvas.dispatchEvent(e)
   }
-  const start = async (tool?: () => { width: number; eraser: boolean }) => {
+  type Options = Parameters<SurfaceModule['createSurface']>[1]
+  const start = async (tool?: Options['tool'], rect?: Options['rect']) => {
     const { createSurface } = await import('../../src/drawing/surface')
     surface = createSurface(canvas, {
       onStroke: (pts, width) => strokes.push({ pts, width }),
       paint: (_ctx, r, live, width) => painted.push({ r, live: live && [...live], width }),
       tool,
+      rect,
     })
     return surface
   }
@@ -299,6 +301,61 @@ describe('createSurface', () => {
     fire('pointerup', { clientX: 300, clientY: 400 })
     expect(strokes[0].pts[1].x).toBeCloseTo(2 / 3)
     expect(strokes[0].pts[1].y).toBeCloseTo(0.5)
+  })
+
+  describe('khung vẽ do nơi dùng chọn', () => {
+    const half = (w: number, h: number) => {
+      const r = stageRect(w / 2, h / 2)
+      return { ...r, x: r.x + w / 4, y: r.y + h / 4 }
+    }
+
+    test('con trỏ và hình vẽ theo cùng một khung', async () => {
+      await start(undefined, half)
+      expect(painted.at(-1)!.r).toEqual({ x: 400, y: 300, scale: 600 })
+      fire('pointerdown', { clientX: 210, clientY: 170 })
+      fire('pointerup', { clientX: 610, clientY: 470 })
+      expect(strokes[0].pts[0]).toEqual({ x: 0, y: 0 })
+      expect(strokes[0].pts[1].y).toBeCloseTo(1)
+    })
+
+    test('chỉ hỏi lại khi đổi cỡ hay khi được bảo, không phải ở mỗi nét', async () => {
+      const rect = vi.fn(stageRect)
+      await start(undefined, rect)
+      fire('pointerdown', { clientX: 10, clientY: 20 })
+      fire('pointermove', { clientX: 60, clientY: 20 })
+      runFrames()
+      fire('pointerup', { clientX: 60, clientY: 20 })
+      runFrames()
+      resized()
+      expect(rect).toHaveBeenCalledTimes(1)
+      rect.mockImplementation(half)
+      surface!.refit()
+      runFrames()
+      expect(rect).toHaveBeenCalledTimes(2)
+      expect(painted.at(-1)!.r.scale).toBe(600)
+      box = { left: 0, top: 0, width: 600, height: 800 }
+      resized()
+      expect(rect).toHaveBeenCalledTimes(3)
+    })
+
+    test.each(['pointerup', 'pointercancel'])('được bảo giữa nét thì đợi đến %s, và tính cả nét đó', async (end) => {
+      const seen: (Pt[] | null)[] = []
+      const rect = vi.fn((w: number, h: number, live: Pt[] | null) => {
+        seen.push(live && [...live])
+        return stageRect(w, h)
+      })
+      await start(undefined, rect)
+      fire('pointerdown', { clientX: 10, clientY: 20 })
+      surface!.refit()
+      fire('pointermove', { clientX: 310, clientY: 20 })
+      expect(seen).toEqual([null])
+      fire(end, { clientX: 310, clientY: 20 })
+      expect(seen).toHaveLength(2)
+      expect(seen[1]).toEqual(end === 'pointerup' ? [{ x: 0, y: 0 }, { x: 0.5, y: 0 }] : null)
+      fire('pointerdown', { clientX: 10, clientY: 20 })
+      fire('pointerup', { clientX: 10, clientY: 20 })
+      expect(seen).toHaveLength(2)
+    })
   })
 
   test('canvas cỡ 0 khi đang dàn trang: không vẽ, không lỗi, có cỡ thì vẽ được', async () => {

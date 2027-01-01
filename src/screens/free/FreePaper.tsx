@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { Pt } from '../../content/types'
 import { ERASER_RADIUS, touched } from '../../drawing/eraser'
+import { fitPage } from '../../drawing/fit'
 import {
   createInk,
   drawEraser,
@@ -12,6 +13,8 @@ import { createSurface, type Surface } from '../../drawing/surface'
 
 type Props = {
   strokes: Ink[]
+  /** The strokes of an older page, once it has been taken up. */
+  older: Ink[] | null
   tool: { width: number; eraser: boolean }
   /** Takes no strokes for now. */
   still: boolean
@@ -43,6 +46,10 @@ export function FreePaper(props: Props) {
         if (erasing) latest.current.onErase(pts)
         else latest.current.onStroke({ pts, width })
       },
+      rect(w, h, live) {
+        const { strokes } = latest.current
+        return fitPage(live && !erasing ? [...strokes, { pts: live, width: 0 }] : strokes, w, h)
+      },
       paint(ctx, r, live, liveWidth) {
         const { strokes } = latest.current
         ink(ctx, r, strokes)
@@ -62,6 +69,11 @@ export function FreePaper(props: Props) {
   }, [])
 
   useLayoutEffect(() => surface.current?.redraw(), [props.strokes])
+
+  // It may have been drawn with the iPad held the other way.
+  useLayoutEffect(() => {
+    if (props.older) surface.current?.refit()
+  }, [props.older])
 
   return <canvas ref={canvas} class="paper" data-still={props.still || undefined} />
 }

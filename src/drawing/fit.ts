@@ -1,9 +1,11 @@
 import { STAGE_ASPECT } from '../geometry/path'
 import type { Ink } from './render'
-import type { StageRect } from './surface'
+import { stageRect, toCanvas, type StageRect } from './surface'
 
 // Stage units kept free around ink that left the stage, for the width of the line.
 const MARGIN = 0.03
+// Pixels. Ink right at the edge of the canvas is still on it.
+const EDGE = 1
 
 /** The stage and all of the ink, in stage units. */
 function extent(strokes: Ink[]) {
@@ -34,4 +36,19 @@ export function fitDrawing(strokes: Ink[], w: number, h: number): StageRect {
     y: (h - (top + bottom) * scale) / 2,
     scale,
   }
+}
+
+/**
+ * Where the stage lies on a page of `w` by `h` with this ink on it: as on a blank page when that shows all
+ * of the ink. Otherwise, as when the page has been turned, everything is made to fit.
+ */
+export function fitPage(strokes: Ink[], w: number, h: number): StageRect {
+  const r = stageRect(w, h)
+  const shown = strokes.every(({ pts }) =>
+    pts.every((p) => {
+      const { x, y } = toCanvas(p, r)
+      return x >= -EDGE && x <= w + EDGE && y >= -EDGE && y <= h + EDGE
+    }),
+  )
+  return shown ? r : fitDrawing(strokes, w, h)
 }

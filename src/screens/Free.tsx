@@ -17,7 +17,7 @@ const DEFAULT_PEN = 1
 
 /** A blank page. Nothing here suggests or judges. `id` opens the one left unfinished under it. */
 export function Free({ id }: { id?: string }) {
-  const { page, change, saving, unsaved, save } = useFreePage(id)
+  const { page, older, change, saving, unsaved, save } = useFreePage(id)
   const [pen, setPen] = useState(DEFAULT_PEN)
   const [eraser, setEraser] = useState(false)
   const palm = usePalmGuard()
@@ -44,6 +44,7 @@ export function Free({ id }: { id?: string }) {
       <div class="draw-paper">
         <FreePaper
           strokes={page.strokes}
+          older={older}
           tool={{ width: PENS[pen].width, eraser }}
           still={saving}
           onBegin={palm.onBegin}
