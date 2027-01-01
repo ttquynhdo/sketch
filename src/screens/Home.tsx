@@ -61,7 +61,7 @@ export function Home() {
     <main class={past ? 'screen home' : 'screen home loading'}>
       <header class="home-top">
         <Bird />
-        <h1>{latest ? 'Welcome back.' : 'Maybe a little drawing?'}</h1>
+        <h1>{latest ? 'Welcome back.' : 'Ease into a little peace.'}</h1>
         <a class="tool quiet home-settings" href="#/settings" aria-label="Settings">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
