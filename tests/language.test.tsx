@@ -2,9 +2,12 @@ import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
 import { readFileSync } from 'node:fs'
+import type { GuideStep } from '../src/scene/compose'
 import { englishTexts, GRADING, VIETNAMESE } from './language'
 
 let db: typeof import('../src/storage/db').db
+let compose: typeof import('../src/scene/compose')
+let content: typeof import('../src/content')
 let guide: typeof import('../src/guide/session')
 let App: typeof import('../src/app').App
 
@@ -14,6 +17,8 @@ beforeEach(async () => {
   vi.stubGlobal('SpeechSynthesisUtterance', class {})
   vi.resetModules()
   ;({ db } = await import('../src/storage/db'))
+  compose = await import('../src/scene/compose')
+  content = await import('../src/content')
   guide = await import('../src/guide/session')
   ;({ App } = await import('../src/app'))
 })
@@ -38,17 +43,26 @@ async function press(name: string) {
 const type = (value: string) =>
   act(async () => void fireEvent.input(screen.getByRole('searchbox'), { target: { value } }))
 
+/** As the version before the English one stored them. */
+const inVietnamese = (steps: readonly GuideStep[]): GuideStep[] =>
+  steps.map((s) => ({ ...s, hint: 'Vẽ một nét', why: 'Vì thế đẹp', part: s.part && { ...s.part, en: 'nét cũ' } }))
+
 /** Something finished and something unfinished of every kind. */
 async function fill() {
   const pts = [{ x: 0.3, y: 0.3 }, { x: 0.6, y: 0.5 }]
-  const session = guide.submitStroke(guide.createSession([], 4), pts, 3)
   const strokes = [{ pts, width: 3 }]
   const name = { vi: 'lọ hoa', en: 'vase' }
   await db.saveDrawing({ id: 'v', kind: 'object', refId: 'vase', name, strokes, createdAt: 2 })
   await db.saveDrawing({ id: 'f', kind: 'free', strokes, createdAt: 1 })
-  for (const [id, route] of [
-    ['a', '/draw/object/sun'], ['b', '/draw/scene/summer-sea?l=1'], ['c', '/free?d=c'], ['d', '/draw/object/gone'],
-  ]) {
+  const sun = compose.objectGuide(content.getObject('sun')!)
+  const scene = compose.sceneGuide(content.getScene('summer-sea')!, {}, content.getObject)
+  for (const [id, route, steps] of [
+    ['a', '/draw/object/sun', sun],
+    ['b', '/draw/scene/summer-sea?l=1', scene],
+    ['c', '/free?d=c', []],
+    ['d', '/draw/object/gone', sun],
+  ] as const) {
+    const session = guide.submitStroke(guide.createSession(inVietnamese(steps), steps.length ? 1 : 4), pts, 3)
     await db.setInProgress({ id, route, session })
   }
 }
@@ -65,7 +79,8 @@ function check(at: string) {
 
 test.each([
   '#/', '#/browse', '#/scene', '#/scene/summer-sea', '#/scene/nope', '#/free', '#/gallery', '#/gallery/v',
-  '#/gallery/f', '#/settings', '#/review', '#/nope', '#/draw/object/nope', '#/draw/scene/summer-sea?l=1',
+  '#/gallery/f', '#/settings', '#/review', '#/nope', '#/draw/object/nope', '#/draw/object/sun', '#/draw/scene/summer-sea?l=1&d=b',
+  '#/draw/scene/summer-sea?l=1',
   '#/draw/object/vase?l=1', '#/draw/object/bus?l=2', '#/draw/object/bridge?l=3', '#/draw/object/palm-tree?l=4',
 ])('%s: chữ tiếng Việt chỉ nằm trong phần nghĩa, cả khi kho trống lẫn khi có tranh', async (hash) => {
   await open(hash)

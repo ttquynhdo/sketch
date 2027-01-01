@@ -7,6 +7,7 @@ import {
   setLevel,
   summary,
   takeUp,
+  withWords,
   type DrawnStroke,
   type Level,
   type Session,
@@ -86,7 +87,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
       finishedBefore.current = saved.finishedBefore === true
       setOlder('here')
       // At the level it was left at. The level chosen for new drawings stays what it is.
-      const whole = takeUp(saved.session, early)
+      const whole = takeUp(withWords(saved.session, steps), early)
       setState(start(picked.current ? setLevel(whole, picked.current) : whole))
     })
     return () => {

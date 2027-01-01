@@ -7,12 +7,14 @@ import { DrawingPicture } from '../DrawingPicture'
 import { TopBar } from '../TopBar'
 import { useOpen } from '../useOpen'
 import { DeleteQuestion, NOT_DELETED } from './DeleteQuestion'
+import { nameOf } from './nameOf'
 import { galleryRoute } from './route'
 import { saveImage } from './saveImage'
 
 /** One picture, large, with what can be done with it. */
 export function LargePicture(props: { drawing: Drawing; vietnamese: boolean; onDeleted(newer?: Drawing): void }) {
   const { drawing, vietnamese, onDeleted } = props
+  const name = nameOf(drawing)
   // Made ahead of the tap (see saveImage). Undefined while being made, null when that failed.
   const [file, setFile] = useState<File | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -21,10 +23,9 @@ export function LargePicture(props: { drawing: Drawing; vietnamese: boolean; onD
   const open = useOpen()
 
   async function makeFile(): Promise<File | null> {
-    const name = drawing.name?.en ?? 'free drawing'
     try {
       const blob = await drawingPng(drawing.strokes)
-      return blob && new File([blob], `${name}.png`, { type: 'image/png' })
+      return blob && new File([blob], `${name?.en ?? 'free drawing'}.png`, { type: 'image/png' })
     } catch {
       return null
     }
@@ -39,7 +40,7 @@ export function LargePicture(props: { drawing: Drawing; vietnamese: boolean; onD
     else {
       const made = await makeFile()
       setFile(made)
-      setNote(made ? 'Your image is ready. Tap Save image.' : "The image isn't ready yet. Let's try again.")
+      setNote(made ? 'Your image is ready. Tap Save image.' : "We couldn't make the image. You can try again.")
     }
     setBusy(false)
   }
@@ -64,8 +65,8 @@ export function LargePicture(props: { drawing: Drawing; vietnamese: boolean; onD
     <div class="draw large-picture">
       <div class="draw-top">
         <TopBar back={`#${galleryRoute()}`}>
-          {drawing.name ? (
-            <Name name={drawing.name} vietnamese={vietnamese} class="title" />
+          {name ? (
+            <Name name={name} vietnamese={vietnamese} class="title" />
           ) : (
             <span class="name title">free drawing</span>
           )}

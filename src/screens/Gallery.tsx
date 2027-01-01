@@ -7,6 +7,7 @@ import { NOT_DELETED } from './gallery/DeleteQuestion'
 import { DeleteSheet } from './gallery/DeleteSheet'
 import { LargePicture } from './gallery/LargePicture'
 import { LazyPicture } from './gallery/LazyPicture'
+import { nameOf } from './gallery/nameOf'
 import { galleryRoute } from './gallery/route'
 import { UnfinishedRow } from './gallery/UnfinishedRow'
 import { listLeftOff, type LeftOff } from './leftOff'
@@ -128,14 +129,17 @@ export function Gallery({ id }: { id?: string }) {
         {unfinished.length > 0 && pictures.length > 0 && <h2>Finished drawings</h2>}
         {pictures.length > 0 && (
           <div class="cards">
-            {pictures.map((d) => (
-              <a key={d.id} class="card" href={`#${galleryRoute(d.id)}`}>
-                <LazyPicture strokes={d.strokes} />
-                <span class="card-name">
-                  {d.name ? <BiText name={d.name} vietnamese={vietnamese} /> : 'free drawing'}
-                </span>
-              </a>
-            ))}
+            {pictures.map((d) => {
+              const name = nameOf(d)
+              return (
+                <a key={d.id} class="card" href={`#${galleryRoute(d.id)}`}>
+                  <LazyPicture strokes={d.strokes} />
+                  <span class="card-name">
+                    {name ? <BiText name={name} vietnamese={vietnamese} /> : 'free drawing'}
+                  </span>
+                </a>
+              )
+            })}
           </div>
         )}
       </main>

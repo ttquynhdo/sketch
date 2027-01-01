@@ -171,6 +171,24 @@ export function finish(s: Session): Session {
   return s.done ? s : { ...s, done: true, history: record(s, 'finish') }
 }
 
+/** For a step of an earlier version of the lesson, whose own words are no longer known. */
+const PLAIN_HINT = 'Draw the next part'
+
+/**
+ * A stored session with the words of the lesson as it is now. The strokes to draw, the place, the
+ * drawing and its history stay as stored. When the lesson has another number of steps now, its words
+ * may not fit the stored ones, which then all get the same plain hint.
+ */
+export function withWords(saved: Session, fresh: GuideStep[]): Session {
+  const same = saved.steps.length === fresh.length
+  return {
+    ...saved,
+    steps: saved.steps.map(({ strokes, owner }, i) =>
+      same ? { ...fresh[i], strokes } : { hint: PLAIN_HINT, strokes, ...(owner && { owner }) },
+    ),
+  }
+}
+
 /**
  * Takes up `saved` where it was left, with the strokes of `early` on top: they were drawn before
  * `saved` was at hand, and are the first to be undone. Only those drawn for the very target `saved` is
