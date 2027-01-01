@@ -23,8 +23,8 @@ const COMPARE_ALPHA = 0.3
 
 type Props = {
   session: Session
-  /** Whether to show what to draw next. */
-  guided: boolean
+  /** The page rests on what has just been drawn: what to draw next is not shown yet. */
+  resting: boolean
   /** Only the picture itself is left. */
   finished: boolean
   /** Shows the model of the stroke just completed. */
@@ -49,18 +49,18 @@ function faded(ctx: CanvasRenderingContext2D, alpha: number, draw: () => void) {
 
 /** The sheet the person draws on, with the guide for the stroke to draw next. */
 export function Paper(props: Props) {
-  const { session, guided, finished, compare, replay } = props
+  const { session, resting, finished, compare, replay } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const surface = useRef<Surface | null>(null)
   // Renders happen before the next frame, so what is painted is never behind.
   const latest = useRef(props)
   latest.current = props
 
-  const target = guided ? currentTarget(session) : null
+  const target = resting ? null : currentTarget(session)
   // When the model stroke started running, counted from the first frame that shows it.
   // It may start with a pause, so that one stroke is not on the heels of the other.
   const ghost = useRef<{ target: Stroke; pause: number; since: number | null } | null>(null)
-  const before = useRef({ guided: true, replay })
+  const before = useRef({ resting, replay })
 
   useLayoutEffect(() => {
     const ink = createInk()
@@ -105,14 +105,14 @@ export function Paper(props: Props) {
       onBegin: () => latest.current.onBegin(),
       onStroke: (pts, width) => latest.current.onStroke(pts, width),
       paint(ctx, r, live, liveWidth) {
-        const { session: s, guided, finished, compare } = latest.current
+        const { session: s, resting, finished, compare } = latest.current
         // The pieces of a target not yet done are passed over: its model would give it away.
         const last = s.drawn.findLast((d) => d.grade !== null || d.stepIndex < 0)
         const model = last && s.steps[last.stepIndex]?.strokes[last.strokeIndex]
         if (compare && !finished && s.level < 4 && model) {
           faded(ctx, COMPARE_ALPHA, () => drawDashed(ctx, r, model))
         }
-        if (guided) paintGuide(ctx, r, s)
+        if (!resting) paintGuide(ctx, r, s)
         ink(
           ctx,
           r,
@@ -134,13 +134,13 @@ export function Paper(props: Props) {
 
   useLayoutEffect(() => {
     // Right away when asked for, or when the page has only just rested.
-    const pause = before.current.guided && before.current.replay === replay ? REST_MS : 0
-    before.current = { guided, replay }
+    const pause = before.current.resting || before.current.replay !== replay ? 0 : REST_MS
+    before.current = { resting, replay }
     ghost.current = target && session.level === 3 ? { target, pause, since: null } : null
     surface.current?.redraw()
-  }, [target, session.level, replay])
+  }, [target, session.level, replay, resting])
 
-  useLayoutEffect(() => surface.current?.redraw(), [session, guided, finished, compare])
+  useLayoutEffect(() => surface.current?.redraw(), [session, resting, finished, compare])
 
   return <canvas ref={canvas} class="paper" data-still={session.done || undefined} />
 }

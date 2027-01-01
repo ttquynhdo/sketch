@@ -634,6 +634,24 @@ describe('bốn mức', () => {
     expect(frame.ghosts).toEqual([steps()[1].strokes[1]])
   })
 
+  test('mức 3: cũng nghỉ một nhịp khi vẽ thêm một bức, hay hoàn tác từ bức đã xong', async () => {
+    await open({ id: 'sun', level: 3 })
+    await traceAll()
+    const pausesFirst = async () => {
+      expect(frame.ghosts).toHaveLength(0)
+      await pause(200)
+      expect(frame.ghosts).toHaveLength(0)
+      await pause(200)
+      expect(frame.ghosts).toHaveLength(1)
+    }
+    await press('Hoàn tác')
+    await pausesFirst()
+    await draw(steps('sun').at(-1)!.strokes.at(-1)!.pts)
+    await pause(450)
+    await press('Vẽ thêm một bức')
+    await pausesFirst()
+  })
+
   test('mức 3: nét dài chạy lâu hơn nét ngắn, trong khoảng 0,9 đến 2 giây', () => {
     const across = (length: number) => demoMs({ pts: [{ x: 0, y: 0 }, { x: length, y: 0 }], smooth: false })
     expect(across(0.01)).toBeGreaterThanOrEqual(900)

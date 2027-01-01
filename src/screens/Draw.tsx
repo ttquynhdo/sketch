@@ -108,7 +108,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
         {alone && !finished && <Sample steps={session.steps} />}
         <Paper
           session={session}
-          guided={!resting && !session.done}
+          resting={resting}
           finished={finished}
           compare={compareOverlay}
           replay={replay}
