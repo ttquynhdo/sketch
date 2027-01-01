@@ -3,8 +3,8 @@ import type { ObjectDef } from '../types'
 
 export const personStanding: ObjectDef = {
   id: 'person-standing',
-  name: { vi: 'người đứng', en: 'person' },
-  aliases: ['người', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person', 'people', 'girl', 'child', 'kid'],
+  name: { vi: 'người', en: 'person' },
+  aliases: ['người đứng', 'con người', 'bạn nhỏ', 'người vẫy tay', 'bé gái', 'cô bé', 'human', 'standing person', 'people', 'girl', 'child', 'kid'],
   category: 'living',
   aspect: 0.6,
   steps: [
@@ -14,7 +14,7 @@ export const personStanding: ObjectDef = {
       strokes: [line([0.45, 0.06], [0.45, 0.98], { construction: true })],
     },
     {
-      hint: 'Draw a round head near the top of the line',
+      hint: 'Draw a round head at the top of the line',
       part: { vi: 'đầu', en: 'head' },
       strokes: [ellipse(0.45, 0.175, 0.192, 0.12)],
     },
@@ -28,9 +28,9 @@ export const personStanding: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw a long shirt that gets wider at the bottom',
+      hint: 'Draw the body as a long shirt, wider at the bottom',
       part: { vi: 'thân', en: 'body' },
-      why: 'When the shirt is about one and a half heads long, the person looks like a child.',
+      why: 'The shirt is only a little longer than the head, so the person looks like a child.',
       strokes: [
         curve([[0.383, 0.287], [0.308, 0.33], [0.292, 0.45], [0.258, 0.61]]),
         curve([[0.517, 0.287], [0.592, 0.33], [0.608, 0.45], [0.642, 0.61]]),

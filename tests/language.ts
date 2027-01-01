@@ -1,8 +1,9 @@
 /** Any letter that Vietnamese has and English does not, composed or not. */
 export const VIETNAMESE = /[\u00c0-\u024f\u0300-\u036f\u1ea0-\u1ef9]/
 
-/** Words that grade or give orders. */
-export const GRADING = /\b(scores?|correct(ly)?|wrong|perfect(ly)?|must|mistakes?|fail(ed)?|should)\b/i
+/** Words that grade or give orders. To point at something is fine; points are not. */
+export const GRADING =
+  /\b(scores?|points|grades?|streaks?|correct(ly)?|wrong|perfect(ly)?|must|mistakes?|fail(ed)?|should)\b|%/i
 
 /** Every text on the page that is seen or read aloud, without what is marked as Vietnamese. */
 export function englishTexts(root: Element = document.body): string[] {

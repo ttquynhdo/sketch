@@ -198,7 +198,7 @@ test('máy không đọc được thì vẫn có chữ tiếng Anh, không có n
 
 test('không hiện bậc hay điểm ở bất cứ đâu', async () => {
   const { container } = await open({ id: 'sun' })
-  const quiet = () => expect(container.textContent).not.toMatch(/%|match|near|off|score|correct|wrong|perfect/i)
+  const quiet = () => expect(container.textContent).not.toMatch(/%|match|near|off|score|correct|wrong|perfect|points|grade|streak/i)
   quiet()
   await draw(line)
   quiet()
@@ -265,6 +265,67 @@ describe('buổi vẽ dở', () => {
     },
   )
 
+  describe('bức dở còn mang lời tiếng Việt của bản cũ', () => {
+    const meaning = { vi: 'phần cũ', en: 'old part' }
+    /** The same session, as the version before the English one stored it. */
+    const inVietnamese = (s: Session): Session => ({
+      ...s,
+      steps: s.steps.map((step) => ({ ...step, hint: 'Lời gợi ý cũ', why: 'Lý do cũ', part: meaning })),
+    })
+    const quiet = () => expect(document.body.textContent).not.toMatch(/cũ|old part/)
+
+    test('một món: lời là tiếng Anh, đúng chỗ, đủ nét và lịch sử', async () => {
+      const old = guide.skipStep(begun())
+      await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: inVietnamese(old) })
+      await open()
+      const [, , now] = content.getObject('vase')!.steps
+      expect(screen.getByText('Step 3 of 9')).toBeTruthy()
+      expect(screen.getByText(now.hint)).toBeTruthy()
+      expect(document.body.textContent).toContain(`${now.part!.en} · ${now.part!.vi}`)
+      quiet()
+      expect(frame.ink.map((i) => i.pts)).toEqual(old.drawn.map((d) => d.pts))
+      await press('Undo')
+      expect(screen.getByText('Step 2 of 9')).toBeTruthy()
+      await press('Why?')
+      expect(screen.getByText(content.getObject('vase')!.steps[1].why!)).toBeTruthy()
+      quiet()
+      await draw(line)
+      const { session } = (await stored())!
+      expect(session.drawn[0]).toEqual(old.drawn[0])
+      expect(session.steps).toEqual(steps())
+    })
+
+    test('một cảnh đã đổi món: lời là tiếng Anh, đúng chỗ, đủ nét', async () => {
+      const overrides = { sun: 'vase' }
+      const all = compose.sceneGuide(content.getScene('summer-sea')!, overrides, content.getObject)
+      let old = guide.submitStroke(guide.createSession(all, 1), all[0].strokes[0].pts)
+      for (let i = 0; i < 3; i++) old = guide.skipStep(old)
+      expect(old.stepIndex).toBe(4)
+      const route = '/draw/scene/summer-sea?o=sun:vase&l=1'
+      await db.setInProgress({ id: 'old', route, session: inVietnamese(old), overrides })
+      await open({ kind: 'scene', id: 'summer-sea', overrides, level: 1, drawing: 'old' })
+      expect(screen.getByText(all[4].hint)).toBeTruthy()
+      expect(document.querySelector('.guidance')!.textContent).toContain('vase · lọ hoa')
+      quiet()
+      expect(frame.ink.map((i) => i.pts)).toEqual(old.drawn.map((d) => d.pts))
+      expect(frame.dashed).toContainEqual(all[4].strokes[0])
+    })
+
+    test('bài nay có số bước khác: giữ nguyên nét và chỗ, lời chung thay cho lời cũ', async () => {
+      const whole = begun()
+      const old = { ...whole, steps: whole.steps.slice(0, 5) }
+      await db.setInProgress({ id: 'old', route: '/draw/object/vase', session: inVietnamese(old) })
+      await open()
+      expect(screen.getByText('Step 2 of 5')).toBeTruthy()
+      expect(screen.getByText('Draw the next part')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Why?' })).toBeNull()
+      quiet()
+      expect(frame.ink.map((i) => i.pts)).toEqual(old.drawn.map((d) => d.pts))
+      await draw(line)
+      expect((await stored())!.session.steps.map((s) => s.strokes)).toEqual(old.steps.map((s) => s.strokes))
+    })
+  })
+
   test('mục dở không còn nét nào thì không được mở lại khi vào món đó', async () => {
     await db.setInProgress({ id: 'blank', route: '/draw/object/vase', session: guide.restartStep(begun(), 0) })
     await open()
@@ -306,7 +367,7 @@ describe('buổi vẽ dở', () => {
     expect(window.location.hash).toMatch(/^#\/draw\/object\/vase\?d=(?!old$).+/)
     expect(screen.getByText('Step 1 of 9')).toBeTruthy()
     expect(button('Watch, then draw')).toBeTruthy()
-    expect(screen.getByText('Other one saved')).toBeTruthy()
+    expect(screen.getByText('Other drawing saved')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'New page' })).toBeNull()
     await draw(line)
     const all = (await db.listInProgress())!
@@ -824,7 +885,7 @@ describe('vẽ xong', () => {
     await open({ level: 4 })
     await press('Done')
     await pause(450)
-    expect(screen.getByText(/^Your page is still empty/)).toBeTruthy()
+    expect(screen.getByText(/^This page is empty/)).toBeTruthy()
     expect(screen.queryByText(STORED)).toBeNull()
     expect(await db.listDrawings()).toEqual([])
     expect(await db.listAttempts()).toEqual([])
@@ -993,7 +1054,7 @@ describe('vẽ xong', () => {
   })
 
   describe('gợi ý bớt nét đứt', () => {
-    const suggestion = /Follow the dots next time/
+    const suggestion = /Next time, follow the dots/
     const good = async () => {
       for (const at of [1, 2]) await db.addAttempt({ level: 1, total: 5, ok: 5, at })
     }
@@ -1022,8 +1083,8 @@ describe('vẽ xong', () => {
     })
 
     test.each([
-      [2, 'Watch, then draw next time?'],
-      [3, 'Draw on your own next time?'],
+      [2, 'Next time, watch and then draw?'],
+      [3, 'Next time, draw on your own?'],
     ] as [Level, string][])('ở mức %i nói đúng mức kế', async (level, words) => {
       for (const at of [1, 2]) await db.addAttempt({ level, total: 5, ok: 5, at })
       await open({ id: 'sun', level })

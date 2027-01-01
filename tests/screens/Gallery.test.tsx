@@ -71,6 +71,18 @@ test('tranh mới nhất trước, dưới tranh từ bài là tên hai tiếng,
   expect(document.querySelector('.card')!.getAttribute('href')).toBe('#/gallery/s')
 })
 
+test('tên lấy theo bài hiện nay, trong danh sách, khi xem lớn và ở file ảnh; bài không còn thì dùng tên đã lưu', async () => {
+  const old = { vi: 'tên cũ', en: 'old name' }
+  await db.saveDrawing({ ...vase, name: old, createdAt: 3 })
+  await db.saveDrawing({ ...vase, id: 'c', kind: 'scene', refId: 'summer-sea', name: old, createdAt: 2 })
+  await db.saveDrawing({ ...vase, id: 'g', refId: 'gone', name: old })
+  const view = await open()
+  expect(cards()).toEqual(['vase · lọ hoa', 'Summer by the sea · Mùa hè bên biển', 'old name · tên cũ'])
+  view.unmount()
+  await open('v')
+  expect(document.querySelector('.large-picture')!.textContent).toContain('vase · lọ hoa')
+})
+
 test('tắt nghĩa tiếng Việt thì bộ sưu tập chỉ còn tên tiếng Anh', async () => {
   await db.setSettings({ vietnamese: false })
   await db.saveDrawing(vase)
@@ -134,14 +146,14 @@ test('chưa xóa được thì nói nhẹ và tranh vẫn ở đó', async () =>
   vi.spyOn(db, 'deleteDrawing').mockResolvedValue(false)
   await press('Delete')
   await press('Delete drawing')
-  expect(screen.getByRole('status').textContent).toBe("It isn't deleted yet. Let's try again later.")
+  expect(screen.getByRole('status').textContent).toBe("This drawing is still here. You can try again later.")
   expect(button('Delete')).toBeTruthy()
 })
 
 test('xóa bức cũ trong lúc bản mới hơn của nó vừa được cất: bản mới vẫn hiện', async () => {
   await db.saveDrawing({ ...vase, updatedAt: 1 })
   await open('v')
-  const newer = { ...vase, name: { vi: 'lọ hoa mới', en: 'new vase' }, updatedAt: Date.now() + 1000 }
+  const newer = { ...vase, refId: 'gone', name: { vi: 'lọ hoa mới', en: 'new vase' }, updatedAt: Date.now() + 1000 }
   const real = db.deleteDrawing
   vi.spyOn(db, 'deleteDrawing').mockImplementationOnce(async (id) => {
     await db.saveDrawing(newer)
@@ -230,7 +242,7 @@ describe('đang vẽ dở', () => {
     vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
     await press('Delete free drawing')
     await press('Delete drawing')
-    expect(screen.getByRole('status').textContent).toBe("It isn't deleted yet. Let's try again later.")
+    expect(screen.getByRole('status').textContent).toBe("This drawing is still here. You can try again later.")
     expect(row()).toEqual(both)
   })
 })
@@ -268,6 +280,14 @@ describe('lưu ảnh', () => {
     share = vi.fn().mockResolvedValue(undefined)
     await db.saveDrawing(vase)
   })
+  test('file mang tên bài hiện nay, không phải tên đã lưu', async () => {
+    await db.saveDrawing({ ...vase, name: { vi: 'tên cũ', en: 'old name' } })
+    canShare(false)
+    await open('v')
+    await press('Save image')
+    expect(downloads).toEqual(['vase.png'])
+  })
+
   const canShare = (yes: boolean) =>
     vi.stubGlobal('navigator', { share, canShare: () => yes, language: 'vi' })
 
@@ -309,7 +329,7 @@ describe('lưu ảnh', () => {
     vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation((done) => done(null))
     await open('v')
     await press('Save image')
-    expect(screen.getByRole('status').textContent).toBe("The image isn't ready yet. Let's try again.")
+    expect(screen.getByRole('status').textContent).toBe("We couldn't make the image. You can try again.")
   })
 
   test('lỗi ngay khi bắt đầu tạo ảnh cũng vậy, và nút vẫn bấm được', async () => {
@@ -318,7 +338,7 @@ describe('lưu ảnh', () => {
     })
     await open('v')
     await press('Save image')
-    expect(screen.getByRole('status').textContent).toBe("The image isn't ready yet. Let's try again.")
+    expect(screen.getByRole('status').textContent).toBe("We couldn't make the image. You can try again.")
     expect(button('Save image').disabled).toBe(false)
   })
 })

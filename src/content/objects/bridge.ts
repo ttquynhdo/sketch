@@ -10,7 +10,7 @@ export const bridge: ObjectDef = {
   steps: [
     {
       hint: 'Lightly draw a long curve, higher in the middle',
-      why: 'The other parts of the bridge will follow this curve.',
+      why: 'The top of the bridge will follow this curve.',
       strokes: [curve([[0.096, 0.49], [0.5, 0.33], [0.904, 0.49]], { construction: true })],
     },
     {
@@ -38,9 +38,9 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw two pillars, from where the arches meet down to the water',
+      hint: 'Draw two pillars between the arches, straight down',
       part: { vi: 'trụ cầu', en: 'pillar' },
-      why: 'The pillars stand right under the arches, so the bridge looks strong.',
+      why: 'The pillars hold up the arches, so the bridge looks strong.',
       strokes: [
         poly([[0.312, 0.76], [0.312, 0.99], [0.36, 0.99], [0.36, 0.76]]),
         poly([[0.64, 0.76], [0.64, 0.99], [0.688, 0.99], [0.688, 0.76]]),

@@ -16,7 +16,7 @@ export const vase: ObjectDef = {
     {
       hint: 'Draw both sides along the egg shape, then close the bottom',
       part: { vi: 'thân lọ', en: 'body' },
-      why: 'We see the vase a little from above, so the round bottom looks curved, like the rim.',
+      why: 'We see the vase a little from above, so the bottom edge looks curved.',
       strokes: [
         curve([[0.417, 0.57], [0.225, 0.71], [0.242, 0.86], [0.367, 0.98]]),
         curve([[0.583, 0.57], [0.775, 0.71], [0.758, 0.86], [0.633, 0.98]]),
@@ -24,7 +24,7 @@ export const vase: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw two short lines up that open out at the top',
+      hint: 'Draw two short lines going up, wider apart at the top',
       part: { vi: 'cổ lọ', en: 'neck' },
       strokes: [
         curve([[0.417, 0.57], [0.425, 0.52], [0.367, 0.47]]),
@@ -34,7 +34,7 @@ export const vase: ObjectDef = {
     {
       hint: 'Join the two sides with a flat oval',
       part: { vi: 'miệng lọ', en: 'rim' },
-      why: 'We see the vase a little from above, so the round rim looks flat.',
+      why: 'We see the vase a little from above, so the round rim looks like an oval.',
       strokes: [ellipse(0.5, 0.47, 0.133, 0.022)],
     },
     {

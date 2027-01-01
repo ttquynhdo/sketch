@@ -688,6 +688,11 @@ span.name {
   gap: 0.5rem;
 }
 
+/* So that the longest suggestion stays on one line. */
+.draw-note .tool {
+  padding-inline: 0.7rem;
+}
+
 .draw-actions {
   display: flex;
   gap: 0.75rem;
@@ -732,6 +737,11 @@ span.name {
 
   .guidance {
     flex: none;
+  }
+
+  /* So that a note fits beside the longest name. */
+  .draw-top {
+    column-gap: 0.6rem;
   }
 
   .draw-actions {

@@ -15,4 +15,4 @@ export const DeleteQuestion = ({ busy, onDelete, onKeep }: Props) => (
   </>
 )
 
-export const NOT_DELETED = "It isn't deleted yet. Let's try again later."
+export const NOT_DELETED = 'This drawing is still here. You can try again later.'

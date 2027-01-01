@@ -16,9 +16,9 @@ import { sceneRoute } from './sceneRoute'
 
 /** By the level suggested. */
 const SUGGESTIONS: Partial<Record<Level, string>> = {
-  2: 'Follow the dots next time?',
-  3: 'Watch, then draw next time?',
-  4: 'Draw on your own next time?',
+  2: 'Next time, follow the dots?',
+  3: 'Next time, watch and then draw?',
+  4: 'Next time, draw on your own?',
 }
 
 function find({ kind, id, overrides = {} }: DrawTarget): { name: Bi; steps: GuideStep[] } | null {
@@ -90,7 +90,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
             )}
             {drawing.older === 'left' && (
               <span class="draw-step" role="status">
-                Other one saved
+                Other drawing saved
               </span>
             )}
             {/* A scene has so many steps that a count would only weigh on the person. */}
@@ -115,7 +115,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
           onBegin={palm.onBegin}
           onStroke={(pts, width) => act((s) => submitStroke(s, pts, width), true)}
         />
-        {empty && <p class="draw-empty">Your page is still empty. Draw whenever you like.</p>}
+        {empty && <p class="draw-empty">This page is empty. Draw whenever you like.</p>}
       </div>
 
       <footer class="draw-bottom" {...palm.bar}>

@@ -98,13 +98,13 @@ export function Settings() {
         />
         <Switch
           name="Show the guide next to my lines"
-          note="After you draw a line, the guide line shows lightly next to it."
+          note="After you draw a line, you will see a light guide line next to it."
           on={compareOverlay}
           onChange={(on) => changeSettings({ compareOverlay: on })}
         />
         <Switch
           name="Draw with a finger"
-          note="This turns off when you use a pencil, so your resting hand leaves no marks."
+          note="This turns off by itself when you use Apple Pencil, so your hand leaves no marks."
           on={fingers}
           onChange={(on) => {
             setFingersDraw(on)

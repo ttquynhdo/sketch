@@ -30,6 +30,13 @@ test('mỗi món tìm được bằng tên tiếng Việt không dấu và tên 
   }
 })
 
+test('tìm "người" hay "người đứng" đều ra người', () => {
+  for (const q of ['người', 'nguoi', 'người đứng', 'nguoi dung']) {
+    expect(search(q, allObjects)[0].id).toBe('person-standing')
+  }
+  expect(getObject('person-standing')!.name.vi).toBe('người')
+})
+
 test('objectsByCategory chỉ trả về món của nhóm đó', () => {
   expect(objectsByCategory('nature').map((o) => o.id).sort()).toEqual(['palm-tree', 'sun'])
 })
