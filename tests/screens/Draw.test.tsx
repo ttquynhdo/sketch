@@ -12,6 +12,7 @@ type Frame = { ink: { pts: Pt[]; alpha?: number }[]; dashed: Stroke[]; dots: Pt[
 let frame: Frame
 
 vi.mock('../../src/drawing/render', () => ({
+  CONSTRUCTION_ALPHA: 0.35,
   createInk: () => (_ctx: unknown, _r: unknown, ink: Frame['ink']) => void (frame.ink = ink),
   drawUserStroke: () => {},
   drawDashed: (_ctx: unknown, _r: unknown, s: Stroke) => void frame.dashed.push(s),
@@ -243,7 +244,7 @@ describe('buổi vẽ dở', () => {
       await open()
       expect(screen.getByText('Bước 2/9')).toBeTruthy()
       expect(button('Chấm gợi ý')).toBeTruthy()
-      expect((await db.getSettings()).level).toBe(3)
+      expect((await db.readSettings())?.level).toBe(3)
       await draw(line)
       expect(await db.listInProgress()).toMatchObject([{ id: 'old' }])
     },
@@ -704,12 +705,12 @@ describe('bốn mức', () => {
 
   test('đổi mức giữ nét đã vẽ và được nhớ; ?l= thì không đổi cài đặt', async () => {
     await open({ level: 3 })
-    expect((await db.getSettings()).level).toBe(1)
+    expect((await db.readSettings())?.level).toBe(1)
     await draw(line)
     await press('Xem rồi vẽ')
     await press('Chấm gợi ý')
     expect(frame.ink).toHaveLength(1)
-    expect((await db.getSettings()).level).toBe(2)
+    expect((await db.readSettings())?.level).toBe(2)
   })
 
   test('mức chọn trong lúc cài đặt chưa đọc xong được giữ, kể cả khi không lưu được', async () => {
@@ -780,7 +781,7 @@ describe('vẽ xong', () => {
     expect(saved).toMatchObject({ kind: 'object', refId: 'vase', name: { vi: 'lọ hoa', en: 'vase' }, level: 1 })
     expect(saved.strokes).toHaveLength(main)
     expect(await db.listAttempts()).toMatchObject([{ level: 1, total: main + 1 }])
-    expect((await db.getSettings()).attemptsSinceDismiss).toBe(4)
+    expect((await db.readSettings())?.attemptsSinceDismiss).toBe(4)
     expect(await stored()).toBeNull()
     expect(await db.listUnsaved()).toEqual([])
   })
@@ -990,7 +991,7 @@ describe('vẽ xong', () => {
       expect(screen.queryByText(suggestion)).toBeNull()
       expect(screen.getByText('Vậy lần tới mình thử nhé.')).toBeTruthy()
       expect(screen.queryByRole('button', { name: 'Ừ, thử xem' })).toBeNull()
-      expect((await db.getSettings()).level).toBe(2)
+      expect((await db.readSettings())?.level).toBe(2)
       await press('Vẽ thêm một bức')
       expect(button('Chấm gợi ý')).toBeTruthy()
     })
@@ -1001,7 +1002,7 @@ describe('vẽ xong', () => {
       await traceAll()
       await press('Để sau')
       expect(screen.queryByText(suggestion)).toBeNull()
-      expect(await db.getSettings()).toMatchObject({ level: 1, attemptsSinceDismiss: 0 })
+      expect(await db.readSettings()).toMatchObject({ level: 1, attemptsSinceDismiss: 0 })
     })
 
     test.each([
@@ -1020,7 +1021,7 @@ describe('vẽ xong', () => {
       await open({ id: 'sun', level: 1 })
       await traceAll()
       await press('Ừ, thử xem')
-      expect((await db.getSettings()).level).toBe(4)
+      expect((await db.readSettings())?.level).toBe(4)
     })
 
     test('bức vẽ ở nhiều mức thì không tính', async () => {

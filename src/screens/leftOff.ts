@@ -1,14 +1,11 @@
 import { getObject, getScene } from '../content'
 import type { Bi } from '../content/types'
-import type { Ink } from '../drawing/render'
+import { CONSTRUCTION_ALPHA, type Ink } from '../drawing/render'
 import { isConstruction } from '../guide/session'
 import type { InProgress } from '../storage/db'
 import { listResumable } from '../storage/unfinished'
 import { drawRoute, parseDrawRoute, type DrawTarget } from './draw/route'
 import { parseFreeRoute } from './free/entry'
-
-// As light as on the drawing screen.
-const CONSTRUCTION_ALPHA = 0.35
 
 /** A drawing left unfinished, as it is shown to go on with. */
 export type Unfinished = {

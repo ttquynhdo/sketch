@@ -143,6 +143,9 @@ export function drawEraser(ctx: CanvasRenderingContext2D, r: StageRect, p: Pt, r
   ctx.restore()
 }
 
+/** How light the person's construction strokes are, on the page and in pictures of unfinished drawings. */
+export const CONSTRUCTION_ALPHA = 0.35
+
 /** A finished stroke. `alpha` below 1 makes it lighter, as for construction strokes. */
 export type Ink = { pts: Pt[]; width: number; alpha?: number }
 

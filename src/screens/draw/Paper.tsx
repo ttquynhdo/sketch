@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'preact/hooks'
 import type { Pt, Step, Stroke } from '../../content/types'
 import {
+  CONSTRUCTION_ALPHA,
   createInk,
   drawDashed,
   drawDots,
@@ -17,7 +18,6 @@ import { picture, REST_MS } from './useDrawing'
 const GHOST_FADE_MS = 350
 // Stage units. Dots closer than this run into each other.
 const MIN_DOT_GAP = 0.03
-const CONSTRUCTION_ALPHA = 0.35
 const LATER_STROKES_ALPHA = 0.4
 const COMPARE_ALPHA = 0.3
 

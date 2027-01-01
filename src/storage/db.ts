@@ -179,10 +179,6 @@ export const db = {
       null,
     ),
 
-  async getSettings(): Promise<Settings> {
-    return (await db.readSettings()) ?? { ...DEFAULT_SETTINGS }
-  },
-
   // Only what has been set is stored, so that the rest follows the defaults.
   setSettings(p: Partial<Settings>): Promise<void> {
     const copy = snapshot(p)

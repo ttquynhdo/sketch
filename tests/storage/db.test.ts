@@ -111,30 +111,30 @@ describe('settings', () => {
       compareOverlay: false,
       attemptsSinceDismiss: 3,
     })
-    expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
+    expect(await db.readSettings()).toEqual(DEFAULT_SETTINGS)
   })
 
   test('are changed one part at a time', async () => {
     await db.setSettings({ level: 2 })
     await db.setSettings({ english: false })
-    expect(await db.getSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 2, english: false })
+    expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 2, english: false })
   })
 
   test('changed at the same moment do not overwrite each other', async () => {
     await Promise.all([db.setSettings({ level: 3 }), db.setSettings({ compareOverlay: true })])
-    expect(await db.getSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 3, compareOverlay: true })
+    expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 3, compareOverlay: true })
   })
 
   test('that were stored without some field get its default', async () => {
     const { createStore, set } = await import('idb-keyval')
     await set('settings', { level: 4 }, createStore('sketch', 'kv'))
-    expect(await db.getSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 4 })
+    expect(await db.readSettings()).toEqual({ ...DEFAULT_SETTINGS, level: 4 })
   })
 
   test('returned to a caller can be changed without changing the defaults', async () => {
-    const settings = await db.getSettings()
+    const settings = (await db.readSettings())!
     settings.level = 4
-    expect((await db.getSettings()).level).toBe(1)
+    expect((await db.readSettings())?.level).toBe(1)
   })
 })
 
@@ -224,7 +224,6 @@ describe('unfinished drawings', () => {
 async function expectHarmless() {
   expect(await db.listDrawings()).toEqual([])
   expect(await db.listAttempts()).toEqual([])
-  expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
   expect(await db.getWishlist()).toEqual([])
   expect(await db.readSettings()).toBeNull()
   expect(await db.listInProgress()).toEqual([])
@@ -341,7 +340,7 @@ describe('when a connection that has worked is lost', () => {
     expect(await db.listDrawings()).toEqual([sample])
     lose()
     expect(await db.listDrawings()).toEqual([sample])
-    expect((await db.getSettings()).level).toBe(3)
+    expect((await db.readSettings())?.level).toBe(3)
   })
 
   test('a write reopens and is stored', async () => {
@@ -401,7 +400,7 @@ describe('a retried write', () => {
     await db.setSettings({ level: 2 })
     abortNextWrite()
     await Promise.all([db.setSettings({ level: 3 }), db.setSettings({ level: 4 })])
-    expect((await db.getSettings()).level).toBe(4)
+    expect((await db.readSettings())?.level).toBe(4)
   })
 
   test('is seen by a read made after it without waiting', async () => {
@@ -432,7 +431,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     progress.route = '#/changed'
     await saved
     expect(await db.listAttempts()).toEqual([attempt(1)])
-    expect((await db.getSettings()).english).toBe(false)
+    expect((await db.readSettings())?.english).toBe(false)
     expect((await db.listInProgress())[0]?.route).toBe('#/draw/cup')
   })
 
@@ -442,7 +441,7 @@ describe('what is stored is what was passed at the time of the call', () => {
     await expect(db.setSettings({ level: bad })).resolves.toBeUndefined()
     await expect(db.setInProgress({ id: 'a', route: bad, session: createSession([], 4) })).resolves.toBe(false)
     expect(await db.listAttempts()).toEqual([])
-    expect(await db.getSettings()).toEqual(DEFAULT_SETTINGS)
+    expect(await db.readSettings()).toEqual(DEFAULT_SETTINGS)
     expect(await db.listInProgress()).toEqual([])
   })
 })
@@ -554,11 +553,11 @@ describe('a database that does not answer', () => {
     const reads = Promise.all([
       db.listDrawings(),
       db.listAttempts(),
-      db.getSettings(),
+      db.readSettings(),
       db.getWishlist(),
       db.listInProgress(),
     ])
-    expect(await after(8000, reads)).toEqual([[], [], DEFAULT_SETTINGS, [], []])
+    expect(await after(8000, reads)).toEqual([[], [], null, [], []])
   })
 
   test('a read is not held up by a long line of stuck writes', async () => {
@@ -622,7 +621,7 @@ describe('a database that does not answer', () => {
     await db.setSettings({ level: 3 })
     release()
     await settle()
-    expect((await db.getSettings()).level).toBe(3)
+    expect((await db.readSettings())?.level).toBe(3)
   })
 
   test('a write that committed without saying so is not applied twice', async () => {

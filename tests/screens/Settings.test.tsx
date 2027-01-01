@@ -41,7 +41,7 @@ test('mức hỗ trợ có bốn tên như ở màn hình vẽ, chọn thì đư
   expect(levels.map((l) => l.getAttribute('aria-checked'))).toEqual(['true', 'false', 'false', 'false'])
   await press(levels[2])
   expect(levels[2].getAttribute('aria-checked')).toBe('true')
-  expect((await db.getSettings()).level).toBe(3)
+  expect((await db.readSettings())?.level).toBe(3)
 })
 
 test('tắt tiếng Anh thì được nhớ, và bộ sưu tập không còn chữ tiếng Anh', async () => {
@@ -52,7 +52,7 @@ test('tắt tiếng Anh thì được nhớ, và bộ sưu tập không còn ch�
   expect(on('Hiện tiếng Anh')).toBe(true)
   await press(toggle('Hiện tiếng Anh'))
   expect(on('Hiện tiếng Anh')).toBe(false)
-  expect((await db.getSettings()).english).toBe(false)
+  expect((await db.readSettings())?.english).toBe(false)
   cleanup()
   render(<Gallery />)
   await pause()
@@ -64,7 +64,7 @@ test('so nét mặc định tắt, bật được', async () => {
   await open()
   expect(on('So nét của tôi với nét mẫu')).toBe(false)
   await press(toggle('So nét của tôi với nét mẫu'))
-  expect((await db.getSettings()).compareOverlay).toBe(true)
+  expect((await db.readSettings())?.compareOverlay).toBe(true)
 })
 
 test('hiện đúng cài đặt đã lưu', async () => {
