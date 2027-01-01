@@ -25,7 +25,9 @@ export function SearchResults(props: { text: string; found: ObjectDef[]; vietnam
   return (
     <>
       <section class="missing">
-        <p>We don't have '{text}' yet.</p>
+        <p>
+          We don't have '<span class="typed">{text}</span>' yet.
+        </p>
         <div class="missing-note">
           {noted === text ? (
             <span role="status">Added to your wish list.</span>

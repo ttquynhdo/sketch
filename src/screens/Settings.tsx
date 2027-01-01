@@ -50,7 +50,7 @@ function Wishes() {
     <ul class="wishes">
       {wishes.map((w) => (
         <li key={w}>
-          <span>{w}</span>
+          <span class="typed">{w}</span>
           <button type="button" class="tool quiet" aria-label={`Delete ${w}`} onClick={() => remove(w)}>
             Delete
           </button>

@@ -6,13 +6,15 @@
   --line-strong: #a8987a;
   /* STAGE_ASPECT in geometry/path.ts; a test compares them. */
   --stage-aspect: 4 / 3;
+  --vietnamese: system-ui, sans-serif;
 
   color-scheme: light;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: Delius, system-ui, sans-serif;
   font-size: 18px;
 }
 
-/* For the greeting only. Basic Latin letters, from Google Fonts, under the SIL Open Font License. */
+/* For English. It lacks most Vietnamese letters, so Vietnamese is in the font of the device, whole words
+   at a time. From Google Fonts, under the SIL Open Font License. */
 @font-face {
   font-family: Delius;
   src: url('./fonts/delius.woff2') format('woff2');
@@ -46,6 +48,7 @@ body {
 
 input {
   font: inherit;
+  font-family: var(--vietnamese);
   color: inherit;
   /* iPad Safari needs this to keep the caret usable under user-select: none. */
   -webkit-user-select: text;
@@ -167,7 +170,6 @@ h2 {
 
 /* An invitation, not a title. */
 .home h1 {
-  font-family: Delius, system-ui, sans-serif;
   font-size: 1.4rem;
   font-weight: 400;
   opacity: 0.8;
@@ -753,9 +755,15 @@ h2 {
   font-weight: 600;
 }
 
+/* The person's own words, in either language. */
+.typed {
+  font-family: var(--vietnamese);
+}
+
 /* The meaning, quieter than the word itself. It goes to the next line whole. */
 [lang='vi'] {
   display: inline-block;
+  font-family: var(--vietnamese);
   font-weight: 400;
   opacity: 0.8;
 }
