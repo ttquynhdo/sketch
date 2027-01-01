@@ -98,6 +98,50 @@ describe('xóa tranh', () => {
     expect(await unfinished.listResumable()).toHaveLength(1)
   })
 
+  test('buổi vẽ tiếp được làm xong trong lúc đang xóa bức cũ: bức mới còn nguyên', async () => {
+    await unfinished.saveFinished(waiting(1, 0))
+    await unfinished.keepUnfinished(begun(0))
+    const real = db.setInProgress
+    let go: () => void = () => {}
+    const held = new Promise<void>((resolve) => (go = resolve))
+    vi.spyOn(db, 'setInProgress').mockImplementationOnce(async (p) => {
+      await held
+      return real(p)
+    })
+    const deleting = unfinished.deletePicture('x')
+    await unfinished.saveFinished(waiting(3, 0))
+    expect(await gallery()).toEqual([3])
+    go()
+    expect(await deleting).toBe(true)
+    expect(await gallery()).toEqual([3])
+    await reopen()
+    expect(await gallery()).toEqual([3])
+    expect(await unfinished.listResumable()).toEqual([])
+  })
+
+  test('buổi vẽ tiếp được làm xong khi lệnh xóa đã xếp hàng: cũng còn nguyên', async () => {
+    await unfinished.saveFinished(waiting(1, 0))
+    await unfinished.keepUnfinished(begun(0))
+    const real = db.deleteDrawing
+    let finishing: Promise<boolean> | undefined
+    vi.spyOn(db, 'deleteDrawing').mockImplementationOnce((...args) => {
+      // Asked for first, so stored first.
+      finishing = db.saveDrawing(picture(3, Date.now() + 1000))
+      return real(...args)
+    })
+    expect(await unfinished.deletePicture('x')).toBe(true)
+    await finishing
+    expect(await gallery()).toEqual([3])
+  })
+
+  test('bức và buổi dở từ trước khi có dấu thời gian: bức vẫn xóa được', async () => {
+    await db.saveDrawing(picture(1))
+    vi.spyOn(db, 'readUnfinished').mockResolvedValue({ id: 'x', route, session })
+    expect(await unfinished.deletePicture('x')).toBe(true)
+    expect(await gallery()).toEqual([])
+    expect(await unfinished.listResumable()).toHaveLength(1)
+  })
+
   test('buổi vẽ tiếp chưa ghi được, trong kho còn bản chờ cất: bức đã xóa vẫn không quay lại', async () => {
     vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
     await unfinished.saveFinished(waiting(1, 0))
@@ -166,6 +210,39 @@ describe('xóa tranh', () => {
     await retry
     await reopen()
     expect(await shown()).toEqual([])
+  })
+})
+
+describe('bỏ một bức đang dở', () => {
+  const resumable = async () => (await unfinished.listResumable()).map((p) => p.id)
+
+  test('mất hẳn, kể cả sau khi mở lại app; bức dở khác và bức đã xong cùng id còn nguyên', async () => {
+    await unfinished.saveFinished(waiting(2, 0))
+    await unfinished.keepUnfinished(begun(0))
+    await unfinished.keepUnfinished({ ...begun(0), id: 'y' })
+    expect(await unfinished.deleteUnfinished('x')).toBe(true)
+    expect(await resumable()).toEqual(['y'])
+    await reopen()
+    expect(await resumable()).toEqual(['y'])
+    expect(await gallery()).toEqual([2])
+  })
+
+  test.each(['lần mở này', 'lần mở trước'])('chưa bỏ được thì vẫn để vẽ tiếp: bức từ %s', async (from) => {
+    if (from === 'lần mở này') await unfinished.keepUnfinished(begun(0))
+    else await db.setInProgress(begun(10))
+    const drop = vi.spyOn(db, 'dropInProgress').mockResolvedValue(false)
+    expect(await unfinished.deleteUnfinished('x')).toBe(false)
+    expect(await resumable()).toEqual(['x'])
+    drop.mockRestore()
+    expect(await unfinished.deleteUnfinished('x')).toBe(true)
+    expect(await resumable()).toEqual([])
+  })
+
+  test('bức vừa được làm xong mà chưa cất được thì không bỏ', async () => {
+    vi.spyOn(db, 'saveDrawing').mockResolvedValue(false)
+    await unfinished.saveFinished(waiting(2, 0))
+    expect(await unfinished.deleteUnfinished('x')).toBe(false)
+    expect(await shown()).toEqual([2])
   })
 })
 

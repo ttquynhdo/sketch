@@ -1,4 +1,4 @@
-import { del, get, set, update, values } from 'idb-keyval'
+import { del, get, promisifyRequest, set, update, values } from 'idb-keyval'
 import type { Bi, Pt } from '../content/types'
 import type { Level, Session } from '../guide/session'
 import type { Attempt } from '../scoring/score'
@@ -131,8 +131,20 @@ export const db = {
       [],
     ),
 
-  /** True only when it is gone. */
-  deleteDrawing: (id: string) => drawings.write((store) => del(id, store)),
+  /**
+   * True only when it is gone. With `before`, a version stamped then or later stays, and that is fine
+   * too: looked at and deleted in one transaction, so that none can come in between.
+   */
+  deleteDrawing: (id: string, before = Infinity) =>
+    drawings.write((store) =>
+      store('readwrite', (objects) => {
+        const reading: IDBRequest<Drawing | undefined> = objects.get(id)
+        reading.onsuccess = () => {
+          if ((reading.result?.updatedAt ?? 0) < before) objects.delete(id)
+        }
+        return promisifyRequest(objects.transaction)
+      }),
+    ),
 
   /** Only the newest attempts are kept. */
   addAttempt(a: Attempt): Promise<void> {

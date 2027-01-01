@@ -115,7 +115,9 @@ export async function deletePicture(id: string): Promise<boolean> {
 
   if (before && !before.picture) {
     // What is stored may still be the finished state, which would bring the picture back.
-    return (await db.setInProgress(before)) && db.deleteDrawing(id)
+    const kept = { ...before, touchedAt: before.touchedAt || touch() }
+    // It may be finished while this waits. Its picture, under the same id, is then a newer one.
+    return (await db.setInProgress(kept)) && db.deleteDrawing(id, kept.touchedAt)
   }
 
   // Before anything is written, so that no retry under way saves it again.
@@ -131,6 +133,27 @@ export async function deletePicture(id: string): Promise<boolean> {
   if (await db.deleteDrawing(id)) return true
   restore()
   if (before) void db.setInProgress(before)
+  return false
+}
+
+/**
+ * Lets go for good of a drawing left unfinished. True only when that worked; otherwise it can still be
+ * gone on with. A finished picture with the same id stays, and so does one still waiting to be saved.
+ */
+export async function deleteUnfinished(id: string): Promise<boolean> {
+  const stored = newest.has(id) ? null : await db.readUnfinished(id)
+  if (stored === undefined) return false
+  // Asked again: it may have been touched meanwhile.
+  const known = newest.has(id)
+  const before = known ? newest.get(id)! : stored
+  if (before?.picture) return false
+
+  newest.set(id, null)
+  if (await db.dropInProgress(id)) return true
+  if (newest.get(id) === null) {
+    if (known) newest.set(id, before)
+    else newest.delete(id)
+  }
   return false
 }
 
