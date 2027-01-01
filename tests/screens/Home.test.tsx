@@ -196,9 +196,17 @@ test('hiện nhiều nhất 4 tranh gần đây, dẫn tới bộ sưu tập', a
   expect(recent.querySelectorAll('canvas').length).toBe(4)
 })
 
+test('chỉ có bức dở, chưa có bức xong nào: vẫn có lối vào bộ sưu tập', async () => {
+  for (const id of ['a', 'b', 'c', 'd']) await leaveUnfinished({ kind: 'object', id: 'vase' }, false, id)
+  await open()
+  expect(screen.getAllByRole('link', { name: /Vẽ tiếp/ })).toHaveLength(3)
+  expect(link('Tranh của tôi')?.getAttribute('href')).toBe('#/gallery')
+  expect(link(/Tranh gần đây/)).toBeNull()
+})
+
 test('chưa có tranh nào thì không có mục tranh gần đây', async () => {
   await open()
-  expect(link(/Tranh gần đây/)).toBeNull()
+  expect(link(/Tranh gần đây|Tranh của tôi/)).toBeNull()
   expect(screen.getByRole('heading', { name: 'Hôm nay vẽ gì?' })).toBeTruthy()
 })
 

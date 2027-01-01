@@ -27,28 +27,38 @@ const targetOf = ({ route }: InProgress) => {
   return parseDrawRoute(path, query)
 }
 
-/** Null when nothing is drawn on it, or it is of something no longer in the library. */
-function describe(p: InProgress): Unfinished | null {
+/** One that cannot be gone on with, as what it is of is no longer in the library. */
+type Stranded = { id: string; route: null; name?: undefined; strokes: Ink[] }
+
+export type LeftOff = Unfinished | Stranded
+
+/** Null when nothing is drawn on it. */
+function describe(p: InProgress): LeftOff | null {
   const { id, route, session } = p
   if (session.drawn.length === 0) return null
   const [path, query] = route.split('?')
   if (parseFreeRoute(path, query)) return { id, route, kind: 'free', strokes: session.drawn }
-  const target = targetOf(p)
-  if (!target) return null
-  const { kind, id: refId } = target
-  const name = (kind === 'scene' ? getScene(refId) : getObject(refId))?.name
-  if (!name) return null
   const strokes = session.drawn.map((d) => ({
     pts: d.pts,
     width: d.width,
     alpha: isConstruction(session, d) ? CONSTRUCTION_ALPHA : 1,
   }))
+  const target = targetOf(p)
+  if (!target) return { id, route: null, strokes }
+  const { kind, id: refId } = target
+  const name = (kind === 'scene' ? getScene(refId) : getObject(refId))?.name
+  if (!name) return { id, route: null, strokes }
   return { id, route: drawRoute({ ...target, drawing: id }), kind, refId, name, strokes }
 }
 
-/** Everything that can be gone on with, touched last first. */
-export const listUnfinished = async (): Promise<Unfinished[]> =>
+/** Everything left unfinished, touched last first. */
+export const listLeftOff = async (): Promise<LeftOff[]> =>
   (await listResumable()).flatMap((p) => describe(p) ?? [])
+
+export const canGoOn = (d: LeftOff): d is Unfinished => d.route !== null
+
+/** Everything that can be gone on with, touched last first. */
+export const listUnfinished = async (): Promise<Unfinished[]> => (await listLeftOff()).filter(canGoOn)
 
 /**
  * What opening `target` goes on with: the drawing it names. An object opened without naming one goes
@@ -60,6 +70,8 @@ export async function findLeftOff(target: DrawTarget, own: string): Promise<InPr
   if (kind === 'scene' && !drawing) return undefined
   return (await listResumable()).find((p) => {
     if (p.id === own || (drawing && p.id !== drawing)) return false
+    // One emptied again is no reason not to begin afresh.
+    if (!drawing && p.session.drawn.length === 0) return false
     const of = targetOf(p)
     return of?.kind === kind && of.id === id
   })

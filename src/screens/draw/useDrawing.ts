@@ -243,7 +243,7 @@ export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {
     older,
     /** A fresh page in place of the older drawing, which stays among the unfinished ones. */
     leaveOlder() {
-      begin(target.level ?? currentSettings().level, true)
+      begin(currentSettings().level, true)
       // At once: the address may still name the older one.
       nameInAddress()
       setOlder('left')

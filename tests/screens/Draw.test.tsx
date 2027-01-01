@@ -249,6 +249,21 @@ describe('buổi vẽ dở', () => {
     },
   )
 
+  test('mục dở không còn nét nào thì không được mở lại khi vào món đó', async () => {
+    await db.setInProgress({ id: 'blank', route: '/draw/object/vase', session: guide.restartStep(begun(), 0) })
+    await open()
+    expect(button('Hoàn tác').disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Trang mới' })).toBeNull()
+  })
+
+  test('Trang mới theo mức người vẽ đang chọn, không theo mức trong địa chỉ của bức dở', async () => {
+    await db.setSettings({ level: 3 })
+    await db.setInProgress({ id: 'old', route: '/draw/object/vase?l=1', session: begun() })
+    await open({ level: 1, drawing: 'old' })
+    await press('Trang mới')
+    expect(button('Xem rồi vẽ')).toBeTruthy()
+  })
+
   test('bức dở của món khác, hay của cảnh, thì để yên', async () => {
     await db.setInProgress({ id: 'scene', route: '/draw/scene/vase?l=1', session: begun() })
     await db.setInProgress({ id: 'sun', route: '/draw/object/sun', session: begun() })
@@ -411,6 +426,25 @@ describe('buổi vẽ dở', () => {
     cleanup()
     await open()
     expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
+  })
+
+  test('rời trang trong lúc nét cuối còn đang ghi, rồi lần ghi đó hỏng: mở lại app vẫn đủ các nét', async () => {
+    await open({ level: 4 })
+    await draw(line)
+    let answer: (stored: boolean) => void = () => {}
+    vi.spyOn(db, 'setInProgress').mockReturnValueOnce(new Promise((resolve) => (answer = resolve)))
+    await draw(line)
+    cleanup()
+    answer(false)
+    await settle()
+    expect((await stored())!.session.drawn).toHaveLength(1)
+    const stop = unfinished.retryWhenShownOrHidden()
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle()
+    stop()
+    vi.resetModules()
+    const reopened = await import('../../src/storage/unfinished')
+    expect((await reopened.listResumable())[0].session.drawn).toHaveLength(2)
   })
 
   test('hoàn tác hết thì không còn buổi vẽ dở', async () => {

@@ -1,19 +1,21 @@
 import { useEffect, useState } from 'preact/hooks'
 import type { Drawing } from '../storage/db'
 import { loadSettings, useSettings } from '../storage/settings'
-import { listPictures } from '../storage/unfinished'
+import { deleteUnfinished, listPictures } from '../storage/unfinished'
 import { BiText } from './BiText'
+import { NOT_DELETED } from './gallery/DeleteQuestion'
+import { DeleteSheet } from './gallery/DeleteSheet'
 import { LargePicture } from './gallery/LargePicture'
 import { LazyPicture } from './gallery/LazyPicture'
 import { galleryRoute } from './gallery/route'
 import { UnfinishedRow } from './gallery/UnfinishedRow'
-import { listUnfinished, type Unfinished } from './leftOff'
+import { listLeftOff, type LeftOff } from './leftOff'
 import { TopBar } from './TopBar'
 
-type Shown = { pictures: Drawing[]; unfinished: Unfinished[] }
+type Shown = { pictures: Drawing[]; unfinished: LeftOff[] }
 
 async function load(): Promise<Shown> {
-  const [pictures, unfinished] = await Promise.all([listPictures(), listUnfinished(), loadSettings()])
+  const [pictures, unfinished] = await Promise.all([listPictures(), listLeftOff(), loadSettings()])
   return { pictures, unfinished }
 }
 
@@ -32,13 +34,29 @@ export function Gallery({ id }: { id?: string }) {
 
   const { pictures = [], unfinished = [] } = shown ?? {}
   const large = pictures.find((d) => d.id === id)
-  const forget = (list: 'pictures' | 'unfinished', gone: string) =>
-    setShown((s) => s && { ...s, [list]: s[list].filter((d) => d.id !== gone) })
+  // The unfinished drawing in question, whether it is being deleted, and what came of it.
+  const [asking, setAsking] = useState<LeftOff | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+
+  async function remove({ id }: LeftOff) {
+    setBusy(true)
+    const gone = await deleteUnfinished(id)
+    setBusy(false)
+    setAsking(null)
+    if (gone) setShown((s) => s && { ...s, unfinished: s.unfinished.filter((d) => d.id !== id) })
+    else setNote(NOT_DELETED)
+  }
+
+  const replace = (id: string, newer?: Drawing) =>
+    setShown(
+      (s) => s && { ...s, pictures: s.pictures.flatMap((d) => (d.id === id ? (newer ?? []) : d)) },
+    )
 
   return (
     <>
       {/* Stays below the large picture, so that closing that one leads back to the same place. */}
-      <main class="screen gallery" inert={large !== undefined}>
+      <main class="screen gallery" inert={large !== undefined || asking !== null}>
         <TopBar back="#/">
           <h1>Tranh của tôi</h1>
         </TopBar>
@@ -52,9 +70,13 @@ export function Gallery({ id }: { id?: string }) {
         )}
         {unfinished.length > 0 && (
           <UnfinishedRow
-            unfinished={unfinished}
+            list={unfinished}
             english={english}
-            onDeleted={(gone) => forget('unfinished', gone)}
+            note={note}
+            onDelete={(u) => {
+              setNote('')
+              setAsking(u)
+            }}
           />
         )}
         {unfinished.length > 0 && pictures.length > 0 && <h2>Đã vẽ xong</h2>}
@@ -71,12 +93,20 @@ export function Gallery({ id }: { id?: string }) {
           </div>
         )}
       </main>
+      {asking && (
+        <DeleteSheet
+          strokes={asking.strokes}
+          busy={busy}
+          onDelete={() => remove(asking)}
+          onKeep={() => setAsking(null)}
+        />
+      )}
       {large && (
         <LargePicture
           key={large.id}
           drawing={large}
           english={english}
-          onDeleted={() => forget('pictures', large.id)}
+          onDeleted={(newer) => replace(large.id, newer)}
         />
       )}
     </>

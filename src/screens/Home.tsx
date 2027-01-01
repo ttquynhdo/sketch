@@ -6,19 +6,23 @@ import { loadSettings, useSettings } from '../storage/settings'
 import { listPictures } from '../storage/unfinished'
 import { SearchResults } from './home/SearchResults'
 import { DrawingPicture } from './DrawingPicture'
-import { listUnfinished, type Unfinished } from './leftOff'
+import { canGoOn, listLeftOff, type Unfinished } from './leftOff'
 import { ResumeCards } from './ResumeCard'
 import { scenesLink } from './Scenes'
 
 const RECENT = 4
 const UNFINISHED = 3
 
-/** What the person left here before. */
-type Past = { recent: Drawing[]; unfinished: Unfinished[] }
+/** What the person left here before, and whether there is anything at all in the gallery. */
+type Past = { recent: Drawing[]; unfinished: Unfinished[]; any: boolean }
 
 async function loadPast(): Promise<Past> {
-  const [drawings, unfinished] = await Promise.all([listPictures(), listUnfinished(), loadSettings()])
-  return { recent: drawings.slice(0, RECENT), unfinished: unfinished.slice(0, UNFINISHED) }
+  const [drawings, leftOff] = await Promise.all([listPictures(), listLeftOff(), loadSettings()])
+  return {
+    recent: drawings.slice(0, RECENT),
+    unfinished: leftOff.filter(canGoOn).slice(0, UNFINISHED),
+    any: drawings.length + leftOff.length > 0,
+  }
 }
 
 /** The first page: everything that leads to drawing. */
@@ -105,6 +109,12 @@ export function Home() {
             Xem theo nhóm
             <Forward />
           </a>
+          {past?.any && past.recent.length === 0 && (
+            <a class="row" href="#/gallery">
+              Tranh của tôi
+              <Forward />
+            </a>
+          )}
           {past && past.recent.length > 0 && (
             <a class="recent" href="#/gallery">
               <span class="recent-title">

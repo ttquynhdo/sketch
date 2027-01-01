@@ -795,6 +795,11 @@ span.name {
   width: 100%;
 }
 
+.card.gone {
+  background: var(--card);
+  cursor: default;
+}
+
 .ask {
   position: fixed;
   inset: 0;

@@ -1,28 +1,11 @@
-import { useState } from 'preact/hooks'
-import { deleteUnfinished } from '../../storage/unfinished'
 import { BiText } from '../BiText'
-import { DrawingPicture } from '../DrawingPicture'
-import type { Unfinished } from '../leftOff'
-import { DeleteQuestion, NOT_DELETED } from './DeleteQuestion'
+import type { LeftOff } from '../leftOff'
 import { LazyPicture } from './LazyPicture'
 
-type Props = { unfinished: Unfinished[]; english: boolean; onDeleted(id: string): void }
+type Props = { list: LeftOff[]; english: boolean; note: string; onDelete(drawing: LeftOff): void }
 
 /** Every drawing left unfinished, in a row that scrolls sideways. Tapping one goes on with it. */
-export function UnfinishedRow({ unfinished, english, onDeleted }: Props) {
-  const [asking, setAsking] = useState<Unfinished | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState('')
-
-  async function remove({ id }: Unfinished) {
-    setBusy(true)
-    const gone = await deleteUnfinished(id)
-    setBusy(false)
-    setAsking(null)
-    if (gone) onDeleted(id)
-    else setNote(NOT_DELETED)
-  }
-
+export function UnfinishedRow({ list, english, note, onDelete }: Props) {
   return (
     <section>
       <div class="left-off-top">
@@ -30,37 +13,32 @@ export function UnfinishedRow({ unfinished, english, onDeleted }: Props) {
         {note && <span role="status">{note}</span>}
       </div>
       <div class="left-off">
-        {unfinished.map((u) => (
+        {list.map((u) => (
           <div key={u.id} class="left-off-item">
-            <a class="card" href={`#${u.route}`}>
-              <LazyPicture strokes={u.strokes} />
-              <span class="card-name">
-                {u.name ? <BiText name={u.name} english={english} /> : 'vẽ tự do'}
-              </span>
-            </a>
+            {u.route === null ? (
+              // Of something no longer in the library: it can only be looked at, or deleted.
+              <div class="card gone">
+                <LazyPicture strokes={u.strokes} />
+              </div>
+            ) : (
+              <a class="card" href={`#${u.route}`}>
+                <LazyPicture strokes={u.strokes} />
+                <span class="card-name">
+                  {u.name ? <BiText name={u.name} english={english} /> : 'vẽ tự do'}
+                </span>
+              </a>
+            )}
             <button
               type="button"
               class="tool quiet"
-              aria-label={`Xóa ${u.name?.vi ?? 'vẽ tự do'}`}
-              onClick={() => {
-                setNote('')
-                setAsking(u)
-              }}
+              aria-label={`Xóa ${u.name?.vi ?? (u.route === null ? 'bức này' : 'vẽ tự do')}`}
+              onClick={() => onDelete(u)}
             >
               Xóa
             </button>
           </div>
         ))}
       </div>
-      {/* Over the page, so that nothing in it moves, and nothing else is tapped meanwhile. */}
-      {asking && (
-        <div class="ask">
-          <div class="ask-sheet" role="dialog" aria-label="Xóa bức này nhé?">
-            <DrawingPicture strokes={asking.strokes} />
-            <DeleteQuestion busy={busy} onDelete={() => remove(asking)} onKeep={() => setAsking(null)} />
-          </div>
-        </div>
-      )}
     </section>
   )
 }

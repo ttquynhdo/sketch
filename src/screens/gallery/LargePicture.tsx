@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { drawingPng } from '../../drawing/png'
 import type { Drawing } from '../../storage/db'
-import { deletePicture } from '../../storage/unfinished'
+import { deletePicture, listPictures } from '../../storage/unfinished'
 import { Name } from '../draw/Name'
 import { DrawingPicture } from '../DrawingPicture'
 import { TopBar } from '../TopBar'
@@ -11,7 +11,7 @@ import { galleryRoute } from './route'
 import { saveImage } from './saveImage'
 
 /** One picture, large, with what can be done with it. */
-export function LargePicture(props: { drawing: Drawing; english: boolean; onDeleted(): void }) {
+export function LargePicture(props: { drawing: Drawing; english: boolean; onDeleted(newer?: Drawing): void }) {
   const { drawing, english, onDeleted } = props
   // Made ahead of the tap (see saveImage). Undefined while being made, null when that failed.
   const [file, setFile] = useState<File | null | undefined>(undefined)
@@ -47,7 +47,10 @@ export function LargePicture(props: { drawing: Drawing; english: boolean; onDele
   async function remove() {
     setBusy(true)
     if (await deletePicture(drawing.id)) {
-      onDeleted()
+      // One finished meanwhile under the same id has been kept.
+      const newer = (d: Drawing) =>
+        d.id === drawing.id && (d.updatedAt ?? 0) > (drawing.updatedAt ?? 0)
+      onDeleted((await listPictures()).find(newer))
       // The person may be looking at something else by now.
       if (open.current) window.location.replace(`#${galleryRoute()}`)
       return

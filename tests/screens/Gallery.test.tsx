@@ -138,6 +138,21 @@ test('chưa xóa được thì nói nhẹ và tranh vẫn ở đó', async () =>
   expect(button('Xóa')).toBeTruthy()
 })
 
+test('xóa bức cũ trong lúc bản mới hơn của nó vừa được cất: bản mới vẫn hiện', async () => {
+  await db.saveDrawing({ ...vase, updatedAt: 1 })
+  await open('v')
+  const newer = { ...vase, name: { vi: 'lọ hoa mới', en: 'new vase' }, updatedAt: Date.now() + 1000 }
+  const real = db.deleteDrawing
+  vi.spyOn(db, 'deleteDrawing').mockImplementationOnce(async (id) => {
+    await db.saveDrawing(newer)
+    return real(id, 2)
+  })
+  await press('Xóa')
+  await press('Xóa tranh')
+  expect(window.location.hash).toBe('#/gallery')
+  expect(cards()).toEqual(['lọ hoa mới · new vase'])
+})
+
 test('bức chưa cất được cũng có mặt', async () => {
   await db.setInProgress(entry.finishedFree('waiting', strokes, 9))
   await open()
@@ -183,6 +198,31 @@ describe('đang vẽ dở', () => {
     await press('Xóa tranh')
     expect(row()).toEqual(both.slice(1))
     expect((await db.listInProgress()).map((p) => p.id)).toEqual(['u'])
+  })
+
+  test('bức dở của một món không còn trong thư viện: có hình, không tên, chỉ xóa được', async () => {
+    await db.setInProgress({
+      id: 'gone', route: '/draw/object/nope', session: { ...begun, steps: [], history: [], drawn },
+    })
+    await open()
+    expect(row()).toEqual(both)
+    expect(document.querySelectorAll('.left-off .picture')).not.toHaveLength(0)
+    expect(document.querySelectorAll('.left-off-item')).toHaveLength(3)
+    await press('Xóa bức này')
+    await press('Xóa tranh')
+    expect((await db.listInProgress()).map((p) => p.id).sort()).toEqual(['cut', 'u'])
+  })
+
+  test('trong lúc hỏi, trang phía sau không bấm được, và câu hỏi nằm ngoài trang đó', async () => {
+    await open()
+    const page = document.querySelector('main')!
+    await press('Xóa vẽ tự do')
+    const sheet = screen.getByRole('dialog')
+    expect(sheet.getAttribute('aria-modal')).toBe('true')
+    expect(page.inert).toBe(true)
+    expect(page.contains(sheet)).toBe(false)
+    await press('Giữ lại')
+    expect(page.inert).toBe(false)
   })
 
   test('chưa bỏ được thì nói nhẹ và bức vẫn ở đó', async () => {
