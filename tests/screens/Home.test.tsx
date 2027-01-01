@@ -182,7 +182,8 @@ test('trong lúc kho đang tải thì chưa nói gì về tranh cũ', async () =
   await leaveUnfinished({ kind: 'object', id: 'vase' })
   render(<Home />)
   expect(link('Free drawing')).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'What would you like to draw today?' })).toBeNull()
+  expect(link(/Keep drawing/)).toBeNull()
+  expect(link('My drawings')).toBeNull()
   await pause()
   expect(link(/Keep drawing/)).toBeTruthy()
 })
@@ -206,7 +207,19 @@ test('chỉ có bức dở, chưa có bức xong nào: vẫn có lối vào bộ
 test('chưa có tranh nào thì không có mục tranh gần đây', async () => {
   await open()
   expect(link(/Recent drawings|My drawings/)).toBeNull()
-  expect(screen.getByRole('heading', { name: 'What would you like to draw today?' })).toBeTruthy()
+})
+
+test('chú chim và câu hỏi luôn ở đầu trang, dù có bức dở hay không', async () => {
+  const top = () => document.querySelector('header')!
+  const { unmount } = await open()
+  expect(top().querySelector('.bird')).toBeTruthy()
+  expect(top().querySelector('h1')?.textContent).toBe('What would you like to draw today?')
+  unmount()
+  await leaveUnfinished({ kind: 'object', id: 'vase' })
+  await open()
+  expect(link(/Keep drawing/)).toBeTruthy()
+  expect(top().querySelector('.bird')).toBeTruthy()
+  expect(top().querySelector('h1')?.textContent).toBe('What would you like to draw today?')
 })
 
 test('các lối đi: cảnh, tự do, theo nhóm, cài đặt', async () => {

@@ -34,7 +34,7 @@ const html = `<!doctype html><meta charset="utf-8">
 <style>${readFileSync('src/styles.css', 'utf8')}</style>
 <style>
   body { margin: 0; background: var(--paper); }
-  .bird { inset: 0; width: ${PAGE}px; height: ${PAGE}px; max-height: none; stroke-width: 25; }
+  .bird { width: ${PAGE}px; height: ${PAGE}px; stroke-width: 25; }
   .bird-eye { stroke-width: 14; }
   .bird-beak { stroke-width: 19; }
 </style>

@@ -14,6 +14,7 @@ let frame: Frame
 let released = 0
 
 vi.mock('../../src/drawing/render', () => ({
+  GUIDE: '#000',
   CONSTRUCTION_ALPHA: 0.35,
   createInk: () =>
     Object.assign((_ctx: unknown, _r: unknown, ink: Frame['ink']) => void (frame.ink = ink), {

@@ -52,13 +52,10 @@ export function Home() {
   }
 
   return (
-    <main class="screen home">
-      {/* Always the same height, so that nothing below moves when the past has been loaded. */}
+    <main class={past ? 'screen home' : 'screen home loading'}>
       <header class="home-top">
-        {past && past.unfinished.length > 0 && (
-          <ResumeCards unfinished={past.unfinished} vietnamese={vietnamese} />
-        )}
-        {past?.unfinished.length === 0 && <h1>What would you like to draw today?</h1>}
+        <Bird />
+        <h1>What would you like to draw today?</h1>
         <a class="tool quiet home-settings" href="#/settings" aria-label="Settings">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
@@ -67,6 +64,12 @@ export function Home() {
           </svg>
         </a>
       </header>
+
+      {past && past.unfinished.length > 0 && (
+        <div class="resume-cards">
+          <ResumeCards unfinished={past.unfinished} vietnamese={vietnamese} />
+        </div>
+      )}
 
       <div class="search-box">
         <input
@@ -130,8 +133,6 @@ export function Home() {
               </span>
             </a>
           )}
-          {/* Waits for the past, so that the bird does not jump when the recent drawings appear. */}
-          {past && <Bird />}
         </>
       )}
     </main>

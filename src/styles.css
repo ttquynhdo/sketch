@@ -116,10 +116,6 @@ h1 {
   font-size: 1.5rem;
 }
 
-.home-top h1 {
-  align-self: flex-end;
-}
-
 h2 {
   font-size: 1.1rem;
 }
@@ -145,34 +141,42 @@ h2 {
   display: flex;
   align-items: center;
   gap: 1rem;
+  min-height: 3rem;
+}
+
+/* So that nothing is seen to move when the past has been loaded, unless that takes long. */
+.home.loading > :not(.home-top) {
+  animation: home-wait 0.4s step-end;
+}
+
+@keyframes home-wait {
+  from {
+    visibility: hidden;
+  }
+}
+
+/* A low screen, such as a small iPad on its side, still shows the whole page. */
+@media (max-height: 760px) {
+  .home {
+    gap: 1rem;
+  }
+}
+
+.resume-cards {
+  display: flex;
+  gap: 1rem;
   height: 7rem;
 }
 
-/* The bird takes only the room that is left, and never pushes anything off the page. */
-.home {
-  min-height: 100dvh;
-}
-
-.bird-space {
-  position: relative;
-  flex: 1;
-  /* Takes back the gap above it, which would make a full page scroll. The bird keeps clear of it. */
-  margin-top: -1.5rem;
-}
-
 .bird {
-  position: absolute;
-  inset: 1.5rem 0 0;
-  width: 100%;
-  height: calc(100% - 1.5rem);
-  /* None at all when there is no room for more than a blot. */
-  max-height: clamp(0rem, (100% - 5rem) * 999, 5.5rem);
-  margin: auto;
+  display: block;
+  flex: none;
+  height: 3rem;
   overflow: visible;
   fill: none;
   stroke: var(--ink);
   /* Thinner than in the icon, to stay behind the person's own drawings. */
-  stroke-width: 18;
+  stroke-width: 12;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -185,13 +189,13 @@ h2 {
 
 .bird-beak {
   fill: var(--ink);
-  stroke-width: 14;
+  stroke-width: 9;
   transform-box: fill-box;
   transform-origin: left center;
 }
 
 .bird-eye {
-  stroke-width: 10;
+  stroke-width: 9;
 }
 
 /* In front of the back, which it hides, and turning about the shoulder. */
@@ -202,15 +206,15 @@ h2 {
 
 @media (prefers-reduced-motion: no-preference) {
   .drawing circle {
-    animation: bird-dot 0.4s 0.3s ease-out backwards;
+    animation: bird-dot 0.3s 0.2s ease-out backwards;
   }
 
   .drawing circle:nth-child(2) {
-    animation-delay: 0.55s;
+    animation-delay: 0.35s;
   }
 
   .drawing circle:nth-child(3) {
-    animation-delay: 0.8s;
+    animation-delay: 0.5s;
   }
 
   .drawing path {
@@ -218,26 +222,26 @@ h2 {
   }
 
   .drawing .bird-body {
-    animation: bird-line 1.5s 1.1s ease-in-out backwards;
+    animation: bird-line 1s 0.7s ease-in-out backwards;
   }
 
   .drawing .bird-wing {
     animation:
-      bird-line 0.9s 2.5s ease-in-out backwards,
-      bird-fill 0.3s 3.3s ease-out backwards,
-      bird-beat 1.6s 3.9s ease-in-out;
+      bird-line 0.6s 1.6s ease-in-out backwards,
+      bird-fill 0.2s 2.1s ease-out backwards,
+      bird-beat 1.2s 2.4s ease-in-out;
   }
 
   .drawing .bird-beak {
-    animation: bird-dot 0.3s 2.3s ease-out backwards;
+    animation: bird-dot 0.2s 1.5s ease-out backwards;
   }
 
   .drawing .bird-eye {
-    animation: bird-line 0.3s 3.4s ease-out backwards;
+    animation: bird-line 0.2s 2.2s ease-out backwards;
   }
 
   .drawing .bird-flying {
-    animation: bird-rise 1.6s 3.9s ease-in-out;
+    animation: bird-rise 1.2s 2.4s ease-in-out;
   }
 }
 
@@ -279,7 +283,6 @@ h2 {
 }
 
 .home-settings {
-  align-self: flex-start;
   margin: 0 -0.75rem 0 auto;
   padding: 0;
 }
