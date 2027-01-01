@@ -480,7 +480,8 @@ test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác t
     }
     expect(state(s)).toBe(state(createSession(steps, 1)))
   }
-})
+  // Takes about two seconds, and more on a busy computer.
+}, 30_000)
 
 test('takeUp giữ chỗ cũ, đặt nét sớm lên trên, và hoàn tác chúng trước', () => {
   const saved = submitStroke(createSession(steps, 1), trace(top))

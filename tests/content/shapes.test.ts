@@ -1,4 +1,5 @@
 import { arc, curve, ellipse, line, poly } from '../../src/content/shapes'
+import { samplePath } from '../../src/geometry/path'
 
 test('line là đoạn thẳng hai điểm', () => {
   expect(line([0, 0.2], [1, 0.8])).toEqual({
@@ -14,27 +15,31 @@ test('poly gấp khúc, curve cong mượt, đi qua đúng các điểm đã cho
   expect(curve(pts)).toEqual({ pts: expected, smooth: true })
 })
 
-test('ellipse khép kín và có 13 điểm', () => {
+test('ellipse khép kín và cong mượt', () => {
   const s = ellipse(0.5, 0.5, 0.2, 0.1)
-  expect(s.pts).toHaveLength(13)
-  expect(s.pts[0]).toEqual(s.pts[12])
+  expect(s.pts[0]).toEqual(s.pts.at(-1))
   expect(s.smooth).toBe(true)
 })
 
 test('ellipse khép kín đúng tuyệt đối cả khi phép tính lượng giác bị làm tròn', () => {
   // With this centre cos/sin of 360 degrees do not land exactly on the point at 0 degrees.
   const s = ellipse(0.5, 0.15, 0.2, 0.1)
-  expect(s.pts[12]).toEqual(s.pts[0])
+  expect(s.pts.at(-1)).toEqual(s.pts[0])
 })
 
-test('điểm của ellipse nằm trên ellipse, đi đủ một vòng', () => {
+test('ellipse đi đủ một vòng, bắt đầu bên phải rồi xuống dưới', () => {
   const s = ellipse(0.5, 0.4, 0.2, 0.1)
-  for (const p of s.pts) {
-    expect(((p.x - 0.5) / 0.2) ** 2 + ((p.y - 0.4) / 0.1) ** 2).toBeCloseTo(1)
+  const quarter = (s.pts.length - 1) / 4
+  expect(s.pts[quarter].y).toBeCloseTo(0.5)
+  expect(s.pts[2 * quarter].x).toBeCloseTo(0.3)
+  expect(s.pts[3 * quarter].y).toBeCloseTo(0.3)
+})
+
+// Too few points would make the ends of a flat one pointed.
+test.each([1, 0.5, 0.2])('nét vẽ ra nằm trên ellipse, cả khi rất dẹt (%s)', (flat) => {
+  for (const p of samplePath(ellipse(0, 0, 1, flat), 400)) {
+    expect(Math.abs(Math.hypot(p.x, p.y / flat) - 1)).toBeLessThan(0.005)
   }
-  expect(s.pts[3].y).toBeCloseTo(0.5)
-  expect(s.pts[6].x).toBeCloseTo(0.3)
-  expect(s.pts[9].y).toBeCloseTo(0.3)
 })
 
 test('arc đi từ góc đầu đến góc cuối, 0 độ bên phải, 90 độ phía dưới', () => {

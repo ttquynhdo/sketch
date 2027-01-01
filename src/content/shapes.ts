@@ -29,9 +29,10 @@ export function curve(pts: XY[], o?: ShapeOptions): Stroke {
 }
 
 export function ellipse(cx: number, cy: number, rx: number, ry: number, o?: ShapeOptions): Stroke {
-  const pts = Array.from({ length: 13 }, (_, i) => around(cx, cy, rx, ry, i * 30))
-  // Floating point would leave a tiny gap; the stroke must close exactly.
-  pts[12] = pts[0]
+  // Close enough together to keep the ends of a flat ellipse round.
+  const pts = Array.from({ length: 36 }, (_, i) => around(cx, cy, rx, ry, i * 10))
+  // The very same point: computed again, floating point would leave a tiny gap.
+  pts.push(pts[0])
   return stroke(pts, true, o)
 }
 
