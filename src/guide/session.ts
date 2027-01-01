@@ -1,7 +1,8 @@
 import type { Pt, Stroke } from '../content/types'
-import { isClosed, pathLength, strokeLength } from '../geometry/path'
+import { pathLength } from '../geometry/path'
 import type { GuideStep } from '../scene/compose'
 import { grade, piecesDeviation, type Grade } from '../scoring/score'
+import { completes } from './target'
 
 /** 1 to 3 guide each stroke; 4 is drawing on one's own. */
 export type Level = 1 | 2 | 3 | 4
@@ -10,17 +11,6 @@ export type Level = 1 | 2 | 3 | 4
  * target itself is short, the limit is half its length instead.
  */
 export const MIN_STROKE = 0.01
-
-// A target may be drawn in several pieces. It is done once they add up to a share of its length,
-// wherever they lie. To be tuned on the iPad.
-export const OPEN_SHARE = 0.6
-// A closed target needs nearly all of it, or the last side of a box would be taken for the next target.
-export const CLOSED_SHARE = 0.9
-// Unless the whole shape was drawn in one go, only smaller: one piece of at least this share of the
-// target, whose ends are no further apart than this share of its own length. Three sides of the bus
-// box in one stroke leave a gap of 0.17, and are not yet the whole box.
-export const LOOP_SHARE = 0.6
-export const LOOP_GAP = 0.15
 
 /**
  * One stroke of the pen. `stepIndex` and `strokeIndex` name the target it was drawn for, which several
@@ -38,6 +28,8 @@ export type DrawnStroke = {
   grade: Grade | null
   /** The level it was drawn at. */
   level: Level
+  /** Drawn for a target out of turn: it keeps its look, but is neither graded nor one of its pieces. */
+  aside?: true
 }
 
 /** Where the session stands. */
@@ -91,22 +83,11 @@ function nextStep(s: Session): Session {
   return { ...s, stepIndex: last ? s.stepIndex : s.stepIndex + 1, strokeIndex: 0, done: last }
 }
 
-/** The strokes drawn so far for one target. */
+/** The strokes that count for one target. */
 const piecesOf = (s: Session, { stepIndex, strokeIndex }: { stepIndex: number; strokeIndex: number }) =>
-  s.drawn.filter((d) => d.stepIndex === stepIndex && d.strokeIndex === strokeIndex)
-
-/** Whether these pieces, the newest last, are enough for the target. Where they lie does not matter. */
-function completes(pieces: Pt[][], target: Stroke): boolean {
-  const whole = strokeLength(target)
-  const drawn = pieces.reduce((sum, p) => sum + pathLength(p), 0)
-  if (!isClosed(target)) return drawn >= OPEN_SHARE * whole
-  if (drawn >= CLOSED_SHARE * whole) return true
-
-  const piece = pieces[pieces.length - 1]
-  const length = pathLength(piece)
-  const gap = pathLength([piece[0], piece[piece.length - 1]])
-  return length >= LOOP_SHARE * whole && gap <= LOOP_GAP * length
-}
+  s.drawn.filter(
+    (d) => d.stepIndex === stepIndex && d.strokeIndex === strokeIndex && !d.aside,
+  )
 
 export function submitStroke(s: Session, pts: Pt[], width = 1): Session {
   if (s.done || pts.length === 0) return s
@@ -193,13 +174,14 @@ export function finish(s: Session): Session {
 /**
  * Takes up `saved` where it was left, with the strokes of `early` on top: they were drawn before
  * `saved` was at hand, and are the first to be undone. Only those drawn for the very target `saved` is
- * at count as progress in it, as more pieces of that target.
+ * at count as progress in it, as more pieces of that target. The others are only there to be seen.
  */
 export function takeUp(saved: Session, early: Session): Session {
   const whole = early.drawn.reduce((s, d) => {
     const here = !s.done && d.stepIndex === s.stepIndex && d.strokeIndex === s.strokeIndex
     if (here) return submitStroke(setLevel(s, d.level), d.pts, d.width)
-    return { ...s, drawn: [...s.drawn, d], history: record(s, 'stroke') }
+    const seen: DrawnStroke = d.stepIndex < 0 ? d : { ...d, grade: null, aside: true }
+    return { ...s, drawn: [...s.drawn, seen], history: record(s, 'stroke') }
   }, saved)
   return setLevel(whole, saved.level)
 }

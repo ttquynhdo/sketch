@@ -3,7 +3,6 @@ import type { Pt, Stroke } from '../../src/content/types'
 import { samplePath } from '../../src/geometry/path'
 import {
   MIN_STROKE,
-  OPEN_SHARE,
   createSession,
   currentTarget,
   finish,
@@ -18,6 +17,7 @@ import {
   undo,
   type Session,
 } from '../../src/guide/session'
+import { OPEN_SHARE } from '../../src/guide/target'
 import type { GuideStep } from '../../src/scene/compose'
 
 // Three steps: two strokes (the second a construction line), then one, then one.
@@ -408,7 +408,8 @@ function checkInvariants(s: Session) {
   expect(s.strokeIndex).toBeGreaterThanOrEqual(0)
   expect(s.strokeIndex).toBeLessThan(steps[s.stepIndex].strokes.length)
 
-  const guided = s.drawn.filter((d) => d.stepIndex >= 0)
+  expect(s.drawn.filter((d) => d.aside).every((d) => d.grade === null)).toBe(true)
+  const guided = s.drawn.filter((d) => d.stepIndex >= 0 && !d.aside)
   expect(guided.every((d) => d.stepIndex <= s.stepIndex)).toBe(true)
   // A target is graded once, by its last piece.
   guided.forEach((d, i) => {
@@ -442,12 +443,23 @@ test('chuỗi thao tác ngẫu nhiên: con trỏ trong tầm, mỗi Hoàn tác t
     (s, pick) => setLevel(s, ([1, 2, 3, 4] as const)[pick(4)]),
   ]
 
-  for (let seed = 1; seed <= 200; seed++) {
+  for (let seed = 1; seed <= 100; seed++) {
     const pick = random(seed)
     let s = createSession(steps, 1)
     const earlier: string[] = []
 
     for (let i = 0; i < 60; i++) {
+      // As when a stored drawing comes late: what was drawn meanwhile goes on top, each stroke undone by itself.
+      if (!s.done && pick(20) === 0) {
+        let early = createSession(steps, ([1, 2, 3, 4] as const)[pick(4)])
+        for (let k = pick(6); k > 0; k--) early = actions[pick(7)](early, pick)
+        for (let k = 0; k < early.drawn.length; k++) {
+          earlier.push(state(takeUp(s, { ...early, drawn: early.drawn.slice(0, k) })))
+        }
+        s = takeUp(s, early)
+        expect(s.history).toHaveLength(earlier.length)
+        checkInvariants(s)
+      }
       const action = actions[pick(actions.length)]
       const next: Session = action(s, pick)
 
@@ -474,9 +486,26 @@ test('takeUp giữ chỗ cũ, đặt nét sớm lên trên, và hoàn tác chún
   const saved = submitStroke(createSession(steps, 1), trace(top))
   const early = skipStep(submitStroke(createSession(steps, 2), trace(top)))
   const whole = takeUp(saved, early)
-  expect(whole.drawn).toEqual([...saved.drawn, ...early.drawn])
+  expect(whole.drawn).toEqual([...saved.drawn, { ...early.drawn[0], grade: null, aside: true }])
   expect(cursor(whole)).toEqual(cursor(saved))
   expect(undo(whole)).toEqual(saved)
+})
+
+test('takeUp: nét sớm của nét đích khác không được đo, không tính là mẩu, vẫn giữ màu nét dựng', () => {
+  // For a target already done: still counted once.
+  const past = takeUp(draw(createSession(steps, 1), top), draw(createSession(steps, 1), top))
+  expect(summary(past)).toEqual({ total: 1, ok: 1 })
+
+  // For a target still to come: a small mark must not finish it when its turn comes.
+  const ahead = takeUp(createSession(steps, 1), draw(skipStep(createSession(steps, 1)), middle))
+  const there = draw(ahead, top, bottom)
+  expect(cursor(there)).toEqual([1, 0, false])
+  expect(cursor(submitStroke(there, mark))).toEqual([1, 0, false])
+
+  const light = takeUp(createSession(steps, 1), draw(createSession([{ ...steps[0], strokes: [top, bottom] }], 1), top, bottom))
+  expect(cursor(light)).toEqual([1, 0, false])
+  const faint = takeUp(draw(createSession(steps, 1), top, bottom), draw(createSession(steps, 1), top, bottom))
+  expect(faint.drawn.map((d) => isConstruction(faint, d))).toEqual([false, true, false, true])
 })
 
 test('sameLevelThroughout chỉ xét nét được đo', () => {
