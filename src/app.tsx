@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'preact/hooks'
-import { Browse } from './screens/Browse'
 import { Draw } from './screens/Draw'
 import { parseDrawRoute } from './screens/draw/route'
 import { Free } from './screens/Free'
@@ -7,6 +6,7 @@ import { parseFreeRoute } from './screens/free/entry'
 import { Gallery } from './screens/Gallery'
 import { parseGalleryRoute } from './screens/gallery/route'
 import { Home } from './screens/Home'
+import { Idea } from './screens/Idea'
 import { Review } from './screens/Review'
 import { Scenes } from './screens/Scenes'
 import { SceneSetup } from './screens/SceneSetup'
@@ -17,7 +17,7 @@ function currentPath(): string {
   return window.location.hash.slice(1) || '/'
 }
 
-/** Accepts '/browse' or '#/browse'. */
+/** Accepts '/scene' or '#/scene'. */
 export function navigate(path: string): void {
   window.location.hash = path
 }
@@ -46,7 +46,7 @@ export function App() {
   const gallery = parseGalleryRoute(path)
 
   if (path === '/') return <Home />
-  if (path === '/browse') return <Browse />
+  if (path === '/idea') return <Idea />
   if (path === '/scene') return <Scenes />
   if (scene) return <SceneSetup key={scene.id} {...scene} />
   if (free) return <Free key={route} {...free} />

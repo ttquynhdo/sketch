@@ -29,7 +29,7 @@ export function Scenes() {
 
   return (
     <main class="screen">
-      <TopBar back="#/">
+      <TopBar back="#/idea">
         <h1>Draw a scene</h1>
       </TopBar>
       <div class="cards large">

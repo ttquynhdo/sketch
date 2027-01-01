@@ -125,7 +125,7 @@ test('mỗi nét được cất ngay; mở lại app giữa chừng thì Vẽ ti
 
   render(<Home />)
   await pause()
-  const card = screen.getByRole('link', { name: /Keep drawing/ })
+  const card = screen.getByRole('link', { name: /still here/ })
   expect(card.textContent).toContain('free drawing')
   expect(card.getAttribute('href')).toBe(`#/free?d=${id}`)
   cleanup()
@@ -431,7 +431,7 @@ describe('kho các bức dở không ghi được nữa, kể cả lúc bỏ b�
   test('trong cùng lần mở: trang đầu không mời vẽ tiếp, mở địa chỉ cũ cũng không thay bức đã xong', async () => {
     render(<Home />)
     await pause()
-    expect(screen.queryByRole('link', { name: /Keep drawing/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /still here/ })).toBeNull()
     cleanup()
     const view = await open(id)
     expect(frame.ink).toEqual([])

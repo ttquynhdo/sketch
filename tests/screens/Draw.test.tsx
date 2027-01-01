@@ -500,7 +500,7 @@ describe('buổi vẽ dở', () => {
     expect(first.id).toBe('newer')
     render(<Home />)
     await pause(0)
-    expect(screen.getAllByRole('link', { name: /Keep drawing/ })[0].getAttribute('href')).toBe(`#${route}?d=newer`)
+    expect(screen.getAllByRole('link', { name: /still here/ })[0].getAttribute('href')).toBe(`#${route}?d=newer`)
     cleanup()
     await open()
     expect(frame.ink.map((i) => i.pts)).toEqual([begun().drawn[0].pts])
@@ -995,7 +995,7 @@ describe('vẽ xong', () => {
 
       render(<Home />)
       await pause(0)
-      expect(screen.queryByRole('link', { name: /Keep drawing/ })).toBeNull()
+      expect(screen.queryByRole('link', { name: /still here/ })).toBeNull()
       cleanup()
 
       await open({ level: 4 })

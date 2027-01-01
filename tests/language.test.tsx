@@ -78,7 +78,7 @@ function check(at: string) {
 }
 
 test.each([
-  '#/', '#/browse', '#/scene', '#/scene/summer-sea', '#/scene/nope', '#/free', '#/gallery', '#/gallery/v',
+  '#/', '#/idea', '#/scene', '#/scene/summer-sea', '#/scene/nope', '#/free', '#/gallery', '#/gallery/v',
   '#/gallery/f', '#/settings', '#/review', '#/nope', '#/draw/object/nope', '#/draw/object/sun', '#/draw/scene/summer-sea?l=1&d=b',
   '#/draw/scene/summer-sea?l=1',
   '#/draw/object/vase?l=1', '#/draw/object/bus?l=2', '#/draw/object/bridge?l=3', '#/draw/object/palm-tree?l=4',
@@ -91,8 +91,8 @@ test.each([
   check(`${hash}, filled`)
 })
 
-test('trang đầu khi tìm: thấy, không thấy, đã ghi lại', async () => {
-  await open('#/')
+test('khi tìm: thấy, không thấy, đã ghi lại', async () => {
+  await open('#/idea')
   await type('bus')
   check('found')
   await type('dinosaur')

@@ -57,7 +57,8 @@ async function draw(pts: Pt[]) {
 
 test('từ trang đầu: tìm một món, vẽ xong, thấy nó trong bộ sưu tập, rồi về trang đầu', async () => {
   render(<App />)
-  fireEvent.input(screen.getByRole('searchbox'), { target: { value: 'mat troi' } })
+  await follow(/I have an idea/)
+  fireEvent.input(await screen.findByRole('searchbox'), { target: { value: 'mat troi' } })
   await follow('sun · mặt trời')
 
   await screen.findByText('Step 1 of 4')
@@ -65,7 +66,7 @@ test('từ trang đầu: tìm một món, vẽ xong, thấy nó trong bộ sưu 
   await screen.findByText('Saved in My drawings')
 
   await follow('Back to Home')
-  await follow(/Recent drawings/)
+  await follow('My drawings')
   await screen.findByRole('heading', { name: 'My drawings' })
   await follow('sun · mặt trời')
   expect(await screen.findByRole('button', { name: 'Save image' })).toBeTruthy()
@@ -75,6 +76,6 @@ test('từ trang đầu: tìm một món, vẽ xong, thấy nó trong bộ sưu 
   expect(screen.queryByRole('heading', { name: 'Keep drawing' })).toBeNull()
 
   await follow('Back')
-  expect(await screen.findByRole('heading', { name: 'What would you like to draw today?' })).toBeTruthy()
-  expect(await screen.findByRole('link', { name: /Recent drawings/ })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Maybe a little drawing?' })).toBeTruthy()
+  expect(await screen.findByRole('link', { name: 'My drawings' })).toBeTruthy()
 })

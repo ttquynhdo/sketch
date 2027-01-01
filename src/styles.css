@@ -66,10 +66,10 @@ input {
   background: var(--card);
 }
 
-.entrances {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
+.other-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
 .button {
@@ -89,8 +89,7 @@ input {
 
 .button,
 .card,
-.row,
-.recent,
+.door,
 .resume,
 .slot {
   cursor: pointer;
@@ -99,8 +98,7 @@ input {
 
 .button:active,
 .card:active,
-.row:active,
-.recent:active,
+.door:active,
 .resume:active {
   background: var(--line);
 }
@@ -145,7 +143,8 @@ h2 {
 }
 
 /* So that nothing is seen to move when the past has been loaded, unless that takes long. */
-.home.loading > :not(.home-top) {
+.home.loading > :not(.home-top),
+.home.loading h1 {
   animation: home-wait 0.4s step-end;
 }
 
@@ -155,17 +154,53 @@ h2 {
   }
 }
 
-/* A low screen, such as a small iPad on its side, still shows the whole page. */
-@media (max-height: 760px) {
-  .home {
-    gap: 1rem;
-  }
+.home {
+  min-height: 100dvh;
 }
 
-.resume-cards {
-  display: flex;
+/* An invitation, not a title. */
+.home h1 {
+  font-size: 1.25rem;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 1rem;
-  height: 7rem;
+}
+
+.door {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1rem 1rem 1.5rem;
+  border: 2px solid var(--line);
+  border-radius: 1rem;
+  background: var(--card);
+  color: inherit;
+  font-size: 1.25rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.door small,
+.resume.slim small {
+  font-size: 0.9rem;
+  opacity: 0.8;
+}
+
+.door svg {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.home-drawings {
+  align-self: center;
+  margin-top: auto;
 }
 
 .bird {
@@ -308,15 +343,9 @@ h2 {
   height: 100%;
 }
 
-.resume.small {
+.resume.slim {
   flex: none;
-  width: 5.5rem;
-  padding: 0.35rem;
-}
-
-.resume.small .picture {
-  width: 100%;
-  height: auto;
+  height: 5rem;
 }
 
 .resume.main {
@@ -371,45 +400,6 @@ h2 {
   top: 6px;
   right: 6px;
   padding: 0;
-}
-
-.row,
-.recent-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.row {
-  min-height: 56px;
-  padding: 0 1.25rem;
-  border: 2px solid var(--line);
-  border-radius: 1rem;
-  background: var(--card);
-  color: inherit;
-  text-decoration: none;
-}
-
-.recent {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0 -0.75rem;
-  padding: 0.5rem 0.75rem 0.75rem;
-  border-radius: 1rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.recent-pictures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-
-.recent .picture {
-  border: 1px solid var(--line);
-  border-radius: 0.5rem;
-  background: var(--card);
 }
 
 .cards {

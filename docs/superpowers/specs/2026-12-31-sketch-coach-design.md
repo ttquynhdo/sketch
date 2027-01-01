@@ -195,7 +195,7 @@ Bài đọc và luyện nét nằm ở lối phụ, không bao giờ là điều
 
 - Trang trắng, bút, tẩy, hoàn tác, vài cỡ nét. Không chấm điểm, không gợi ý.
 - Bộ sưu tập giữ mọi bức đã vẽ (từ bài và tự do), xuất được ra ảnh.
-- Màn hình mở đầu có ô tìm kiếm, hai lối vào lớn "Vẽ một cảnh" và "Vẽ tự do", cùng vài bức gần đây. **(tôi quyết)**
+- Màn hình mở đầu chỉ có hai lối, để khỏi phải quyết định nhiều trước khi được vẽ (chủ dự án chốt ngày 2027-01-01): "Pick for me" chọn sẵn một món và vào vẽ ngay; "I have an idea" dẫn tới ô tìm kiếm, ngay dưới là hình mọi món theo nhóm, cùng hai nút nhỏ cho cảnh và vẽ tự do. Lời chào là một câu rủ nhẹ, không phải mệnh lệnh. Bức vẽ dở gần nhất và lối vào bộ sưu tập nằm bên dưới, kín đáo hơn.
 
 ## 11. Nguồn tham khảo
 

@@ -4,6 +4,7 @@ import { FreePaper } from './free/FreePaper'
 import { addStroke, canUndo, erase, undo } from './free/page'
 import { useFreePage } from './free/useFreePage'
 import { galleryRoute } from './gallery/route'
+import { hubRoute } from './hub'
 import { TopBar } from './TopBar'
 import { useOpen } from './useOpen'
 
@@ -31,7 +32,7 @@ export function Free({ id }: { id?: string }) {
   return (
     <main class="draw free">
       <div class="draw-top" {...palm.bar}>
-        <TopBar back="#/">
+        <TopBar back={hubRoute()}>
           <h1>Free drawing</h1>
         </TopBar>
         {unsaved && (

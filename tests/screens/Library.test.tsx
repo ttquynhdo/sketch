@@ -17,7 +17,7 @@ const at = (hash: string) => {
 }
 
 test('hiện mọi món dưới nhóm của nó, chạm là vào vẽ', () => {
-  at('#/browse')
+  at('#/idea')
   for (const o of allObjects) {
     const card = screen.getByRole('link', { name: `${o.name.en} · ${o.name.vi}` })
     expect(card.getAttribute('href')).toBe(`#/draw/object/${o.id}`)
@@ -29,7 +29,7 @@ test('hiện mọi món dưới nhóm của nó, chạm là vào vẽ', () => {
 test('nhóm rỗng thì ẩn', () => {
   const others = allObjects.filter((o) => o.category !== 'vehicles')
   allObjects.splice(0, allObjects.length, ...others)
-  at('#/browse')
+  at('#/idea')
   expect(screen.getAllByRole('link').length).toBeGreaterThan(others.length)
   expect(screen.queryByText(CATEGORY_NAMES.vehicles.vi, { exact: false })).toBeNull()
 })

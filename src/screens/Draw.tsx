@@ -12,6 +12,7 @@ import { Paper, Sample } from './draw/Paper'
 import type { DrawTarget } from './draw/route'
 import { picture, useDrawing } from './draw/useDrawing'
 import { usePalmGuard } from './draw/usePalmGuard'
+import { hubRoute } from './hub'
 import { sceneRoute } from './sceneRoute'
 
 /** By the level suggested. */
@@ -59,7 +60,7 @@ function Drawing({ target, name, steps }: { target: DrawTarget; name: Bi; steps:
     </button>
   )
   // A scene is entered through its setup, where its swaps are chosen.
-  const back = target.kind === 'scene' ? `#${sceneRoute({ id: target.id, overrides: target.overrides })}` : '#/'
+  const back = target.kind === 'scene' ? `#${sceneRoute({ id: target.id, overrides: target.overrides })}` : hubRoute()
   const home = (
     <a class="tool" href="#/">
       Back to Home

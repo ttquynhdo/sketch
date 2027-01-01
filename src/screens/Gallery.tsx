@@ -10,6 +10,7 @@ import { LazyPicture } from './gallery/LazyPicture'
 import { nameOf } from './gallery/nameOf'
 import { galleryRoute } from './gallery/route'
 import { UnfinishedRow } from './gallery/UnfinishedRow'
+import { wasHome } from './hub'
 import { listLeftOff, type LeftOff } from './leftOff'
 import { TopBar } from './TopBar'
 
@@ -56,6 +57,7 @@ export function Gallery({ id }: { id?: string }) {
     setReading(false)
   }
 
+  useEffect(wasHome, [])
   useEffect(() => {
     void read()
     return () => {
