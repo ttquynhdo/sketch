@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
-import { allObjects, allScenes, getObject, getScene } from '../content'
+import { allObjects, getObject, getScene } from '../content'
 import type { SceneDef, Slot } from '../content/types'
 import { STAGE_ASPECT } from '../geometry/path'
 import type { Level } from '../guide/session'
@@ -96,7 +96,7 @@ function Setup({ scene, initial = {} }: { scene: SceneDef; initial?: Swaps }) {
 
   return (
     <main class="screen setup">
-      <TopBar back={allScenes.length > 1 ? '#/scene' : '#/'}>
+      <TopBar back="#/scene">
         <Name name={scene.name} vietnamese={vietnamese} class="title" />
       </TopBar>
 

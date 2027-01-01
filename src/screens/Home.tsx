@@ -8,7 +8,6 @@ import { SearchResults } from './home/SearchResults'
 import { DrawingPicture } from './DrawingPicture'
 import { canGoOn, listLeftOff, type Unfinished } from './leftOff'
 import { ResumeCards } from './ResumeCard'
-import { scenesLink } from './Scenes'
 
 const RECENT = 4
 const UNFINISHED = 3
@@ -100,7 +99,7 @@ export function Home() {
       ) : (
         <>
           <nav class="entrances">
-            <a class="button" href={scenesLink()}>
+            <a class="button" href="#/scene">
               Draw a scene
             </a>
             <a class="button" href="#/free">

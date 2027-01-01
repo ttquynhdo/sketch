@@ -47,7 +47,7 @@ Cứ vẽ cho vui trước đã. Sau đó, nếu tiện, để ý giúp mấy đ
 
 ## 4. Việc cần bạn quyết
 
-29 món và 3 cảnh còn lại có cần đổi không? Danh sách ở mục 8 của [bản thiết kế](../specs/2026-12-31-sketch-coach-design.md).
+Những món và cảnh chưa soạn có cần đổi không? Danh sách ở mục 8 của [bản thiết kế](../specs/2026-12-31-sketch-coach-design.md).
 
 ## 5. Ghi cho kế hoạch thứ hai
 

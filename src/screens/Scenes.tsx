@@ -10,9 +10,6 @@ import { TopBar } from './TopBar'
 
 const setup = ({ id }: SceneDef) => `#${sceneRoute({ id })}`
 
-/** Where "Draw a scene" leads: with a single scene there is nothing to choose. */
-export const scenesLink = () => (allScenes.length === 1 ? setup(allScenes[0]) : '#/scene')
-
 function SceneCard({ scene, vietnamese }: { scene: SceneDef; vietnamese: boolean }) {
   const steps = useMemo(() => sceneGuide(scene, {}, getObject), [scene])
   return (

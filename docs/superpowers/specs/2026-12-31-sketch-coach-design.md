@@ -168,13 +168,13 @@ Vẽ xong bước cuối thì nét đứt và nét dựng biến mất, chỉ c�
 
 | Nhóm | Món |
 |---|---|
-| Trong nhà | bàn, ghế, lọ hoa, cốc, đèn bàn, quyển sách, cửa sổ, cửa ra vào, giường, đồng hồ |
+| Trong nhà | bàn, ghế, ghế bành, đèn cây, lọ hoa, cốc, đèn bàn, quyển sách, cửa sổ, cửa ra vào, giường, đồng hồ |
 | Nhà cửa, công trình | nhà một tầng, nhà tầng, cây cầu, hàng rào, cột đèn, hải đăng |
 | Xe cộ | xe buýt, ô tô, xe đạp, thuyền buồm, máy bay |
 | Thiên nhiên | cây, cây dừa, bông hoa, núi, mây, mặt trời, sóng biển, tảng đá, bụi cỏ |
 | Người và con vật | người đứng, người ngồi, mèo, chim, cá |
 
-**4 khung cảnh:** Mùa hè bên biển · Góc phòng · Con phố nhỏ · Đồng quê.
+**4 khung cảnh:** Mùa hè bên biển · Góc đọc sách buổi tối · Con phố nhỏ · Đồng quê.
 
 **Bài đọc tham khảo (6 bài, mỗi bài 2–3 phút, có hình minh họa vẽ mới, ghi nguồn):** nhìn mọi vật thành hình đơn giản · vẽ nhẹ trước, đậm sau · xa nhỏ gần to · đường chân trời · chồng lấp tạo chiều sâu · tiền cảnh, trung cảnh, hậu cảnh.
 

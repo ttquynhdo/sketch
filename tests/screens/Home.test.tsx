@@ -1,7 +1,6 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
-import type { SceneDef } from '../../src/content/types'
 import type { DrawTarget } from '../../src/screens/draw/route'
 
 let db: typeof import('../../src/storage/db').db
@@ -210,19 +209,12 @@ test('chưa có tranh nào thì không có mục tranh gần đây', async () =>
   expect(screen.getByRole('heading', { name: 'What would you like to draw today?' })).toBeTruthy()
 })
 
-test('các lối đi: một cảnh duy nhất thì vào thẳng, tự do, theo nhóm, cài đặt', async () => {
+test('các lối đi: cảnh, tự do, theo nhóm, cài đặt', async () => {
   await open()
-  expect(link('Draw a scene')?.getAttribute('href')).toBe('#/scene/summer-sea')
+  expect(link('Draw a scene')?.getAttribute('href')).toBe('#/scene')
   expect(link('Free drawing')?.getAttribute('href')).toBe('#/free')
   expect(link('Things to draw, by group')?.getAttribute('href')).toBe('#/browse')
   expect(link('Settings')?.getAttribute('href')).toBe('#/settings')
-})
-
-test('có nhiều cảnh thì Vẽ một cảnh dẫn tới danh sách cảnh', async () => {
-  const second: SceneDef = { ...content.allScenes[0], id: 'second' }
-  content.allScenes.push(second)
-  await open()
-  expect(link('Draw a scene')?.getAttribute('href')).toBe('#/scene')
 })
 
 test('đã tắt nghĩa tiếng Việt thì chỉ còn tên tiếng Anh, tìm bằng tiếng Việt vẫn ra', async () => {

@@ -38,7 +38,7 @@ node .claude/skills/creating-lessons/sheet.mjs <folder outside the repository> <
 
 - the finished drawing reads at once as the thing, and has the charm of the existing ones;
 - every ringed end is either joined or meant to be free;
-- each row of dots still suggests its stroke. If not, split the stroke or simplify it;
+- the dots still suggest each stroke. The sheet shows a whole step at once, the app one stroke at a time. If they do not, split the stroke or simplify it;
 - each hint says what its strokes do.
 
 In a scene, strokes behind an object stay visible. Plan lines so that none passes through a slot, and any object can go in any slot. If a large object would have to stand across a line, leave that line out and ground the object another way, such as a rug.
