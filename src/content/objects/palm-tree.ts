@@ -10,11 +10,18 @@ export const palmTree: ObjectDef = {
   steps: [
     {
       hint: 'Lightly draw a curve that leans a little to one side',
+      part: { vi: 'đường cong', en: 'curve' },
       why: 'One curve is enough to show a tree leaning in the wind.',
       strokes: [curve([[0.343, 0.95], [0.386, 0.65], [0.543, 0.31]], { construction: true })],
     },
     {
-      hint: 'Draw a line on each side of the curve, closer together at the top',
+      hint: 'Lightly draw a big, wide oval at the top for all the leaves',
+      part: { vi: 'hình bầu dục', en: 'oval' },
+      why: 'Many leaves together make one big shape. The single leaves come later.',
+      strokes: [ellipse(0.525, 0.245, 0.47, 0.24, { construction: true })],
+    },
+    {
+      hint: 'Draw two curved lines for the trunk, closer together at the top',
       part: { vi: 'thân cây', en: 'trunk' },
       strokes: [
         curve([[0.243, 0.95], [0.329, 0.65], [0.534, 0.31]]),

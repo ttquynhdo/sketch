@@ -204,14 +204,33 @@ export function createInk(): InkLayer {
   return Object.assign(paint, { release })
 }
 
-/** Level 1: a dashed line to trace. */
-export function drawDashed(ctx: CanvasRenderingContext2D, r: StageRect, s: Stroke): void {
+/** Level 1: a dashed line to trace. `strong` is for construction lines that have to stand out. */
+export function drawDashed(ctx: CanvasRenderingContext2D, r: StageRect, s: Stroke, strong = false): void {
+  const light = s.construction && !strong
   // Round caps make each dash longer, and each gap shorter, by the line width.
   line(ctx, r, trace(s), {
-    color: s.construction ? GUIDE_CONSTRUCTION : GUIDE,
-    lineWidth: px(s.construction ? 2 : 3, r),
+    color: light ? GUIDE_CONSTRUCTION : GUIDE,
+    lineWidth: px(light ? 2 : 3, r),
     dash: [px(8, r), px(10, r)],
   })
+}
+
+/** The picture to find shapes in: whole, and pale enough to draw over. */
+export function drawPale(ctx: CanvasRenderingContext2D, r: StageRect, s: Stroke): void {
+  line(ctx, r, trace(s), { color: GHOST, lineWidth: px(3, r) })
+}
+
+/** Four corners around where the picture goes on an empty page. */
+export function drawCorners(ctx: CanvasRenderingContext2D, r: StageRect, strokes: Stroke[]): void {
+  const pts = strokes.flatMap(trace)
+  const [xs, ys] = [pts.map((p) => p.x), pts.map((p) => p.y)]
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+  const arm = Math.min(0.05, (right - left) / 4, (bottom - top) / 4)
+  for (const [x, dx] of [[left, arm], [right, -arm]]) {
+    for (const [y, dy] of [[top, arm], [bottom, -arm]]) {
+      line(ctx, r, [{ x: x + dx, y }, { x, y }, { x, y: y + dy }], { color: GUIDE, lineWidth: px(2.5, r) })
+    }
+  }
 }
 
 /** Level 2: hollow dots, so they never look like a dot the person drew. */
@@ -248,7 +267,7 @@ export function drawGhost(
 /**
  * The finished picture, small. The whole stage is fitted and centred in `box` (pixels of ctx), so
  * `stageRect(box.w, box.h)` also tells where any part of the picture lies in it. Construction
- * strokes are left out unless asked for.
+ * strokes are left out unless asked for; the picture is then pale beneath them.
  */
 export function drawThumbnail(
   ctx: CanvasRenderingContext2D,
@@ -261,13 +280,9 @@ export function drawThumbnail(
   const r = { ...fitted, x: box.x + fitted.x, y: box.y + fitted.y }
   // Relatively bolder when small, or the lines would be too faint to see.
   const lineWidth = 0.2 * Math.sqrt(r.scale)
-  for (const step of steps) {
-    for (const s of step.strokes) {
-      if (s.construction && !o.showConstruction) continue
-      line(ctx, r, trace(s), {
-        color: s.construction ? GUIDE_CONSTRUCTION : INK,
-        lineWidth: s.construction ? lineWidth * 0.6 : lineWidth,
-      })
-    }
-  }
+  const strokes = steps.flatMap((step) => step.strokes)
+  const draw = (s: Stroke, color: string) => line(ctx, r, trace(s), { color, lineWidth })
+  for (const s of strokes) if (!s.construction) draw(s, o.showConstruction ? GHOST : INK)
+  // On top, as it is the shapes that are asked for.
+  if (o.showConstruction) for (const s of strokes) if (s.construction) draw(s, GUIDE)
 }

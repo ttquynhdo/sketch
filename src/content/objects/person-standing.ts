@@ -1,4 +1,4 @@
-import { curve, ellipse, line } from '../shapes'
+import { curve, ellipse, line, poly } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const personStanding: ObjectDef = {
@@ -9,12 +9,16 @@ export const personStanding: ObjectDef = {
   aspect: 0.623,
   steps: [
     {
-      hint: 'Lightly draw a line straight down, then a big circle at the top for the head',
-      why: 'This line helps the person stand up straight.',
-      strokes: [
-        line([0.461, 0.033], [0.461, 0.967], { construction: true }),
-        ellipse(0.461, 0.223, 0.343, 0.199, { construction: true }),
-      ],
+      hint: 'Lightly draw a big circle at the top for the head',
+      part: { vi: 'hình tròn', en: 'circle' },
+      why: 'Hair and face together are one circle.',
+      strokes: [ellipse(0.461, 0.223, 0.343, 0.199, { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a tall triangle under the head for the dress',
+      part: { vi: 'hình tam giác', en: 'triangle' },
+      why: 'A dress is narrow at the top and wide at the bottom, like a triangle.',
+      strokes: [poly([[0.461, 0.41], [0.724, 0.77], [0.197, 0.77], [0.461, 0.41]], { construction: true })],
     },
     {
       hint: 'Draw the face, like a wide letter U',

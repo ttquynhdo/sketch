@@ -9,7 +9,16 @@ export const sun: ObjectDef = {
   aspect: 1,
   steps: [
     {
-      hint: 'Take your time and draw a circle',
+      hint: 'Lightly draw a big circle, then a smaller one in the middle',
+      part: { vi: 'hình tròn', en: 'circle' },
+      why: 'The small circle is the sun. The big one shows how far its light goes.',
+      strokes: [
+        ellipse(0.5, 0.5, 0.48, 0.48, { construction: true }),
+        ellipse(0.5, 0.5, 0.25, 0.25, { construction: true }),
+      ],
+    },
+    {
+      hint: 'Take your time and draw the sun, a circle in the middle',
       why: 'Empty space around the circle gives the rays room to shine.',
       strokes: [ellipse(0.5, 0.5, 0.25, 0.25)],
     },

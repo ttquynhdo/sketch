@@ -98,7 +98,10 @@ Hỗ trợ mờ dần qua bốn mức (mục 6). Khung cảnh xếp từ đơn g
 
 ### Cách một món được soạn
 
-Mỗi món là một chuỗi bước, đi từ hình lớn đơn giản đến chi tiết: trước tiên là vài nét dựng mờ (lọ hoa là một hình trứng và một hình trụ), sau đó là nét chính. Cách đi này chính là "tư duy" của người vẽ, được dạy ngầm qua thứ tự bước chứ không qua bài giảng.
+Mỗi món có hai phần, để người học tập nhìn ra hình khối trước khi vẽ (chủ dự án chốt ngày 2027-01-01):
+
+1. **Phác (sketch):** một đến ba bước chỉ có nét dựng mờ, là những hình lớn đơn giản nhìn thấy trong món đó (con mèo là hai hình bầu dục và hai hình tam giác). Mỗi hình có tên hai tiếng và một câu "vì sao" nói cách nhìn ra nó.
+2. **Vẽ (draw):** nét chính, từ phần lớn đến chi tiết, dựa trên các hình khối ấy.
 
 Mỗi bước có:
 
@@ -114,6 +117,19 @@ Mỗi bước có:
 | 2 · Chấm gợi ý | Chỉ vài chấm: đầu, cuối, và chỗ nét đổi hướng |
 | 3 · Xem rồi vẽ | Nét mẫu chạy một lần rồi biến mất, vẽ lại theo trí nhớ |
 | 4 · Tự vẽ | Chỉ có hình nhỏ của món hoàn chỉnh ở góc; vẽ toàn bộ, không chia bước |
+
+Bảng trên là phần vẽ. Phần phác cũng mờ dần theo cùng bốn mức:
+
+| Mức | Phần phác |
+|---|---|
+| 1 | Ứng dụng chỉ từng hình khối, người học tô theo |
+| 2 | Cả hình hiện mờ trên trang; người học tự khoanh những hình lớn mình thấy |
+| 3 | Hình mẫu nhỏ ở góc; người học phác ra trang trống, giữa bốn góc đánh dấu chỗ của món |
+| 4 | Như mức 3 nhưng không có bốn góc |
+
+- Từ mức 2, người học phác bao nhiêu nét cũng được, không đo, không so. Bấm "Show shapes" thì hiện hình khối của bài, với lời nói rõ đó chỉ là một cách nhìn. Không muốn phác thì bấm "Start drawing" để đi thẳng sang phần vẽ; trong cảnh có "Skip all sketching" cho mọi món còn lại. **(tôi quyết)**
+- Trong một cảnh, mức 1 đến 3 phác từng món ngay trước khi vẽ món đó; mức 4 phác cả cảnh một lần. **(tôi quyết)**
+- Nét phác luôn nhạt, và biến mất khi vẽ xong như nét dựng. Riêng bức chỉ có nét phác thì giữ các nét đó làm tranh, để không ai mất bức đã vẽ.
 
 - Người học tự chọn mức mỗi lần vẽ; ứng dụng nhớ mức dùng gần nhất. **(tôi quyết)**
 - Ứng dụng đo ngầm nét của người học so với nét mẫu (lệch trung bình bao nhiêu, tính theo cỡ vùng vẽ) chỉ để biết khi nào nên gợi ý. Không hiện con số, nhãn, hay âm thanh báo sai. **(tôi quyết)**

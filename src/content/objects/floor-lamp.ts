@@ -1,4 +1,4 @@
-import { curve, ellipse, line } from '../shapes'
+import { curve, ellipse, line, poly } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const floorLamp: ObjectDef = {
@@ -10,8 +10,21 @@ export const floorLamp: ObjectDef = {
   steps: [
     {
       hint: 'Lightly draw a line straight down',
+      part: { vi: 'đường thẳng', en: 'straight line' },
       why: 'This line helps the lamp stand up straight.',
       strokes: [line([0.5, 0.02], [0.5, 0.98], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a rectangle at the top for the shade',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'The sides lean in, but the shade still fits in a simple box.',
+      strokes: [poly([[0.06, 0.02], [0.94, 0.02], [0.94, 0.25], [0.06, 0.25], [0.06, 0.02]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a flat oval at the bottom for the base',
+      part: { vi: 'hình bầu dục', en: 'oval' },
+      why: 'A round base looks flat and wide when we see it from the side.',
+      strokes: [ellipse(0.5, 0.96, 0.3, 0.035, { construction: true })],
     },
     {
       hint: 'Draw the shade: a short curve, two sides, and a wide curve below',
@@ -25,7 +38,7 @@ export const floorLamp: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw two long lines straight down, one on each side of your first line',
+      hint: 'Draw two long lines straight down, close together',
       part: { vi: 'thân đèn', en: 'pole' },
       strokes: [line([0.455, 0.264], [0.455, 0.921]), line([0.545, 0.264], [0.545, 0.921])],
     },

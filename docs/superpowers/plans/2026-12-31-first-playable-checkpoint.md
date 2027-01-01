@@ -24,6 +24,8 @@ Cứ vẽ cho vui trước đã. Sau đó, nếu tiện, để ý giúp mấy đ
 - Tô lại một nét hai lần: lần tô thứ hai hiện được tính cho nét kế tiếp. Điều này có gây khó chịu không?
 - Sau mỗi bước, ứng dụng nghỉ 0,4 giây rồi sang bước mới. Có vội không?
 - Ở mức "Watch, then draw", nét mẫu chạy có nhanh quá không?
+- Ở phần phác từ mức 2, nét nhạt của bạn có đủ thấy không? Hình mờ ở mức 2 có giúp bạn nhìn ra hình khối không, hay chỉ muốn tô theo nó?
+- Vẽ một cảnh ở mức 2: phác từng món có bị lặp, chán không?
 - Lời gợi ý thử mức khó hơn có đến đúng lúc không, hay quá sớm?
 - Vẽ hết một cảnh mất bao lâu, và có mệt không?
 

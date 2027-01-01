@@ -1,9 +1,10 @@
 import 'fake-indexeddb/auto'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact'
 import { IDBFactory } from 'fake-indexeddb'
-import type { Pt, Stroke } from '../../src/content/types'
+import type { ObjectDef, Pt, Step, Stroke } from '../../src/content/types'
 import { samplePath } from '../../src/geometry/path'
 import type { Level, Session } from '../../src/guide/session'
+import type { GuideStep } from '../../src/scene/compose'
 import { demoMs } from '../../src/screens/draw/demo'
 import type { DrawTarget } from '../../src/screens/draw/route'
 
@@ -26,6 +27,28 @@ vi.mock('../../src/drawing/render', () => ({
   drawGhost: (_ctx: unknown, _r: unknown, s: Stroke) => void frame.ghosts.push(s),
   drawThumbnail: () => {},
 }))
+
+// These tests are about the guided steps, so their lessons have one light step at most and no sketch,
+// like a drawing begun before there were sketches. DrawSketch.test.tsx is about the sketch.
+vi.mock('../../src/content', async (original) => {
+  const real = await original<typeof import('../../src/content')>()
+  const light = (step: Step) => step.strokes.every((s) => s.construction)
+  const plain = (o: ObjectDef | undefined) => {
+    if (!o) return o
+    const lines = o.steps.filter((step) => !light(step))
+    return { ...o, steps: o.id === 'sun' ? lines : [o.steps[0], ...lines] }
+  }
+  return { ...real, getObject: (id: string) => plain(real.getObject(id)) }
+})
+vi.mock('../../src/scene/compose', async (original) => {
+  const real = await original<typeof import('../../src/scene/compose')>()
+  const plain = (steps: GuideStep[]) => steps.map(({ sketch: _, ...step }) => step)
+  return {
+    ...real,
+    objectGuide: (...a: Parameters<typeof real.objectGuide>) => plain(real.objectGuide(...a)),
+    sceneGuide: (...a: Parameters<typeof real.sceneGuide>) => plain(real.sceneGuide(...a)),
+  }
+})
 
 type Db = typeof import('../../src/storage/db')
 type Content = typeof import('../../src/content')
@@ -144,7 +167,7 @@ test('hiện tên hai tiếng, bước, và gợi ý của bước đầu', asyn
   const { container } = await open()
   expect(container.textContent).toContain('vase · lọ hoa')
   expect(screen.getByText('Step 1 of 9')).toBeTruthy()
-  expect(screen.getByText('Lightly draw an egg shape')).toBeTruthy()
+  expect(screen.getByText('Lightly draw an oval for the body, like an egg')).toBeTruthy()
   expect(button('Trace the lines')).toBeTruthy()
 })
 
@@ -165,7 +188,7 @@ test('rời trang thì trả lại bộ nhớ của trang và của lớp giữ 
 
 test('câu "vì sao" ẩn cho đến khi bấm', async () => {
   await open()
-  const why = /how big the vase will be/
+  const why = /looks like an egg/
   expect(screen.queryByText(why)).toBeNull()
   await press('Why?')
   expect(screen.getByText(why)).toBeTruthy()

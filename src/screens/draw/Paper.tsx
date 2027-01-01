@@ -3,15 +3,17 @@ import type { Pt, Step, Stroke } from '../../content/types'
 import {
   CONSTRUCTION_ALPHA,
   createInk,
+  drawCorners,
   drawDashed,
   drawDots,
   drawGhost,
+  drawPale,
   drawThumbnail,
   drawUserStroke,
 } from '../../drawing/render'
 import { createSurface, type StageRect, type Surface } from '../../drawing/surface'
 import { hintDots } from '../../geometry/path'
-import { currentTarget, isConstruction, type Session } from '../../guide/session'
+import { currentTarget, isConstruction, isSketching, sketchOf, type Session } from '../../guide/session'
 import { demoMs } from './demo'
 import { picture, REST_MS } from './useDrawing'
 
@@ -27,6 +29,8 @@ type Props = {
   resting: boolean
   /** Only the picture itself is left. */
   finished: boolean
+  /** Shows the shapes of the lesson on the person's own sketch. */
+  shapes: boolean
   /** Shows the model of the stroke just completed. */
   compare: boolean
   /** Level 3: the model stroke runs again whenever this changes. */
@@ -49,7 +53,7 @@ function faded(ctx: CanvasRenderingContext2D, alpha: number, draw: () => void) {
 
 /** The sheet the person draws on, with the guide for the stroke to draw next. */
 export function Paper(props: Props) {
-  const { session, resting, finished, compare, replay } = props
+  const { session, resting, finished, shapes, compare, replay } = props
   const canvas = useRef<HTMLCanvasElement>(null)
   const surface = useRef<Surface | null>(null)
   // Renders happen before the next frame, so what is painted is never behind.
@@ -85,7 +89,20 @@ export function Paper(props: Props) {
       surface.current?.redraw()
     }
 
+    const paintSketch = (ctx: CanvasRenderingContext2D, r: StageRect, s: Session) => {
+      const sketch = sketchOf(s)
+      // At level 4 the page is the person's alone; the shapes are on the small picture.
+      if (!sketch || s.level === 4) return
+      const lines = sketch.lines.flatMap((step) => step.strokes)
+      if (s.level === 2) lines.forEach((stroke) => drawPale(ctx, r, stroke))
+      // The shapes say where the picture goes just as well.
+      else if (!latest.current.shapes) drawCorners(ctx, r, lines)
+      if (!latest.current.shapes) return
+      for (const { strokes } of sketch.shapes) strokes.forEach((stroke) => drawDashed(ctx, r, stroke, true))
+    }
+
     const paintGuide = (ctx: CanvasRenderingContext2D, r: StageRect, s: Session) => {
+      paintSketch(ctx, r, s)
       const target = currentTarget(s)
       if (!target) return
       if (s.level === 1) {
@@ -125,7 +142,7 @@ export function Paper(props: Props) {
               })),
         )
         if (!live) return
-        const light = currentTarget(s)?.construction
+        const light = isSketching(s) || currentTarget(s)?.construction
         faded(ctx, light ? CONSTRUCTION_ALPHA : 1, () => drawUserStroke(ctx, r, live, liveWidth))
       },
     })
@@ -143,13 +160,16 @@ export function Paper(props: Props) {
     surface.current?.redraw()
   }, [target, session.level, replay, resting])
 
-  useLayoutEffect(() => surface.current?.redraw(), [session, resting, finished, compare])
+  useLayoutEffect(() => surface.current?.redraw(), [session, resting, finished, shapes, compare])
 
   return <canvas ref={canvas} class="paper" data-still={session.done || undefined} />
 }
 
-/** Level 4: the finished picture, small. It lies under the sheet, so the pen draws right over it. */
-export function Sample({ steps }: { steps: Step[] }) {
+/**
+ * The finished picture, small, and the shapes of its sketch if asked for. It lies under the sheet, so
+ * the pen draws right over it. `left` moves it out of the way of something at the top right.
+ */
+export function Sample({ steps, shapes = false, left = false }: { steps: Step[]; shapes?: boolean; left?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useLayoutEffect(() => {
@@ -159,8 +179,8 @@ export function Sample({ steps }: { steps: Step[] }) {
     const density = window.devicePixelRatio || 1
     canvas.width = Math.round(canvas.clientWidth * density)
     canvas.height = Math.round(canvas.clientHeight * density)
-    drawThumbnail(ctx, steps, { x: 0, y: 0, w: canvas.width, h: canvas.height })
-  }, [steps])
+    drawThumbnail(ctx, steps, { x: 0, y: 0, w: canvas.width, h: canvas.height }, { showConstruction: shapes })
+  }, [steps, shapes])
 
-  return <canvas ref={ref} class="sample" />
+  return <canvas ref={ref} class={left ? 'sample left' : 'sample'} />
 }

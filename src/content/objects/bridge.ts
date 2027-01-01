@@ -9,7 +9,14 @@ export const bridge: ObjectDef = {
   aspect: 2.5,
   steps: [
     {
-      hint: 'Lightly draw a long curve, higher in the middle',
+      hint: 'Lightly draw a long rectangle for the whole bridge',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'Look at the two posts and the ground. Together they make a rectangle.',
+      strokes: [poly([[0.024, 0.23], [0.976, 0.23], [0.976, 0.99], [0.024, 0.99], [0.024, 0.23]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a long curve inside it, higher in the middle',
+      part: { vi: 'đường cong', en: 'curve' },
       why: 'The top of the bridge will follow this curve.',
       strokes: [curve([[0.096, 0.49], [0.5, 0.33], [0.904, 0.49]], { construction: true })],
     },
@@ -21,7 +28,7 @@ export const bridge: ObjectDef = {
       ],
     },
     {
-      hint: 'Draw one curve above the light line and one below it',
+      hint: 'Draw two long curves, one under the other, higher in the middle',
       part: { vi: 'mặt cầu', en: 'deck' },
       strokes: [
         curve([[0.096, 0.44], [0.5, 0.28], [0.904, 0.44]]),

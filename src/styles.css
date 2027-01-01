@@ -647,6 +647,11 @@ h2 {
   background: var(--paper);
 }
 
+.sample.left {
+  right: auto;
+  left: 0.5rem;
+}
+
 .draw-empty {
   position: absolute;
   inset: 0;

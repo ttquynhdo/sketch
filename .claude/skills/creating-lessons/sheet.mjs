@@ -3,8 +3,8 @@
 //
 //   node .claude/skills/creating-lessons/sheet.mjs <out folder> <lesson file>...
 //
-// For an object: each step with the strokes before it, its hint dots (level 2), then the finished
-// drawing. For a scene: the finished scene, then its slots. Objects given along with a scene are used
+// For an object: each step with the strokes before it, its hint dots (level 2), then the shapes of its
+// sketch over the drawing (also on their own, in <id>-shapes.png), and the finished drawing. For a scene: the finished scene, then its slots. Objects given along with a scene are used
 // in it. In an object, ends that stop close to another stroke without touching it are ringed, and listed.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
@@ -71,9 +71,12 @@ function looseEnds(steps) {
   )
 }
 
+const finishedInk = (steps, style) =>
+  steps.flatMap((step) => step.strokes.filter((s) => !s.construction).map((s) => path(s, style))).join('')
+
 function finished(steps, width, extra = '', ends = []) {
   const rings = ends.map(({ end }) => `<circle cx="${end.x}" cy="${end.y}" r=".022" fill="none" stroke="#d2691e" stroke-width=".004"/>`)
-  const ink = steps.flatMap((step) => step.strokes.filter((s) => !s.construction).map((s) => path(s, INK))).join('')
+  const ink = finishedInk(steps, INK)
   return { clean: svg(ink, width), ringed: svg(ink + rings.join('') + extra, width), ends }
 }
 
@@ -88,7 +91,9 @@ function objectSheet(o) {
     return `<figure>${svg(before + now + order, 300)}${svg(before + dots, 300)}<figcaption><b>${i + 1}. ${esc(step.hint)}</b><br>${esc(part)}<br><i>${esc(step.why ?? '')}</i></figcaption></figure>`
   })
   const f = finished(steps, 620, '', looseEnds(steps))
-  return { html: `${cells.join('')}<figure>${f.clean}</figure>${f.ends.length ? `<figure>${f.ringed}</figure>` : ''}`, picture: f.clean, ends: f.ends, rows: Math.ceil(cells.length / 4), errors: validateObject(o) }
+  const shapes = steps.filter((step) => step.sketch).flatMap((step) => step.strokes)
+  const seen = svg(finishedInk(steps, BEFORE) + shapes.map((s) => path(s, NOW)).join(''), 620)
+  return { html: `${cells.join('')}<figure>${seen}</figure><figure>${f.clean}</figure>${f.ends.length ? `<figure>${f.ringed}</figure>` : ''}`, picture: f.clean, seen, ends: f.ends, rows: Math.ceil(cells.length / 4), errors: validateObject(o) }
 }
 
 function sceneSheet(scene) {
@@ -114,9 +119,10 @@ function shoot(name, body, width, height) {
 }
 
 for (const l of lessons) {
-  const { html, picture, ends, rows, errors } = l.steps ? objectSheet(l) : sceneSheet(l)
-  shoot(`${l.id}-sheet`, `<h2>${esc(l.name.en)} · ${esc(l.name.vi)}</h2>${html}`, 1320, 90 + rows * 590 + 500)
+  const { html, picture, seen, ends, rows, errors } = l.steps ? objectSheet(l) : sceneSheet(l)
+  shoot(`${l.id}-sheet`, `<h2>${esc(l.name.en)} · ${esc(l.name.vi)}</h2>${html}`, 1320, 90 + rows * 590 + (ends.length ? 1000 : 500))
   shoot(l.id, picture, 660, 510)
+  if (seen) shoot(`${l.id}-shapes`, seen, 660, 510)
   for (const e of errors) console.log(`  not valid: ${e}`)
   for (const [i, { hint, why = '' }] of (l.steps ?? l.background).entries()) {
     for (const rule of [GRADING, VIETNAMESE]) {

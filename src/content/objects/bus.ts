@@ -10,8 +10,24 @@ export const bus: ObjectDef = {
   steps: [
     {
       hint: 'Lightly draw a long rectangle',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
       why: 'Almost any bus or car can start as a simple box.',
       strokes: [poly([[0.02, 0.05], [0.98, 0.05], [0.98, 0.84], [0.02, 0.84], [0.02, 0.05]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw two circles for the wheels',
+      part: { vi: 'hình tròn', en: 'circle' },
+      why: 'Half of each wheel is below the box, so the bus stands on the road.',
+      strokes: [
+        ellipse(0.23, 0.84, 0.08, 0.16, { construction: true }),
+        ellipse(0.67, 0.84, 0.08, 0.16, { construction: true }),
+      ],
+    },
+    {
+      hint: 'Lightly draw one long, flat rectangle for all the windows',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'Things in a row are easier to see as one shape first.',
+      strokes: [poly([[0.07, 0.22], [0.73, 0.22], [0.73, 0.5], [0.07, 0.5], [0.07, 0.22]], { construction: true })],
     },
     {
       hint: 'Draw a flat roof with two round corners',

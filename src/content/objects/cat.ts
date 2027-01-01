@@ -1,4 +1,4 @@
-import { curve, ellipse, line } from '../shapes'
+import { curve, ellipse, line, poly } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const cat: ObjectDef = {
@@ -9,9 +9,25 @@ export const cat: ObjectDef = {
   aspect: 1.7,
   steps: [
     {
-      hint: 'Lightly draw a big, wide oval',
+      hint: 'Lightly draw a big, wide oval for the body',
+      part: { vi: 'hình bầu dục', en: 'oval' },
       why: 'A sleeping cat is almost one oval, like a loaf of bread.',
       strokes: [ellipse(0.568, 0.554, 0.389, 0.411, { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a smaller oval for the head, low on the left side',
+      part: { vi: 'hình bầu dục', en: 'oval' },
+      why: 'The head is a small oval in front of the big one.',
+      strokes: [ellipse(0.289, 0.589, 0.174, 0.241, { construction: true })],
+    },
+    {
+      hint: 'Lightly draw two small triangles for the ears',
+      part: { vi: 'hình tam giác', en: 'triangle' },
+      why: 'Small parts have big shapes too. An ear is a triangle with a soft tip.',
+      strokes: [
+        poly([[0.121, 0.52], [0.095, 0.29], [0.212, 0.374], [0.121, 0.52]], { construction: true }),
+        poly([[0.327, 0.354], [0.43, 0.215], [0.44, 0.46], [0.327, 0.354]], { construction: true }),
+      ],
     },
     {
       hint: 'Draw a round head, low on the left side',

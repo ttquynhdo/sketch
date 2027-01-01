@@ -61,7 +61,7 @@ test('từ trang đầu: tìm một món, vẽ xong, thấy nó trong bộ sưu 
   fireEvent.input(await screen.findByRole('searchbox'), { target: { value: 'mat troi' } })
   await follow('sun · mặt trời')
 
-  await screen.findByText('Step 1 of 4')
+  await screen.findByText('Sketch 1 of 1')
   for (const step of objectGuide(getObject('sun')!)) for (const s of step.strokes) await draw(s.pts)
   await screen.findByText('Saved in My drawings')
 

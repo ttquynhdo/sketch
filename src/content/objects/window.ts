@@ -9,9 +9,29 @@ export const nightWindow: ObjectDef = {
   aspect: 0.95,
   steps: [
     {
-      hint: 'Draw a tall rectangle',
+      hint: 'Lightly draw a tall rectangle for the window',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'With the window first, everything else has a place to go.',
+      strokes: [poly([[0.22, 0.14], [0.78, 0.14], [0.78, 0.84], [0.22, 0.84], [0.22, 0.14]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a long, thin rectangle on each side for the curtains',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'A curtain has soft folds, but it still fits in a simple box.',
+      strokes: [
+        poly([[0.02, 0.06], [0.19, 0.06], [0.19, 0.97], [0.02, 0.97], [0.02, 0.06]], { construction: true }),
+        poly([[0.81, 0.06], [0.98, 0.06], [0.98, 0.97], [0.81, 0.97], [0.81, 0.06]], { construction: true }),
+      ],
+    },
+    {
+      hint: 'Lightly draw a circle for the moon, at the top right of the window',
+      part: { vi: 'hình tròn', en: 'circle' },
+      why: 'A thin moon is a circle with a part hidden in the dark.',
+      strokes: [ellipse(0.66, 0.325, 0.115, 0.115, { construction: true })],
+    },
+    {
+      hint: 'Draw the window frame, a tall rectangle',
       part: { vi: 'khung cửa sổ', en: 'window frame' },
-      why: 'With the frame first, everything else has a place to go.',
       strokes: [poly([[0.22, 0.14], [0.78, 0.14], [0.78, 0.84], [0.22, 0.84], [0.22, 0.14]])],
     },
     {

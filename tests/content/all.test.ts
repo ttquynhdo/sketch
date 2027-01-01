@@ -94,3 +94,12 @@ test('tên món, bộ phận, cảnh và nhóm có chữ tiếng Anh thật sự
   ]
   for (const { en } of names) expect(en).not.toMatch(VIETNAMESE)
 })
+
+test.each(allObjects)('$id: bắt đầu bằng phần phác, không vẽ thêm nét dựng về sau', (o) => {
+  const light = o.steps.map((step) => step.strokes.every((s) => s.construction))
+  const first = light.indexOf(false)
+  expect(first).toBeGreaterThan(0)
+  expect(o.steps.slice(first).flatMap((step) => step.strokes).some((s) => s.construction)).toBe(false)
+  // The shapes are named too.
+  for (const step of o.steps.slice(0, first)) expect(step.part).toBeTruthy()
+})

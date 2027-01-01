@@ -41,6 +41,8 @@ node .claude/skills/creating-lessons/sheet.mjs <folder outside the repository> <
 - the dots still suggest each stroke. The sheet shows a whole step at once, the app one stroke at a time. If they do not, split the stroke or simplify it;
 - each hint says what its strokes do.
 
+An object begins with its sketch: one to three steps of construction strokes only, the big simple shapes a beginner could find in the finished picture (`<id>-shapes.png` shows them over it). Each has the name of its shape as `part`, and a `why` that says how to see it. What sketching is for, and how each level shows it, is in section 6 of the design document.
+
 In a scene, strokes behind an object stay visible. Plan lines so that none passes through a slot, and any object can go in any slot. If a large object would have to stand across a line, leave that line out and ground the object another way, such as a rug.
 
 Have the `sketch-lesson-reviewer` agent review the files and the sheets. Fix what it finds, then draw and look again.

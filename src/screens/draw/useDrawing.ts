@@ -35,8 +35,14 @@ type State = {
 
 const start = (session: Session): State => ({ session, resting: false, shownStep: session.stepIndex })
 
-/** What stays when a drawing is finished. */
-export const picture = (s: Session): DrawnStroke[] => s.drawn.filter((d) => !isConstruction(s, d))
+/**
+ * What stays when a drawing is finished: the lines. Someone who drew it all during the sketch has no
+ * others, and keeps those.
+ */
+export function picture(s: Session): DrawnStroke[] {
+  const lines = s.drawn.filter((d) => !isConstruction(s, d))
+  return lines.length > 0 ? lines : s.drawn.filter((d) => d.sketch)
+}
 
 /** One drawing from the first stroke to the finished picture, with everything that is remembered of it. */
 export function useDrawing(target: DrawTarget, name: Bi, steps: GuideStep[]) {

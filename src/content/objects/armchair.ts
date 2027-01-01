@@ -9,9 +9,19 @@ export const armchair: ObjectDef = {
   aspect: 1.05,
   steps: [
     {
-      hint: 'Lightly draw a big box, a little wider than it is tall',
-      why: 'The box shows how big the chair will be. The legs go below it.',
+      hint: 'Lightly draw a big rectangle, a little wider than it is tall',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'Forget the round corners. Without its legs, the chair fits in one box.',
       strokes: [poly([[0.012, 0.03], [0.988, 0.03], [0.988, 0.87], [0.012, 0.87], [0.012, 0.03]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a tall rectangle on each side for the arms',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'An armchair is like a few boxes put together.',
+      strokes: [
+        poly([[0.012, 0.415], [0.222, 0.415], [0.222, 0.87], [0.012, 0.87], [0.012, 0.415]], { construction: true }),
+        poly([[0.778, 0.415], [0.988, 0.415], [0.988, 0.87], [0.778, 0.87], [0.778, 0.415]], { construction: true }),
+      ],
     },
     {
       hint: 'Draw two arms, each with a round top',

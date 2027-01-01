@@ -110,12 +110,21 @@ test('màn vẽ: bảng mức, câu vì sao, trang trống, vẽ xong, chưa c�
   await press('Trace the lines')
   check('levels')
   await press('On your own')
+  check('sketching on your own')
+  await press('Show shapes')
+  check('the shapes shown')
+  await press('Start drawing')
   await press('Done')
   // The page rests a moment first.
   await screen.findByRole('button', { name: 'Start again' })
   check('empty page')
   await press('Start again')
-  await press('On your own')
+  for (const level of ['Follow the dots', 'Watch, then draw']) {
+    await press(level === 'Follow the dots' ? 'On your own' : 'Follow the dots')
+    await press(level)
+    check(`sketching: ${level}`)
+  }
+  await press('Watch, then draw')
   await press('Trace the lines')
   await press('Why?')
   check('why')

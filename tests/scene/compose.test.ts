@@ -153,3 +153,16 @@ test('sceneGuide không sửa cảnh và món gốc', () => {
 
   expect(JSON.stringify([scene, [...objects.values()]])).toBe(before)
 })
+
+test('chỉ những bước toàn nét dựng ở đầu món là phần phác', () => {
+  const light = { hint: 'phác', strokes: [line([0, 0], [1, 1], { construction: true })] }
+  const cup = object('cup', 1)
+  const marks = (steps: { sketch?: true }[]) => steps.map((step) => step.sketch === true)
+
+  expect(marks(objectGuide({ ...cup, steps: [light, light, ...cup.steps] }))).toEqual([true, true, false, false])
+  expect(marks(objectGuide(cup))).toEqual([false, false])
+  const sketched = () => ({ ...cup, steps: [light, ...cup.steps] })
+  expect(marks(sceneGuide({ ...scene, slots: scene.slots.slice(0, 1) }, {}, sketched))).toEqual([
+    false, false, true, false, false,
+  ])
+})

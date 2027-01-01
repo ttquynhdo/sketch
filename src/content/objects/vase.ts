@@ -1,4 +1,4 @@
-import { curve, ellipse } from '../shapes'
+import { curve, ellipse, poly } from '../shapes'
 import type { ObjectDef } from '../types'
 
 export const vase: ObjectDef = {
@@ -9,12 +9,25 @@ export const vase: ObjectDef = {
   aspect: 0.6,
   steps: [
     {
-      hint: 'Lightly draw an egg shape',
-      why: 'The egg shape shows how big the vase will be.',
+      hint: 'Lightly draw an oval for the body, like an egg',
+      part: { vi: 'hình bầu dục', en: 'oval' },
+      why: 'Without the neck and the flower, the vase looks like an egg.',
       strokes: [ellipse(0.5, 0.77, 0.283, 0.2, { construction: true })],
     },
     {
-      hint: 'Draw both sides along the egg shape, then close the bottom',
+      hint: 'Lightly draw a small rectangle on top for the neck',
+      part: { vi: 'hình chữ nhật', en: 'rectangle' },
+      why: 'The neck is a small box that stands on the oval.',
+      strokes: [poly([[0.367, 0.46], [0.633, 0.46], [0.633, 0.58], [0.367, 0.58], [0.367, 0.46]], { construction: true })],
+    },
+    {
+      hint: 'Lightly draw a circle above it for the whole flower',
+      part: { vi: 'hình tròn', en: 'circle' },
+      why: 'All the petals together make one circle. The single petals come later.',
+      strokes: [ellipse(0.63, 0.17, 0.235, 0.145, { construction: true })],
+    },
+    {
+      hint: 'Draw two round sides, then close the bottom',
       part: { vi: 'thân lọ', en: 'body' },
       why: 'We see the vase a little from above, so the bottom edge looks curved.',
       strokes: [
